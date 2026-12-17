@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.75.0] - 2026-12-18
+- Verify Prometheus OpenMetrics /metrics endpoint and Cargo.lock (`feature/prometheus-metrics-endpoint`)
+
 ## [v0.74.0] - 2026-12-18
 - Add Axum HTTP/REST/SSE router and OpenAPI 3.1 spec endpoint (`feature/axum-http-openapi-server`)
 
