@@ -1,3 +1,4 @@
+# GitHub Actions workflow
 name: Release Binaries (v0.100.0)
 
 on:
