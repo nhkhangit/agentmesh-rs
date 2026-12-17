@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.47.0] - 2026-12-18
+- Add multi-provider LLM router and cost/latency fallback chain (`feature/multi-provider-llm-router`)
+
 ## [v0.46.0] - 2026-12-18
 - Add autonomous event-driven SLA and churn-save playbooks (`feature/autonomous-playbooks-engine`)
 
