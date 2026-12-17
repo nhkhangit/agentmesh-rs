@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <title>AgentMesh-RS — Enterprise AI Control Plane</title>
+  <link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button type="button" class="icon-btn mobile-only" popovertarget="mobile-nav" aria-label="Open navigation menu">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <a href="/" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7"/><polyline points="3 7 12 12 21 7"/><line x1="12" y1="22" x2="12" y2="12"/></svg>
+        </span>
+        <span class="brand-name">AgentMesh<span class="brand-rs">-RS</span></span>
+      </a>
+      <span class="pill pill-live" id="status-pill">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        <span id="status-pill-text">50/50 Features · 26 MCP</span>
+      </span>
+    </div>
+    <div class="topbar-right">
+      <button type="button" class="cmd-trigger" id="open-cmd-btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span>Command Palette</span>
+        <kbd>Ctrl+K</kbd>
+      </button>
+      <button type="button" class="btn-subtle" id="open-mcp-modal-btn">MCP Config</button>
+      <button type="button" class="icon-btn" id="theme-toggle-btn" aria-label="Toggle color theme" title="Toggle Obsidian / Daylight">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <nav id="mobile-nav" popover="auto" aria-label="Mobile Navigation" class="mobile-drawer">
+    <div class="drawer-head">
+      <span>Control Plane</span>
+      <button type="button" class="icon-btn" popovertarget="mobile-nav" popovertargetaction="hide" aria-label="Close menu">✕</button>
+    </div>
+    <div class="nav-list" id="mobile-nav-list"></div>
+  </nav>
+
+  <div class="shell">
+    <aside class="rail" aria-label="Primary Navigation">
+      <div class="rail-section">CONTROL PLANE</div>
+      <div class="nav-list" id="desktop-nav-list">
+        <button type="button" class="nav-item active" data-view="overview">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          <span>Overview Deck</span><kbd>1</kbd>
+        </button>
+        <button type="button" class="nav-item" data-view="a2a">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><path d="M10.5 7.5 6.5 16.5M13.5 7.5l4 9"/></svg>
+          <span>A2A Agents</span><kbd>2</kbd>
+        </button>
+        <button type="button" class="nav-item" data-view="workflows">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="6" height="6" rx="1"/><rect x="15" y="4" width="6" height="6" rx="1"/><rect x="9" y="14" width="6" height="6" rx="1"/><path d="M6 10v2h12v-2M12 12v2"/></svg>
+          <span>Workflow DAG &amp; HITL</span><kbd>3</kbd>
+        </button>
+        <button type="button" class="nav-item" data-view="traces">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h10M3 12h18M3 18h14"/></svg>
+          <span>Trace Waterfall</span><kbd>4</kbd>
+        </button>
+        <button type="button" class="nav-item" data-view="mcp">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v6M8 6l4-4 4 4"/><rect x="4" y="10" width="16" height="10" rx="2"/><circle cx="9" cy="15" r="1"/><circle cx="15" cy="15" r="1"/></svg>
+          <span>MCP Chatbot Hub</span><kbd>5</kbd>
+        </button>
+        <button type="button" class="nav-item" data-view="adapters">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22v-5M9 8V2M15 8V2M18 8v5a6 6 0 0 1-12 0V8Z"/></svg>
+          <span>Enterprise Adapters</span><kbd>6</kbd>
+        </button>
+        <button type="button" class="nav-item" data-view="voice">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>
+          <span>Voice AI Studio</span><kbd>7</kbd>
+        </button>
+        <button type="button" class="nav-item" data-view="governance">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+          <span>Governance &amp; SDK</span><kbd>8</kbd>
+        </button>
+      </div>
+      <div class="rail-footer">
+        <div class="rail-meta">Tenant: <code id="tenant-code">acme-enterprise</code></div>
+        <div class="rail-meta">Runtime: <code>Pure Rust · Axum</code></div>
+      </div>
+    </aside>
+
+    <main class="stage">
+      <!-- KPI Hairline Strip (always compact & informative) -->
+      <section class="metric-strip" aria-label="Enterprise ROI Telemetry">
+        <div class="metric-cell">
+          <span class="metric-label">Business Value Attributed</span>
+          <strong class="metric-value mono accent-green" id="kpi-value">$0.00</strong>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-label">Net ROI Multiple</span>
+          <strong class="metric-value mono accent-cyan" id="kpi-roi">0x</strong>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-label">Operator Hours Saved</span>
+          <strong class="metric-value mono" id="kpi-hours">0.0 h</strong>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-label">LLM Token Spend</span>
+          <strong class="metric-value mono accent-amber" id="kpi-cost">$0.0000</strong>
+        </div>
+      </section>
+
+      <!-- VIEW 1: OVERVIEW -->
+      <section class="view active" id="view-overview">
+        <div class="section-head">
+          <div>
+            <h1>Enterprise AI Control Plane</h1>
+            <p class="sub">Unified A2A v1.0 multi-agent orchestration, MCP 2025-03-26 chatbot intervention, durable DAGs &amp; full-duplex Voice AI.</p>
+          </div>
+          <div class="head-actions">
+            <button type="button" class="btn-primary" id="quick-dispatch-btn">Run Live Scenario</button>
+            <button type="button" class="btn-subtle" id="refresh-all-btn">Sync State</button>
+          </div>
+        </div>
+
+        <div class="bento-grid">
+          <article class="panel panel-wide">
+            <div class="panel-head">
+              <h2>A2A Delegation Topology</h2>
+              <span class="badge-chip">A2A v1.0 · JSON-RPC + SSE</span>
+            </div>
+            <div class="topology-wrap">
+              <svg viewBox="0 0 720 190" class="topology-svg" role="img" aria-label="AgentMesh Multi-Agent Topology">
+                <defs>
+                  <linearGradient id="edgeGrad" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.9"/>
+                    <stop offset="100%" stop-color="#22c55e" stop-opacity="0.9"/>
+                  </linearGradient>
+                </defs>
+                <path d="M135 95 C200 95, 220 40, 295 40" stroke="url(#edgeGrad)" stroke-width="2" fill="none"/>
+                <path d="M135 95 C200 95, 220 148, 295 148" stroke="url(#edgeGrad)" stroke-width="2" fill="none"/>
+                <path d="M445 40 C505 40, 520 68, 575 68" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 3" fill="none"/>
+                <path d="M445 148 C505 148, 520 124, 575 124" stroke="#22c55e" stroke-width="1.5" stroke-dasharray="4 3" fill="none"/>
+
+                <rect x="15" y="65" width="120" height="60" rx="10" class="node-box node-sup"/>
+                <text x="75" y="90" text-anchor="middle" class="node-title">Supervisor</text>
+                <text x="75" y="108" text-anchor="middle" class="node-sub">A2A + Firewall</text>
+
+                <rect x="295" y="14" width="150" height="52" rx="10" class="node-box"/>
+                <text x="370" y="36" text-anchor="middle" class="node-title">CustomerCare</text>
+                <text x="370" y="53" text-anchor="middle" class="node-sub">ERP + Helpdesk</text>
+
+                <rect x="295" y="122" width="150" height="52" rx="10" class="node-box"/>
+                <text x="370" y="144" text-anchor="middle" class="node-title">Sales &amp; Research</text>
+                <text x="370" y="161" text-anchor="middle" class="node-sub">CRM + Hybrid RAG</text>
+
+                <rect x="575" y="38" width="130" height="56" rx="10" class="node-box node-accent"/>
+                <text x="640" y="62" text-anchor="middle" class="node-title">MCP Chatbot</text>
+                <text x="640" y="79" text-anchor="middle" class="node-sub">26 Tools · Stdio/HTTP</text>
+
+                <rect x="575" y="104" width="130" height="56" rx="10" class="node-box node-amber"/>
+                <text x="640" y="128" text-anchor="middle" class="node-title">HITL &amp; Voice</text>
+                <text x="640" y="145" text-anchor="middle" class="node-sub">VAD + Barge-In</text>
+              </svg>
+            </div>
+            <div id="overview-latest-hops" class="hop-strip"></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <h2>HITL Triage Pending</h2>
+              <button type="button" class="link-btn" data-jump="workflows">Open Queue →</button>
+            </div>
+            <div id="overview-hitl-list" class="stack-list"></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <h2>MCP Chatbot Activity</h2>
+              <button type="button" class="link-btn" data-jump="mcp">Open Hub →</button>
+            </div>
+            <div id="overview-mcp-list" class="stack-list"></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <h2>Audit Integrity &amp; Security</h2>
+              <span class="badge-chip badge-green" id="overview-chain-badge">SHA-256 Intact</span>
+            </div>
+            <div id="overview-audit-list" class="stack-list"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- VIEW 2: A2A AGENTS -->
+      <section class="view" id="view-a2a">
+        <div class="section-head">
+          <div>
+            <h1>A2A v1.0 Multi-Agent Studio</h1>
+            <p class="sub">Cycle-guarded orchestration across CustomerCare, DeepResearch, SalesAdvisor &amp; OpsCompliance.</p>
+          </div>
+        </div>
+        <div class="split-2">
+          <article class="panel">
+            <div class="panel-head">
+              <h2>Dispatch A2A Task</h2>
+              <div class="chip-row">
+                <button type="button" class="chip" data-preset="Check order ORD-1001 status, research SLA policy, and recommend Nova Retail Enterprise upgrade">Order SLA + Upsell</button>
+                <button type="button" class="chip" data-preset="Investigate Meridian Logistics churn risk and verify audit compliance">Churn Save + Audit</button>
+              </div>
+            </div>
+            <textarea id="a2a-prompt" rows="3" aria-label="A2A prompt">Check order ORD-1001 status, research SLA policy, and recommend Nova Retail Enterprise upgrade</textarea>
+            <div class="action-row">
+              <button type="button" class="btn-primary" id="a2a-send-btn">Dispatch message/send</button>
+              <button type="button" class="btn-subtle" id="a2a-eval-btn">Run Groundedness Eval</button>
+            </div>
+            <div id="a2a-reply-box" class="code-surface">Ready — dispatch an A2A task to inspect live multi-agent synthesis.</div>
+          </article>
+          <article class="panel">
+            <div class="panel-head">
+              <h2>Delegation Hops &amp; Evals</h2>
+              <span class="badge-chip" id="a2a-eval-badge">Eval Ready</span>
+            </div>
+            <div id="a2a-hops-box" class="stack-list"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- VIEW 3: WORKFLOW DAG & HITL -->
+      <section class="view" id="view-workflows">
+        <div class="section-head">
+          <div>
+            <h1>Durable Workflows (Temporal) &amp; HITL Triage (Linear)</h1>
+            <p class="sub">Pause, inspect diffs, inject operator steering overrides, or approve high-impact mutations.</p>
+          </div>
+          <div class="head-actions">
+            <button type="button" class="btn-primary" id="wf-start-paused-btn">Start Checkpointed Run (Pause Step 3)</button>
+          </div>
+        </div>
+        <div class="split-2">
+          <article class="panel">
+            <div class="panel-head">
+              <h2>Durable DAG Runs</h2>
+              <span class="badge-chip">WAL Checkpointed</span>
+            </div>
+            <div id="wf-list-box" class="stack-list"></div>
+          </article>
+          <article class="panel">
+            <div class="panel-head">
+              <h2>HITL Approval Inbox</h2>
+              <span class="badge-chip badge-amber">Diff Gate</span>
+            </div>
+            <div id="hitl-queue-box" class="stack-list"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- VIEW 4: TRACE WATERFALL -->
+      <section class="view" id="view-traces">
+        <div class="section-head">
+          <div>
+            <h1>Nested Trace Waterfall</h1>
+            <p class="sub">Langfuse-style span timings, W3C traceparent IDs, token attribution &amp; A2A task logs.</p>
+          </div>
+        </div>
+        <article class="panel">
+          <div class="panel-head">
+            <h2>Recent Execution Spans</h2>
+            <span class="badge-chip">W3C TraceContext</span>
+          </div>
+          <div id="trace-waterfall-box" class="stack-list"></div>
+        </article>
+      </section>
+
+      <!-- VIEW 5: MCP CHATBOT HUB -->
+      <section class="view" id="view-mcp">
+        <div class="section-head">
+          <div>
+            <h1>MCP `2025-03-26` Chatbot Intervention Hub</h1>
+            <p class="sub">26 enterprise data &amp; control tools exposed over Streamable HTTP (`POST /mcp`) and `agentmesh mcp-stdio`.</p>
+          </div>
+          <div class="head-actions">
+            <button type="button" class="btn-primary" id="mcp-modal-btn-2">Copy Chatbot Configs</button>
+          </div>
+        </div>
+        <div class="split-2">
+          <article class="panel">
+            <div class="panel-head">
+              <h2>Tool Catalog (26 Tools)</h2>
+              <input type="search" id="mcp-search-input" class="compact-input" placeholder="Filter MCP tools..." aria-label="Filter MCP tools" />
+            </div>
+            <div id="mcp-tools-list" class="tool-grid"></div>
+          </article>
+          <article class="panel">
+            <div class="panel-head">
+              <h2>Live JSON-RPC Playground &amp; Feed</h2>
+              <select id="mcp-tool-select" class="compact-input" aria-label="Select MCP tool"></select>
+            </div>
+            <textarea id="mcp-args-input" rows="3" class="mono" aria-label="MCP JSON arguments">{"order_id": "ORD-1001"}</textarea>
+            <div class="action-row">
+              <button type="button" class="btn-primary" id="mcp-exec-btn">Execute tools/call</button>
+            </div>
+            <pre id="mcp-result-pre" class="code-surface mono">Select any MCP tool and click Execute.</pre>
+            <div class="subhead">Recent Chatbot Interventions</div>
+            <div id="mcp-feed-box" class="stack-list"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- VIEW 6: ENTERPRISE ADAPTERS -->
+      <section class="view" id="view-adapters">
+        <div class="section-head">
+          <div>
+            <h1>Pluggable Enterprise Adapters</h1>
+            <p class="sub">Live CRM Customer 360, ERP Fulfillment, ACL Hybrid RAG, SQL Sandbox &amp; Dry-Run Diff Simulator.</p>
+          </div>
+        </div>
+        <div class="split-2">
+          <article class="panel">
+            <div class="panel-head">
+              <h2>Connected Systems &amp; P95 Latency</h2>
+            </div>
+            <div id="adapter-cards-box" class="stack-list"></div>
+          </article>
+          <article class="panel">
+            <div class="panel-head">
+              <h2>Interactive CRM / RAG Query</h2>
+            </div>
+            <div class="action-row">
+              <input type="text" id="adapter-query-input" value="Nova Retail" aria-label="Adapter search query" />
+              <button type="button" class="btn-primary" id="adapter-search-btn">Query CRM + RAG</button>
+            </div>
+            <pre id="adapter-query-pre" class="code-surface mono">Run a query to inspect CRM Customer 360 + Hybrid RAG RRF hits.</pre>
+          </article>
+        </div>
+      </section>
+
+      <!-- VIEW 7: VOICE AI STUDIO -->
+      <section class="view" id="view-voice">
+        <div class="section-head">
+          <div>
+            <h1>Full-Duplex Voice AI Studio</h1>
+            <p class="sub">RMS Voice Activity Detection, sub-frame Barge-In interruption &amp; `WS /ws/voice/{session}` stream.</p>
+          </div>
+          <span class="badge-chip" id="voice-state-badge">State: IDLE</span>
+        </div>
+        <div class="split-2">
+          <article class="panel">
+            <div class="panel-head">
+              <h2>Live Waveform &amp; Simulator</h2>
+              <span class="mono" id="voice-latency-badge">STT 0ms · A2A 0ms</span>
+            </div>
+            <canvas id="voice-wave-canvas" width="600" height="96" class="wave-canvas" aria-label="Voice AI audio waveform"></canvas>
+            <input type="text" id="voice-transcript-input" value="Hello, check order ORD-1001 SLA breach and Nova Retail Enterprise upgrade." aria-label="Voice utterance transcript" />
+            <div class="action-row">
+              <button type="button" class="btn-primary" id="voice-turn-btn">Simulate Full Turn</button>
+              <button type="button" class="btn-warn" id="voice-barge-btn">Trigger Barge-In Interrupt</button>
+            </div>
+            <div id="voice-reply-box" class="code-surface">Ready — simulates VAD -> STT -> A2A Supervisor -> Chunked TTS.</div>
+          </article>
+          <article class="panel">
+            <div class="panel-head">
+              <h2>Call Transcript Archive</h2>
+            </div>
+            <div id="voice-calls-box" class="stack-list"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- VIEW 8: GOVERNANCE & SDK -->
+      <section class="view" id="view-governance">
+        <div class="section-head">
+          <div>
+            <h1>Governance Ledger, 50 Features &amp; Code SDK</h1>
+            <p class="sub">SHA-256 tamper-evident audit verification, capability toggles &amp; ready-to-run Rust SDK integration.</p>
+          </div>
+          <button type="button" class="btn-primary" id="verify-chain-btn">Verify SHA-256 Chain</button>
+        </div>
+        <div class="split-2">
+          <article class="panel">
+            <div class="panel-head">
+              <h2>Immutable Audit Ledger</h2>
+              <span class="badge-chip badge-green" id="gov-chain-status">Verified</span>
+            </div>
+            <div tabindex="0" role="region" aria-labelledby="audit-caption" class="table-wrapper">
+              <table>
+                <caption id="audit-caption" class="sr-only">Immutable Governance Audit Events</caption>
+                <thead>
+                  <tr>
+                    <th>Seq</th>
+                    <th>Actor</th>
+                    <th>Action</th>
+                    <th>Target</th>
+                    <th>PII</th>
+                    <th>ms</th>
+                  </tr>
+                </thead>
+                <tbody id="audit-table-body"></tbody>
+              </table>
+            </div>
+          </article>
+          <article class="panel">
+            <div class="panel-head">
+              <h2>Connect via Rust SDK / MCP</h2>
+            </div>
+            <pre class="code-surface mono">use agentmesh_sdk::{AgentMeshClient, EmbeddedAgentMesh};
+
+// Zero-hop in-process Rust library mode
+let mesh = EmbeddedAgentMesh::boot(true)?;
+let res = mesh.ask_agents("Check ORD-1001 SLA")?;
+
+// Remote HTTP/SSE/WS client
+let client = AgentMeshClient::connect("http://127.0.0.1:8090");
+let tools = client.list_mcp_tools().await?;</pre>
+            <div class="subhead">50 Enterprise Capabilities (<span id="feat-count-label">50</span> enabled)</div>
+            <div id="feature-catalog-box" class="feature-grid"></div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Native Command Palette Modal -->
+  <dialog id="cmd-palette" closedby="any" aria-labelledby="cmd-title">
+    <div class="dialog-box">
+      <div class="dialog-head">
+        <h1 id="cmd-title">Quick Navigation &amp; Actions</h1>
+        <form method="dialog"><button type="submit" class="icon-btn" aria-label="Close">✕</button></form>
+      </div>
+      <input type="search" id="cmd-filter" placeholder="Jump to view or run command..." autofocus aria-label="Filter commands" />
+      <div id="cmd-items" class="stack-list"></div>
+    </div>
+  </dialog>
+
+  <!-- Native MCP Chatbot Configuration Modal -->
+  <dialog id="mcp-config-dialog" closedby="any" aria-labelledby="mcp-dlg-title">
+    <div class="dialog-box">
+      <div class="dialog-head">
+        <h1 id="mcp-dlg-title">Connect External Chatbots via MCP 2025-03-26</h1>
+        <form method="dialog"><button type="submit" class="icon-btn" aria-label="Close">✕</button></form>
+      </div>
+      <p class="sub">Paste into Claude Desktop, Cursor, Antigravity, or Windsurf:</p>
+      <pre id="mcp-config-json" class="code-surface mono"></pre>
+      <div class="dialog-actions">
+        <button type="button" class="btn-primary" id="copy-mcp-cfg-btn">Copy JSON</button>
+        <form method="dialog"><button type="submit" class="btn-subtle">Close</button></form>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="/assets/app.js"></script>
+</body>
+</html>
