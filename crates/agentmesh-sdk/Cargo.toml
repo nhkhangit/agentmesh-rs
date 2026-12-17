@@ -7,6 +7,22 @@ authors.workspace = true
 repository.workspace = true
 description = "Rust Client SDK & Embedded Library Interface for AgentMesh Enterprise"
 
+[[example]]
+name = "rust_sdk_embedded"
+path = "../../examples/rust_sdk_embedded.rs"
+
+[[example]]
+name = "rust_sdk_http"
+path = "../../examples/rust_sdk_http.rs"
+
+[[example]]
+name = "custom_adapter"
+path = "../../examples/custom_adapter.rs"
+
+[[example]]
+name = "mcp_chatbot_demo"
+path = "../../examples/mcp_chatbot_demo.rs"
+
 [dependencies]
 agentmesh-core = { path = "../agentmesh-core" }
 chrono.workspace = true
