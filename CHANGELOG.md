@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.86.0] - 2026-12-18
+- Add accessible live region updates for Linear-style HITL Triage Inbox (`feature/ui-linear-hitl-triage`)
+
 ## [v0.85.0] - 2026-12-18
 - Add polite aria-live status announcements to Temporal Workflow DAG list (`feature/ui-temporal-workflow-dag`)
 
