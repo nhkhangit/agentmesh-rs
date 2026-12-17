@@ -1,0 +1,28 @@
+[package]
+name = "agentmesh-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Packaged single-binary server, CLI, MCP Stdio daemon, and Embedded Control Plane UI for AgentMesh"
+
+[[bin]]
+name = "agentmesh"
+path = "src/main.rs"
+
+[dependencies]
+agentmesh-core = { path = "../agentmesh-core" }
+agentmesh-sdk = { path = "../agentmesh-sdk" }
+axum.workspace = true
+chrono.workspace = true
+futures-util.workspace = true
+parking_lot.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tokio-stream.workspace = true
+tower.workspace = true
+tower-http.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
