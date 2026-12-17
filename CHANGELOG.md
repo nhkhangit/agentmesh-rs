@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.34.0] - 2026-12-18
+- Add adapter dry-run mutation preview and structured JSON diff (`feature/adapter-dryrun-diff`)
+
 ## [v0.33.0] - 2026-12-18
 - Add tenant-scoped TTL response cache with hit-rate telemetry (`feature/semantic-response-cache`)
 
