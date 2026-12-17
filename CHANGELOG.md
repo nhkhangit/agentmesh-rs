@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.42.0] - 2026-12-18
+- Add Linear-style HITL triage and structured diff approval queue (`feature/hitl-triage-approval-queue`)
+
 ## [v0.41.0] - 2026-12-18
 - Add Temporal-style durable DAG workflow checkpoints and resume (`feature/durable-dag-workflow-engine`)
 
