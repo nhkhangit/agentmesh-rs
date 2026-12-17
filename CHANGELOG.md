@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.6.0] - 2026-12-18
+- Add tokio broadcast event bus and replay ring buffer (`feature/distributed-event-bus`)
+
 ## [v0.5.0] - 2026-12-18
 - Add AES-256-GCM encrypted credential vault (`feature/aes-gcm-secret-vault`)
 
