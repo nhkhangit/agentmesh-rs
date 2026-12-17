@@ -1,0 +1,18 @@
+[package]
+name = "agentmesh-sdk"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Rust Client SDK & Embedded Library Interface for AgentMesh Enterprise"
+
+[dependencies]
+agentmesh-core = { path = "../agentmesh-core" }
+chrono.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+url.workspace = true
