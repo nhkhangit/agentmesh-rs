@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.99.0] - 2026-12-18
+- Publish flagship README with UI gallery, measured benchmarks, and Quickstart (`feature/flagship-readme-polish`)
+
 ## [v0.98.0] - 2026-12-18
 - Verify rustfmt, clippy, 8 test suites, SDK examples, and zero-NDA scan (`feature/full-stack-e2e-verification`)
 
