@@ -107,7 +107,9 @@
   document.getElementById('mcp-modal-btn-2').addEventListener('click', openMcpConfigModal);
   document.getElementById('copy-mcp-cfg-btn').addEventListener('click', () => {
     navigator.clipboard?.writeText(document.getElementById('mcp-config-json').textContent);
-    document.getElementById('copy-mcp-cfg-btn').textContent = 'Copied!';
+    const btn = document.getElementById('copy-mcp-cfg-btn');
+    btn.textContent = 'Copied!';
+    setTimeout(() => { btn.textContent = 'Copy JSON'; }, 1800);
   });
 
   // State refreshers
