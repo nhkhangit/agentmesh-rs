@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.50.0] - 2026-12-18
+- Verify A2A v1.0, Durable DAG, HITL, Evals, and SSE tests (Features 33-45) (`feature/a2a-workflow-e2e-tests`)
+
 ## [v0.49.0] - 2026-12-18
 - Add A2A JSON-RPC dispatcher and message/stream SSE generator (`feature/a2a-sse-streaming`)
 
