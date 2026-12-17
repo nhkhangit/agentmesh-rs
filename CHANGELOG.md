@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.8.0] - 2026-12-18
+- Add dynamic 50-feature capability registry and live toggles (`feature/capability-plugin-registry`)
+
 ## [v0.7.0] - 2026-12-18
 - Add W3C traceparent correlation and monotonic ID generator (`feature/w3c-trace-correlation`)
 
