@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.78.0] - 2026-12-18
+- Add Rust SDK embedded, HTTP client, custom adapter, and MCP chatbot examples (`feature/sdk-integration-examples`)
+
 ## [v0.77.0] - 2026-12-18
 - Add packaged agentmesh CLI (serve, mcp-stdio, doctor, call, benchmark) (`feature/software-cli-commands`)
 
