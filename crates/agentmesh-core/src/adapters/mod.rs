@@ -6,3 +6,4 @@ pub mod chunker;
 pub mod openapi;
 pub mod sql_sandbox;
 pub mod notifier;
+pub mod helpdesk;
