@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.30.0] - 2026-12-18
+- Add HMAC-signed Slack/Teams/Webhook outbound notifier (`feature/outbound-webhook-notifier`)
+
 ## [v0.29.0] - 2026-12-18
 - Add read-only analytical SQL sandbox with mutation rejection (`feature/sql-readonly-sandbox`)
 
