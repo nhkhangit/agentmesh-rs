@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.89.0] - 2026-12-18
+- Add live readout announcements to Full-Duplex Voice AI Studio (`feature/ui-voice-ai-studio`)
+
 ## [v0.88.0] - 2026-12-18
 - Polish Enterprise Adapter Hub interactive CRM and RAG search input (`feature/ui-enterprise-adapter-hub`)
 
