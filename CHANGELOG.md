@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.62.0] - 2026-12-18
+- Verify MCP 2025-03-26 conformance, 26 tools, RBAC, and Stdio loop (`feature/mcp-conformance-suite`)
+
 ## [v0.61.0] - 2026-12-18
 - Add programmatic Stdio MCP session harness (`feature/mcp-stdio-harness`)
 
