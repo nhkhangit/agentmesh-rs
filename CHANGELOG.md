@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.51.0] - 2026-12-18
+- Add MCP 2025-03-26 JSON-RPC 2.0 handshake and schema types (`feature/mcp-jsonrpc-core`)
+
 ## [v0.50.0] - 2026-12-18
 - Verify A2A v1.0, Durable DAG, HITL, Evals, and SSE tests (Features 33-45) (`feature/a2a-workflow-e2e-tests`)
 
