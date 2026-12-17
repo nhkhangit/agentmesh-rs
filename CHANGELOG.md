@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.20.0] - 2026-12-18
+- Add scoped API key manager with SHA-256 hashing and revocation (`feature/scoped-api-key-auth`)
+
 ## [v0.19.0] - 2026-12-18
 - Add HMAC-SHA256 webhook signer and replay verifier (`feature/hmac-webhook-security`)
 
