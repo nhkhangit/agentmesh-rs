@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.16.0] - 2026-12-18
+- Add exponential backoff retry policy and replayable DLQ (`feature/retry-dlq-engine`)
+
 ## [v0.15.0] - 2026-12-18
 - Add three-state Closed/Open/HalfOpen circuit breaker (`feature/three-state-circuit-breaker`)
 
