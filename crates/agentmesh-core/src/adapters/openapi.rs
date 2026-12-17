@@ -87,8 +87,7 @@ impl OpenApiHttpAdapter {
                 }
                 self.breakers.record_success(&breaker_key);
                 let text = resp.text().await.unwrap_or_default();
-                let body = serde_json::from_str::<Value>(&text)
-                    .unwrap_or_else(|_| Value::String(text));
+                let body = serde_json::from_str::<Value>(&text).unwrap_or(Value::String(text));
                 Ok(json!({ "status": status, "body": body }))
             }
             Err(err) => {
