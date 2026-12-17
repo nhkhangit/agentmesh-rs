@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.33.0] - 2026-12-18
+- Add tenant-scoped TTL response cache with hit-rate telemetry (`feature/semantic-response-cache`)
+
 ## [v0.32.0] - 2026-12-18
 - Add business ROI, USD value, hours saved, and LLM spend engine (`feature/business-roi-attribution`)
 
