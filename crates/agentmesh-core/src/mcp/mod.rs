@@ -4,3 +4,4 @@ pub mod tools_ctrl;
 pub mod resources;
 pub mod policy;
 pub mod inspector;
+pub mod subscriptions;
