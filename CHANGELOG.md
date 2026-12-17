@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.29.0] - 2026-12-18
+- Add read-only analytical SQL sandbox with mutation rejection (`feature/sql-readonly-sandbox`)
+
 ## [v0.28.0] - 2026-12-18
 - Add SSRF-guarded OpenAPI REST connector with Circuit Breaker (`feature/openapi-http-connector`)
 
