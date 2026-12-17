@@ -1,0 +1,44 @@
+name: Release Binaries (v0.100.0)
+
+on:
+  push:
+    tags:
+      - "v0.100.0"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to attach binaries to"
+        required: true
+        default: "v0.100.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-upload:
+    name: Build ${{ matrix.asset }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            bin: target/release/agentmesh
+            asset: agentmesh-linux-x86_64
+          - os: windows-latest
+            bin: target/release/agentmesh.exe
+            asset: agentmesh-windows-x86_64.exe
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --bin agentmesh
+      - name: Ensure release exists and upload binary
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          cp "${{ matrix.bin }}" "${{ matrix.asset }}"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --notes "Automated release binaries for $TAG"
+          gh release upload "$TAG" "${{ matrix.asset }}" --clobber
+        shell: bash
