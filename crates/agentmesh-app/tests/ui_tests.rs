@@ -1,0 +1,70 @@
+use std::sync::Arc;
+
+use tokio::net::TcpListener;
+
+use agentmesh_app::http::build_app_router;
+use agentmesh_core::kernel::config::MeshConfig;
+use agentmesh_core::runtime::AgentMeshRuntime;
+
+#[tokio::test]
+async fn test_embedded_control_plane_ui_and_accessibility() {
+    let cfg = MeshConfig {
+        demo_mode: true,
+        ..MeshConfig::default()
+    };
+    let rt = Arc::new(AgentMeshRuntime::build(cfg).unwrap());
+    let app = build_app_router(rt);
+
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let server = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+
+    let base = format!("http://{addr}");
+    let html = reqwest::get(format!("{base}/"))
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(html.contains(r#"<meta name="color-scheme" content="light dark""#));
+    assert!(html.contains(r#"<dialog id="cmd-palette""#));
+    assert!(html.contains(r#"popover="auto""#));
+    assert!(html.contains("AgentMesh<span class=\"brand-rs\">-RS</span>"));
+
+    let css = reqwest::get(format!("{base}/assets/styles.css"))
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(css.contains("light-dark("));
+    assert!(css.contains("@container (width < 460px)"));
+
+    let js = reqwest::get(format!("{base}/assets/app.js"))
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(js.contains("switchView"));
+
+    let openapi: serde_json::Value = reqwest::get(format!("{base}/openapi.json"))
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(openapi["openapi"], "3.1.0");
+
+    let mcp_cfgs: serde_json::Value = reqwest::get(format!("{base}/api/v1/mcp/configs"))
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert!(mcp_cfgs["stdio_claude_desktop"]["mcpServers"]["agentmesh-rs"].is_object());
+
+    server.abort();
+}
