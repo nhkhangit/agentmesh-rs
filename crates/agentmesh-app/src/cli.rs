@@ -141,10 +141,10 @@ pub async fn run_cli_from_args(args: &[String]) -> Result<(), String> {
                 "iterations": iters,
                 "a2a_total_ms": (a2a_ms * 100.0).round() / 100.0,
                 "a2a_avg_ms": ((a2a_ms / iters as f64) * 1000.0).round() / 1000.0,
-                "a2a_ops_per_sec": ((iters as f64 / (a2a_ms / 1000.0).max(0.0001))).round(),
+                "a2a_ops_per_sec": (iters as f64 / (a2a_ms / 1000.0).max(0.0001)).round(),
                 "mcp_total_ms": (mcp_ms * 100.0).round() / 100.0,
                 "mcp_avg_ms": ((mcp_ms / iters as f64) * 1000.0).round() / 1000.0,
-                "mcp_ops_per_sec": ((iters as f64 / (mcp_ms / 1000.0).max(0.0001))).round()
+                "mcp_ops_per_sec": (iters as f64 / (mcp_ms / 1000.0).max(0.0001)).round()
             });
             println!("{}", serde_json::to_string_pretty(&out).unwrap_or_default());
             Ok(())
