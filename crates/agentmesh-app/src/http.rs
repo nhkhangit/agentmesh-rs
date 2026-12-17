@@ -6,7 +6,7 @@ use std::time::Instant;
 
 use axum::{
     extract::{Path, Query, State},
-    http::{HeaderMap, StatusCode},
+    http::{header, HeaderMap, StatusCode},
     response::{
         sse::{Event, KeepAlive, Sse},
         Html, IntoResponse, Response,
@@ -39,13 +39,35 @@ fn default_role() -> String {
     "research_analyst".into()
 }
 
+const EMBEDDED_INDEX_HTML: &str = include_str!("../assets/index.html");
+const EMBEDDED_STYLES_CSS: &str = include_str!("../assets/styles.css");
+const EMBEDDED_APP_JS: &str = include_str!("../assets/app.js");
+
 pub fn build_app_router(rt: Arc<AgentMeshRuntime>) -> Router {
-    build_app_router_with_ui(rt, DEFAULT_PLACEHOLDER_HTML)
+    build_app_router_with_ui(rt, EMBEDDED_INDEX_HTML)
 }
 
 pub fn build_app_router_with_ui(rt: Arc<AgentMeshRuntime>, ui_html: &'static str) -> Router {
     Router::new()
         .route("/", get(move || async move { Html(ui_html) }))
+        .route(
+            "/assets/styles.css",
+            get(|| async {
+                (
+                    [(header::CONTENT_TYPE, "text/css; charset=utf-8")],
+                    EMBEDDED_STYLES_CSS,
+                )
+            }),
+        )
+        .route(
+            "/assets/app.js",
+            get(|| async {
+                (
+                    [(header::CONTENT_TYPE, "application/javascript; charset=utf-8")],
+                    EMBEDDED_APP_JS,
+                )
+            }),
+        )
         .route("/health", get(health_handler))
         .route("/metrics", get(metrics_handler))
         .route("/openapi.json", get(openapi_handler))
@@ -82,8 +104,6 @@ pub fn build_app_router_with_ui(rt: Arc<AgentMeshRuntime>, ui_html: &'static str
         .layer(CorsLayer::permissive())
         .with_state(rt)
 }
-
-const DEFAULT_PLACEHOLDER_HTML: &str = r#"<!doctype html><html><head><meta charset="utf-8"><title>AgentMesh-RS</title></head><body><h1>AgentMesh-RS Control Plane</h1></body></html>"#;
 
 async fn health_handler(State(rt): State<Arc<AgentMeshRuntime>>) -> Json<Value> {
     let snap = rt.health.snapshot();
