@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.87.0] - 2026-12-18
+- Reset MCP config copy button feedback automatically after copy (`feature/ui-mcp-chatbot-center`)
+
 ## [v0.86.0] - 2026-12-18
 - Add accessible live region updates for Linear-style HITL Triage Inbox (`feature/ui-linear-hitl-triage`)
 
