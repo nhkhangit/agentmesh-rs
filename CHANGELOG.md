@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.10.0] - 2026-12-18
+- Verify Core Kernel integration test suite (Features 1-8) (`feature/kernel-integration-suite`)
+
 ## [v0.9.0] - 2026-12-18
 - Add health probe controller and graceful drain coordinator (`feature/health-graceful-shutdown`)
 
