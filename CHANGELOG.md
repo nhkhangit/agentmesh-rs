@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.55.0] - 2026-12-18
+- Add per-chatbot MCP RBAC scope profiles (`feature/mcp-chatbot-scope-guard`)
+
 ## [v0.54.0] - 2026-12-18
 - Add 6 live MCP resources and 6 enterprise prompt templates (`feature/mcp-resources-prompts`)
 
