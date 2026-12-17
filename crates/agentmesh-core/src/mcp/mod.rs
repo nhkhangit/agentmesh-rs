@@ -8,3 +8,4 @@ pub mod subscriptions;
 pub mod batch;
 pub mod config_gen;
 pub mod transport;
+pub mod stdio_harness;
