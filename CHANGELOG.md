@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.94.0] - 2026-12-18
+- Add visually verified 1440px Desktop & 390px Mobile UI screenshots (`feature/ui-visual-screenshot-audit`)
+
 ## [v0.93.0] - 2026-12-18
 - Expand UI accessibility and responsive CSS assertions in ui_tests (`feature/ui-responsive-theme-polish`)
 
