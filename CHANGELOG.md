@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.27.0] - 2026-12-18
+- Add Markdown document chunker and live RAG citation indexer (`feature/document-chunker-indexer`)
+
 ## [v0.26.0] - 2026-12-18
 - Add ACL-isolated Hybrid Knowledge RAG (BM25 + trigram RRF) (`feature/hybrid-rag-engine`)
 
