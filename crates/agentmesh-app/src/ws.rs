@@ -54,7 +54,9 @@ async fn handle_voice_socket(mut socket: WebSocket, session_id: String, rt: Arc<
                         let ack = rt.voice.trigger_barge_in(&session_id);
                         json!({ "type": "barge_in_ack", "ack": ack })
                     }
-                    other => json!({ "type": "error", "detail": format!("Unknown frame type '{other}'") }),
+                    other => {
+                        json!({ "type": "error", "detail": format!("Unknown frame type '{other}'") })
+                    }
                 };
                 if socket.send(Message::Text(reply.to_string())).await.is_err() {
                     break;

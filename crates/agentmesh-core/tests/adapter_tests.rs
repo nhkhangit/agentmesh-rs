@@ -69,7 +69,9 @@ async fn test_all_enterprise_adapters_and_safety_guards() {
     assert!(cross_tenant.iter().all(|h| h.doc_id != "DOC-SEC-03"));
 
     // OpenAPI SSRF block
-    assert!(openapi.validate_target_url("http://169.254.169.254/latest").is_err());
+    assert!(openapi
+        .validate_target_url("http://169.254.169.254/latest")
+        .is_err());
 
     // SQL Sandbox read-only check
     assert!(sql.execute("DROP TABLE erp_orders", 10).is_err());
@@ -77,7 +79,9 @@ async fn test_all_enterprise_adapters_and_safety_guards() {
     assert_eq!(sql_res["row_count"], 2);
 
     // Notifier HMAC
-    let ntf = notifier.dispatch("slack", "#ops", "ORD-1001 delayed").unwrap();
+    let ntf = notifier
+        .dispatch("slack", "#ops", "ORD-1001 delayed")
+        .unwrap();
     assert!(ntf.hmac_signature.contains("v1="));
 
     // Helpdesk escalation
@@ -85,7 +89,14 @@ async fn test_all_enterprise_adapters_and_safety_guards() {
     assert_eq!(esc.priority, "P0");
 
     // ROI
-    roi.record(&tenant.tenant_id, "CustomerCareAgent", 420.0, 0.04, 2.5, "support");
+    roi.record(
+        &tenant.tenant_id,
+        "CustomerCareAgent",
+        420.0,
+        0.04,
+        2.5,
+        "support",
+    );
     assert!(roi.summary(&tenant.tenant_id).net_roi_percent > 1000.0);
 
     // Cache, Diff & Telemetry

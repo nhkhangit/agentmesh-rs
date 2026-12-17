@@ -55,10 +55,7 @@ impl PromptFirewall {
             )));
         }
 
-        let sanitized = prompt
-            .replace('\0', "")
-            .trim()
-            .to_string();
+        let sanitized = prompt.replace('\0', "").trim().to_string();
 
         Ok(FirewallVerdict {
             allowed: true,

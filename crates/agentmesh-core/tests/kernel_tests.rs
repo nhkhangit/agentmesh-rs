@@ -28,8 +28,10 @@ fn test_kernel_features_end_to_end() {
     ));
     {
         let wal = WalStore::open(&dir).unwrap();
-        wal.append("audit", serde_json::json!({"action": "boot"})).unwrap();
-        wal.write_snapshot("meta", &serde_json::json!({"ok": true})).unwrap();
+        wal.append("audit", serde_json::json!({"action": "boot"}))
+            .unwrap();
+        wal.write_snapshot("meta", &serde_json::json!({"ok": true}))
+            .unwrap();
     }
     let reopened = WalStore::open(&dir).unwrap();
     assert_eq!(reopened.read_stream("audit").len(), 1);
@@ -51,7 +53,12 @@ fn test_kernel_features_end_to_end() {
     // 5. EventBus
     let bus = EventBus::new(32, 32);
     let mut rx = bus.subscribe();
-    bus.publish("ev1", "a2a.completed", &tenant.tenant_id, serde_json::json!({"ok": 1}));
+    bus.publish(
+        "ev1",
+        "a2a.completed",
+        &tenant.tenant_id,
+        serde_json::json!({"ok": 1}),
+    );
     assert_eq!(bus.recent(Some("a2a."), 5).len(), 1);
     assert_eq!(rx.try_recv().unwrap().topic, "a2a.completed");
 

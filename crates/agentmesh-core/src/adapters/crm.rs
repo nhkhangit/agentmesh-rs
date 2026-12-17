@@ -161,7 +161,9 @@ impl EnterpriseAdapter for CrmAdapter {
                     let saved = self.upsert(acc);
                     Ok(serde_json::to_value(saved).unwrap_or(Value::Null))
                 }
-                _ => Err(MeshError::Validation(format!("unsupported CRM action '{action}'"))),
+                _ => Err(MeshError::Validation(format!(
+                    "unsupported CRM action '{action}'"
+                ))),
             }
         })
     }

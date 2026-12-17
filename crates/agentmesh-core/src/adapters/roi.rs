@@ -118,7 +118,9 @@ impl EnterpriseAdapter for RoiAnalyticsAdapter {
     ) -> BoxFuture<'a, MeshResult<Value>> {
         Box::pin(async move {
             match action {
-                "summary" => Ok(serde_json::to_value(self.summary(&tenant.tenant_id)).unwrap_or(Value::Null)),
+                "summary" => Ok(
+                    serde_json::to_value(self.summary(&tenant.tenant_id)).unwrap_or(Value::Null)
+                ),
                 "record" => {
                     let agent = params["agent_id"].as_str().unwrap_or("supervisor");
                     let val = params["value_usd"].as_f64().unwrap_or(100.0);
@@ -128,7 +130,9 @@ impl EnterpriseAdapter for RoiAnalyticsAdapter {
                     self.record(&tenant.tenant_id, agent, val, cost, hrs, cat);
                     Ok(json!({ "recorded": true, "summary": self.summary(&tenant.tenant_id) }))
                 }
-                _ => Err(MeshError::Validation(format!("unsupported ROI action '{action}'"))),
+                _ => Err(MeshError::Validation(format!(
+                    "unsupported ROI action '{action}'"
+                ))),
             }
         })
     }

@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.98.0] - 2026-12-18
+- Verify rustfmt, clippy, 8 test suites, SDK examples, and zero-NDA scan (`feature/full-stack-e2e-verification`)
+
 ## [v0.97.0] - 2026-12-18
 - Add CTO architecture, 50-feature matrix, MCP chatbot, SDK, and GitFlow docs (`feature/cto-architecture-docs`)
 

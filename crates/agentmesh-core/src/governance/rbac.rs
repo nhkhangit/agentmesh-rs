@@ -50,7 +50,10 @@ impl RbacPolicy {
     }
 
     pub fn allow_scope(&mut self, role: Role, scope: impl Into<String>) {
-        self.custom_allows.entry(role).or_default().push(scope.into());
+        self.custom_allows
+            .entry(role)
+            .or_default()
+            .push(scope.into());
     }
 
     pub fn default_scopes(role: Role) -> &'static [&'static str] {
@@ -72,12 +75,23 @@ impl RbacPolicy {
                 "a2a:dispatch",
                 "voice:turn",
             ],
-            Role::ResearchAnalyst => &["read:*", "rag:read", "rag:write", "sql:read", "a2a:dispatch"],
+            Role::ResearchAnalyst => &[
+                "read:*",
+                "rag:read",
+                "rag:write",
+                "sql:read",
+                "a2a:dispatch",
+            ],
             Role::Admin | Role::CtoOperator => &["*"],
         }
     }
 
-    pub fn check(&self, principal: &Principal, tenant: &TenantContext, scope: &str) -> MeshResult<()> {
+    pub fn check(
+        &self,
+        principal: &Principal,
+        tenant: &TenantContext,
+        scope: &str,
+    ) -> MeshResult<()> {
         if principal.tenant_id != tenant.tenant_id && principal.role != Role::CtoOperator {
             return Err(MeshError::Forbidden(format!(
                 "cross-tenant access denied for principal '{}'",

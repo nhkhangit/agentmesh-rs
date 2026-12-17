@@ -84,8 +84,12 @@ impl A2AServer {
         let id = req.get("id").cloned().unwrap_or(json!(1));
         let params = req.get("params").cloned().unwrap_or_else(|| json!({}));
         let text = extract_text_from_params(&params);
-        let msg_id = params.pointer("/message/messageId").and_then(|v| v.as_str());
-        let ctx_id = params.pointer("/message/contextId").and_then(|v| v.as_str());
+        let msg_id = params
+            .pointer("/message/messageId")
+            .and_then(|v| v.as_str());
+        let ctx_id = params
+            .pointer("/message/contextId")
+            .and_then(|v| v.as_str());
 
         let mut frames = vec![SseFrame {
             event: "status".into(),

@@ -167,7 +167,9 @@ impl EnterpriseAdapter for ErpAdapter {
                     let updated = self.issue_credit(id, amount)?;
                     Ok(serde_json::to_value(updated).unwrap_or(Value::Null))
                 }
-                _ => Err(MeshError::Validation(format!("unsupported ERP action '{action}'"))),
+                _ => Err(MeshError::Validation(format!(
+                    "unsupported ERP action '{action}'"
+                ))),
             }
         })
     }

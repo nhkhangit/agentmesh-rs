@@ -77,7 +77,10 @@ fn test_a2a_orchestrator_durable_dag_hitl_and_evals() {
     assert_eq!(r1["result"]["id"], r2["result"]["id"]);
 
     let tid = r1["result"]["id"].as_str().unwrap();
-    let get_res = server.handle_jsonrpc(&tenant, &json!({ "jsonrpc": "2.0", "id": 2, "method": "tasks/get", "params": { "id": tid } }));
+    let get_res = server.handle_jsonrpc(
+        &tenant,
+        &json!({ "jsonrpc": "2.0", "id": 2, "method": "tasks/get", "params": { "id": tid } }),
+    );
     assert_eq!(get_res["result"]["id"], tid);
 
     let frames = server.stream_request(&tenant, &req);
@@ -91,7 +94,11 @@ fn test_a2a_orchestrator_durable_dag_hitl_and_evals() {
     let hitl = Arc::new(HitlQueue::new_seeded());
     let steer = SteeringController::new(wf.clone(), hitl.clone());
     let steered = steer
-        .steer_workflow(&paused.run_id, "Cap credit at 10% and auto-notify VP Ops", Some("HITL-101"))
+        .steer_workflow(
+            &paused.run_id,
+            "Cap credit at 10% and auto-notify VP Ops",
+            Some("HITL-101"),
+        )
         .unwrap();
     assert_eq!(steered.workflow.status, "completed");
     assert!(steered.hitl_synced);
@@ -100,12 +107,23 @@ fn test_a2a_orchestrator_durable_dag_hitl_and_evals() {
     // 40-44. Prompts, Evals, Playbooks, LLM Router, Tracer
     let prompts = PromptRegistry::new_seeded();
     let rendered = prompts
-        .render("customer-care-triage", &[("order_id", "ORD-1001"), ("company", "Nova Retail")])
+        .render(
+            "customer-care-triage",
+            &[("order_id", "ORD-1001"), ("company", "Nova Retail")],
+        )
         .unwrap();
     assert!(rendered.contains("ORD-1001"));
 
-    let reply_text = r1["result"]["history"][1]["parts"][0]["text"].as_str().unwrap();
-    let eval = evaluate_agent_output("ord-1001-e2e", reply_text, &["ORD-1001", "Nova Retail"], 15, 500);
+    let reply_text = r1["result"]["history"][1]["parts"][0]["text"]
+        .as_str()
+        .unwrap();
+    let eval = evaluate_agent_output(
+        "ord-1001-e2e",
+        reply_text,
+        &["ORD-1001", "Nova Retail"],
+        15,
+        500,
+    );
     assert!(eval.passed);
 
     let pb = PlaybookEngine::new_seeded();
@@ -116,7 +134,10 @@ fn test_a2a_orchestrator_durable_dag_hitl_and_evals() {
     assert!(!tracer.recent(5).is_empty());
 
     // Cancel check
-    let can = server.handle_jsonrpc(&tenant, &json!({ "jsonrpc": "2.0", "id": 3, "method": "tasks/cancel", "params": { "id": tid } }));
+    let can = server.handle_jsonrpc(
+        &tenant,
+        &json!({ "jsonrpc": "2.0", "id": 3, "method": "tasks/cancel", "params": { "id": tid } }),
+    );
     let state: TaskState = serde_json::from_value(can["result"]["state"].clone()).unwrap();
     assert_eq!(state, TaskState::Canceled);
 }

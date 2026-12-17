@@ -100,7 +100,9 @@ pub fn default_agent_card(base_url: &str) -> AgentCard {
     let url = base_url.trim_end_matches('/');
     AgentCard {
         name: "AgentMesh Enterprise Supervisor".into(),
-        description: "Multi-agent A2A v1.0 fabric connecting CRM, ERP, Hybrid RAG, Voice AI, and Governance".into(),
+        description:
+            "Multi-agent A2A v1.0 fabric connecting CRM, ERP, Hybrid RAG, Voice AI, and Governance"
+                .into(),
         version: crate::VERSION.into(),
         supported_interfaces: vec![SupportedInterface {
             url: format!("{url}/a2a/jsonrpc"),
@@ -111,19 +113,22 @@ pub fn default_agent_card(base_url: &str) -> AgentCard {
             SkillDescriptor {
                 id: "customer-care".into(),
                 name: "Customer Care & SLA Triage".into(),
-                description: "Inspect orders, inventory, SLA status, and escalate P1 tickets".into(),
+                description: "Inspect orders, inventory, SLA status, and escalate P1 tickets"
+                    .into(),
                 tags: vec!["crm".into(), "erp".into(), "helpdesk".into()],
             },
             SkillDescriptor {
                 id: "deep-research".into(),
                 name: "Enterprise Policy & RAG Research".into(),
-                description: "ACL-isolated Hybrid RAG research with verified source citations".into(),
+                description: "ACL-isolated Hybrid RAG research with verified source citations"
+                    .into(),
                 tags: vec!["rag".into(), "compliance".into()],
             },
             SkillDescriptor {
                 id: "sales-advisory".into(),
                 name: "Consultative Sales & ROI Advisory".into(),
-                description: "Account tier analysis, upsell qualification, and ROI projection".into(),
+                description: "Account tier analysis, upsell qualification, and ROI projection"
+                    .into(),
                 tags: vec!["crm".into(), "roi".into()],
             },
             SkillDescriptor {
@@ -135,7 +140,8 @@ pub fn default_agent_card(base_url: &str) -> AgentCard {
             SkillDescriptor {
                 id: "supervisor-orchestration".into(),
                 name: "Supervisor Multi-Agent Fan-Out".into(),
-                description: "Coordinates specialist agents with bounded cycle-safe delegation".into(),
+                description: "Coordinates specialist agents with bounded cycle-safe delegation"
+                    .into(),
                 tags: vec!["a2a".into(), "orchestration".into()],
             },
         ],

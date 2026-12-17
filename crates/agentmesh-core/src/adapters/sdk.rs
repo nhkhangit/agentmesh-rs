@@ -60,7 +60,9 @@ impl AdapterRegistry {
     }
 
     pub fn register(&self, adapter: Arc<dyn EnterpriseAdapter>) {
-        self.adapters.write().insert(adapter.id().to_string(), adapter);
+        self.adapters
+            .write()
+            .insert(adapter.id().to_string(), adapter);
     }
 
     pub fn get(&self, id: &str) -> MeshResult<Arc<dyn EnterpriseAdapter>> {

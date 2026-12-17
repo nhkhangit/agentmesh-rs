@@ -41,7 +41,12 @@ impl NotifierAdapter {
         }
     }
 
-    pub fn dispatch(&self, channel: &str, destination: &str, summary: &str) -> MeshResult<NotificationDispatch> {
+    pub fn dispatch(
+        &self,
+        channel: &str,
+        destination: &str,
+        summary: &str,
+    ) -> MeshResult<NotificationDispatch> {
         let ts = Utc::now().timestamp();
         let body = serde_json::to_vec(&json!({
             "channel": channel,
@@ -63,7 +68,13 @@ impl NotifierAdapter {
     }
 
     pub fn history(&self, limit: usize) -> Vec<NotificationDispatch> {
-        self.dispatches.lock().iter().rev().take(limit).cloned().collect()
+        self.dispatches
+            .lock()
+            .iter()
+            .rev()
+            .take(limit)
+            .cloned()
+            .collect()
     }
 }
 
