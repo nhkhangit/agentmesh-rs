@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.64.0] - 2026-12-18
+- Add sub-frame Barge-In interruption and TTS cancellation controller (`feature/voice-barge-in-controller`)
+
 ## [v0.63.0] - 2026-12-18
 - Add full-duplex Voice session state machine and RMS VAD (`feature/voice-session-fsm-vad`)
 
