@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.53.0] - 2026-12-18
+- Add 14 MCP orchestration control and chatbot intervention tools (`feature/mcp-orchestration-control-tools`)
+
 ## [v0.52.0] - 2026-12-18
 - Add 12 MCP enterprise data tools for CRM, ERP, RAG, SQL, and Helpdesk (`feature/mcp-enterprise-data-tools`)
 
