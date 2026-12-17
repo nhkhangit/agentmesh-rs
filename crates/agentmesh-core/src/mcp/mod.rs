@@ -6,3 +6,4 @@ pub mod policy;
 pub mod inspector;
 pub mod subscriptions;
 pub mod batch;
+pub mod config_gen;
