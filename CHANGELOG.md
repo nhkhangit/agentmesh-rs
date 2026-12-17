@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.71.0] - 2026-12-18
+- Add AgentMeshClient, ClientConfig, health, and catalog SDK APIs (`feature/rust-sdk-client-core`)
+
 ## [v0.70.0] - 2026-12-18
 - Verify full-duplex Voice VAD, Barge-In, and AgentMeshRuntime tests (`feature/voice-runtime-test-suite`)
 
