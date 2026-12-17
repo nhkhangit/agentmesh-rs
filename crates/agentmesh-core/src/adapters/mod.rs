@@ -10,3 +10,4 @@ pub mod helpdesk;
 pub mod roi;
 pub mod cache;
 pub mod diff;
+pub mod metrics;
