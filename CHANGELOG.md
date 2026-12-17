@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.66.0] - 2026-12-18
+- Add VAD -> STT -> A2A -> TTS chunks voice turn pipeline (`feature/voice-turn-pipeline`)
+
 ## [v0.65.0] - 2026-12-18
 - Add pluggable STT/TTS traits and deterministic speech engine (`feature/voice-stt-tts-providers`)
 
