@@ -8,3 +8,4 @@ pub mod sql_sandbox;
 pub mod notifier;
 pub mod helpdesk;
 pub mod roi;
+pub mod cache;
