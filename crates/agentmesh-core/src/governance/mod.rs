@@ -3,3 +3,4 @@ pub mod pii;
 pub mod firewall;
 pub mod ratelimit;
 pub mod resilience;
+pub mod dlq;
