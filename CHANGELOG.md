@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.84.0] - 2026-12-18
+- Add embedded UI & trace/OpenAPI HTTP verification suite (`feature/ui-langfuse-trace-waterfall`)
+
 ## [v0.83.0] - 2026-12-18
 - Add interactive Control Plane JS runtime for all 8 enterprise views (`feature/ui-a2a-agent-studio`)
 
