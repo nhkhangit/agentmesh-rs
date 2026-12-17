@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.82.0] - 2026-12-18
+- Embed Control Plane HTML shell, A2A SVG topology, and asset routes (`feature/ui-executive-overview`)
+
 ## [v0.81.0] - 2026-12-18
 - Add Obsidian/Daylight light-dark() CSS design system and 390px mobile layout (`feature/ui-design-system-shell`)
 
