@@ -1,0 +1,15 @@
+services:
+  agentmesh-rs:
+    build: .
+    ports:
+      - "8090:8090"
+    environment:
+      - AGENTMESH_HOST=0.0.0.0
+      - AGENTMESH_PORT=8090
+      - AGENTMESH_DEMO=1
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro
