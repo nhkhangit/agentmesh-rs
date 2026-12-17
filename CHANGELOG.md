@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.46.0] - 2026-12-18
+- Add autonomous event-driven SLA and churn-save playbooks (`feature/autonomous-playbooks-engine`)
+
 ## [v0.45.0] - 2026-12-18
 - Add automated agent evals for groundedness and PII safety (`feature/agent-evals-harness`)
 
