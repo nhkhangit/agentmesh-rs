@@ -9,3 +9,4 @@ pub mod prompts;
 pub mod evals;
 pub mod playbooks;
 pub mod llm_router;
+pub mod tracer;
