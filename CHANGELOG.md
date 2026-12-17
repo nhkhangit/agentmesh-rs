@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.100.0] - 2026-12-18
+- Cut 100th GitFlow minor release v0.100.0 GA for Pure-Rust Enterprise AI Fabric (`feature/release-v0-100-0-ga`)
+
 ## [v0.99.0] - 2026-12-18
 - Publish flagship README with UI gallery, measured benchmarks, and Quickstart (`feature/flagship-readme-polish`)
 
