@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.7.0] - 2026-12-18
+- Add W3C traceparent correlation and monotonic ID generator (`feature/w3c-trace-correlation`)
+
 ## [v0.6.0] - 2026-12-18
 - Add tokio broadcast event bus and replay ring buffer (`feature/distributed-event-bus`)
 

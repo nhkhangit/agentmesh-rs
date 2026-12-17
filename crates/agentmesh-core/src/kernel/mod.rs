@@ -3,3 +3,4 @@ pub mod wal;
 pub mod config;
 pub mod vault;
 pub mod event_bus;
+pub mod trace;
