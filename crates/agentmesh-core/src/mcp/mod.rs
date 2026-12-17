@@ -5,3 +5,4 @@ pub mod resources;
 pub mod policy;
 pub mod inspector;
 pub mod subscriptions;
+pub mod batch;
