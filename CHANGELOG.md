@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.38.0] - 2026-12-18
+- Add idempotent messageId A2A TaskStore backed by WAL (`feature/a2a-idempotent-task-store`)
+
 ## [v0.37.0] - 2026-12-18
 - Add A2A v1.0 AgentCard, Task, Message, and Artifact schemas (`feature/a2a-v1-protocol-core`)
 
