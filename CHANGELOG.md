@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.69.0] - 2026-12-18
+- Add AgentMeshRuntime wiring all 50 enterprise features and demo seeder (`feature/unified-agentmesh-runtime`)
+
 ## [v0.68.0] - 2026-12-18
 - Add call transcript archive, sentiment tagger, and warm transfer (`feature/voice-transcript-handoff`)
 
