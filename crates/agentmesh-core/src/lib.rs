@@ -1,5 +1,6 @@
 //! AgentMesh Core — 100% Pure-Rust Enterprise AI Integration Fabric.
 
+pub mod a2a;
 pub mod adapters;
 pub mod governance;
 pub mod kernel;
