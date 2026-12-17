@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.52.0] - 2026-12-18
+- Add 12 MCP enterprise data tools for CRM, ERP, RAG, SQL, and Helpdesk (`feature/mcp-enterprise-data-tools`)
+
 ## [v0.51.0] - 2026-12-18
 - Add MCP 2025-03-26 JSON-RPC 2.0 handshake and schema types (`feature/mcp-jsonrpc-core`)
 
