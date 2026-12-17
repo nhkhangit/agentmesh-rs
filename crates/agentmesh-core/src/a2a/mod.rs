@@ -7,3 +7,4 @@ pub mod hitl;
 pub mod steering;
 pub mod prompts;
 pub mod evals;
+pub mod playbooks;
