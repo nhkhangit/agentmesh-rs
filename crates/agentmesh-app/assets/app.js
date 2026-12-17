@@ -285,7 +285,8 @@
     });
     const task = res.result || {};
     const reply = task.history?.[1]?.parts?.[0]?.text || JSON.stringify(res);
-    document.getElementById('a2a-reply-box').innerHTML = md(reply);
+    const rbox = document.getElementById('a2a-reply-box');
+    if (rbox) rbox.innerHTML = md(reply);
     const hops = task.metadata?.delegationTrace || [];
     document.getElementById('a2a-hops-box').innerHTML = hops.map((h) =>
       `<div class="row-card"><div class="row-top"><strong>${esc(h.fromAgent)} → ${esc(h.toAgent)}</strong><span class="badge-chip">${h.latencyMs}ms</span></div><div class="row-meta">${esc(h.summary)} · Tools: <code>${esc((h.mcpToolsUsed || []).join(', '))}</code></div></div>`
