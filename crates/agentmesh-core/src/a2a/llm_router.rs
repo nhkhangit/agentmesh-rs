@@ -52,8 +52,12 @@ impl LlmRouter {
     }
 
     pub fn select_best(&self, cost_sensitive: bool) -> LlmProviderProfile {
-        let mut active: Vec<LlmProviderProfile> =
-            self.profiles.iter().filter(|p| p.healthy).cloned().collect();
+        let mut active: Vec<LlmProviderProfile> = self
+            .profiles
+            .iter()
+            .filter(|p| p.healthy)
+            .cloned()
+            .collect();
         if cost_sensitive {
             active.sort_by_key(|p| p.max_latency_ms);
         } else {

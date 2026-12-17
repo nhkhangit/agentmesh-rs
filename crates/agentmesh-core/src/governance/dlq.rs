@@ -53,7 +53,14 @@ impl DeadLetterQueue {
         }
     }
 
-    pub fn push(&self, id: &str, target: &str, payload: serde_json::Value, error: &str, attempts: u32) {
+    pub fn push(
+        &self,
+        id: &str,
+        target: &str,
+        payload: serde_json::Value,
+        error: &str,
+        attempts: u32,
+    ) {
         self.items.lock().push(DeadLetterItem {
             id: id.to_string(),
             target: target.to_string(),

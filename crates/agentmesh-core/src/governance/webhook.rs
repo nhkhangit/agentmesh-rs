@@ -45,15 +45,14 @@ pub fn verify_webhook(
     }
 
     let expected_header = sign_webhook(secret, ts, body)?;
-    let expected_sig = expected_header
-        .split("v1=")
-        .nth(1)
-        .unwrap_or_default();
+    let expected_sig = expected_header.split("v1=").nth(1).unwrap_or_default();
 
     if constant_time_eq(provided.as_bytes(), expected_sig.as_bytes()) {
         Ok(())
     } else {
-        Err(MeshError::Unauthorized("invalid webhook HMAC signature".into()))
+        Err(MeshError::Unauthorized(
+            "invalid webhook HMAC signature".into(),
+        ))
     }
 }
 

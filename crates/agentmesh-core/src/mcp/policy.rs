@@ -23,11 +23,7 @@ impl ChatbotProfile {
         }
     }
 
-    pub fn authorize_tool(
-        self,
-        tenant: &TenantContext,
-        required_scope: &str,
-    ) -> MeshResult<()> {
+    pub fn authorize_tool(self, tenant: &TenantContext, required_scope: &str) -> MeshResult<()> {
         let mut policy = RbacPolicy::new();
         policy.allow_scope(Role::SupportAgent, "workflow:write");
         policy.allow_scope(Role::SupportAgent, "workflow:steer");

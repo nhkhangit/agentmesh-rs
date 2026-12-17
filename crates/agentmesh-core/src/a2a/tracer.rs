@@ -76,6 +76,12 @@ impl TraceCollector {
     }
 
     pub fn recent(&self, limit: usize) -> Vec<TraceSpan> {
-        self.spans.lock().iter().rev().take(limit).cloned().collect()
+        self.spans
+            .lock()
+            .iter()
+            .rev()
+            .take(limit)
+            .cloned()
+            .collect()
     }
 }

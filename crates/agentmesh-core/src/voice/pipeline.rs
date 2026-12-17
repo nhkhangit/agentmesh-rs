@@ -101,7 +101,9 @@ impl VoiceGateway {
         let stt_ms = t_stt.elapsed().as_millis().max(2) as u64;
 
         let t_agent = Instant::now();
-        let task = self.router.dispatch(tenant, &transcript, None, Some(session_id))?;
+        let task = self
+            .router
+            .dispatch(tenant, &transcript, None, Some(session_id))?;
         let agent_ms = t_agent.elapsed().as_millis().max(3) as u64;
 
         let reply = task

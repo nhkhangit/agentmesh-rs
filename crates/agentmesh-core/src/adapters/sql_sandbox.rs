@@ -34,8 +34,17 @@ impl SqlSandboxAdapter {
             ));
         }
         let forbidden = [
-            "insert ", "update ", "delete ", "drop ", "alter ", "truncate ", "grant ",
-            "revoke ", "create ", "attach ", "pragma ",
+            "insert ",
+            "update ",
+            "delete ",
+            "drop ",
+            "alter ",
+            "truncate ",
+            "grant ",
+            "revoke ",
+            "create ",
+            "attach ",
+            "pragma ",
         ];
         for kw in forbidden {
             if normalized.contains(kw) {

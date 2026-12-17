@@ -33,7 +33,12 @@ fn test_voice_vad_barge_in_and_unified_runtime() {
     // Voice turn + Barge-In truncation
     let full = rt
         .voice
-        .process_turn(&rt.default_tenant, "v2", "Check order ORD-1001 and Nova Retail upgrade", None)
+        .process_turn(
+            &rt.default_tenant,
+            "v2",
+            "Check order ORD-1001 and Nova Retail upgrade",
+            None,
+        )
         .unwrap();
     assert!(!full.metrics.interrupted);
     assert!(full.chunks.len() >= 2);

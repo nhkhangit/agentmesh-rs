@@ -132,7 +132,9 @@ fn redact_cards_and_phones(input: &str) -> (String, usize) {
     let mut i = 0_usize;
 
     while i < chars.len() {
-        if chars[i].is_ascii_digit() || (chars[i] == '+' && i + 1 < chars.len() && chars[i + 1].is_ascii_digit()) {
+        if chars[i].is_ascii_digit()
+            || (chars[i] == '+' && i + 1 < chars.len() && chars[i + 1].is_ascii_digit())
+        {
             let start = i;
             let mut digits = String::new();
             while i < chars.len()
@@ -148,7 +150,9 @@ fn redact_cards_and_phones(input: &str) -> (String, usize) {
                 count += 1;
                 continue;
             }
-            if (9..=15).contains(&digits.len()) && (chars[start] == '+' || digits.starts_with("09") || digits.starts_with("555")) {
+            if (9..=15).contains(&digits.len())
+                && (chars[start] == '+' || digits.starts_with("09") || digits.starts_with("555"))
+            {
                 out.push_str("[REDACTED_PHONE]");
                 count += 1;
                 continue;

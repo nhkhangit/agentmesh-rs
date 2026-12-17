@@ -62,7 +62,12 @@ impl WorkflowEngine {
         }
     }
 
-    pub fn start_enterprise_playbook(&self, tenant_id: &str, name: &str, simulate_pause_at: Option<usize>) -> WorkflowRun {
+    pub fn start_enterprise_playbook(
+        &self,
+        tenant_id: &str,
+        name: &str,
+        simulate_pause_at: Option<usize>,
+    ) -> WorkflowRun {
         let run_id = new_id("wf");
         let mut steps = vec![
             WorkflowStep {

@@ -74,7 +74,10 @@ impl TenantContext {
     ) -> MeshResult<Self> {
         let tid = tenant_id.into().trim().to_string();
         let ws = workspace.into().trim().to_string();
-        if tid.is_empty() || !tid.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+        if tid.is_empty()
+            || !tid
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
         {
             return Err(MeshError::Validation(
                 "tenant_id must be non-empty ASCII alphanumeric, '-' or '_'".into(),

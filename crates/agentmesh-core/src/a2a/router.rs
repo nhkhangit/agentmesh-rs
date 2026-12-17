@@ -152,13 +152,28 @@ impl DelegationRouter {
 fn select_skills(prompt: &str, max_hops: usize) -> Vec<&'static str> {
     let lower = prompt.to_ascii_lowercase();
     let mut chosen = Vec::new();
-    if lower.contains("ord-") || lower.contains("order") || lower.contains("sla") || lower.contains("ticket") {
+    if lower.contains("ord-")
+        || lower.contains("order")
+        || lower.contains("sla")
+        || lower.contains("ticket")
+    {
         chosen.push("customer-care");
     }
-    if lower.contains("policy") || lower.contains("research") || lower.contains("sla") || lower.contains("compliance") || lower.contains("rag") {
+    if lower.contains("policy")
+        || lower.contains("research")
+        || lower.contains("sla")
+        || lower.contains("compliance")
+        || lower.contains("rag")
+    {
         chosen.push("deep-research");
     }
-    if lower.contains("nova") || lower.contains("apex") || lower.contains("meridian") || lower.contains("upgrade") || lower.contains("upsell") || lower.contains("sales") {
+    if lower.contains("nova")
+        || lower.contains("apex")
+        || lower.contains("meridian")
+        || lower.contains("upgrade")
+        || lower.contains("upsell")
+        || lower.contains("sales")
+    {
         chosen.push("sales-advisory");
     }
     if lower.contains("audit") || lower.contains("roi") || lower.contains("compliance") {

@@ -71,6 +71,12 @@ impl McpInspector {
     }
 
     pub fn recent(&self, limit: usize) -> Vec<McpCallRecord> {
-        self.calls.lock().iter().rev().take(limit).cloned().collect()
+        self.calls
+            .lock()
+            .iter()
+            .rev()
+            .take(limit)
+            .cloned()
+            .collect()
     }
 }

@@ -5,16 +5,9 @@ use std::sync::Arc;
 use serde_json::json;
 
 use crate::a2a::{
-    agents::SpecialistFleet,
-    hitl::HitlQueue,
-    llm_router::LlmRouter,
-    playbooks::PlaybookEngine,
-    prompts::PromptRegistry,
-    router::DelegationRouter,
-    sse::A2AServer,
-    steering::SteeringController,
-    store::A2ATaskStore,
-    tracer::TraceCollector,
+    agents::SpecialistFleet, hitl::HitlQueue, llm_router::LlmRouter, playbooks::PlaybookEngine,
+    prompts::PromptRegistry, router::DelegationRouter, sse::A2AServer,
+    steering::SteeringController, store::A2ATaskStore, tracer::TraceCollector,
     workflow::WorkflowEngine,
 };
 use crate::adapters::{
@@ -31,13 +24,8 @@ use crate::adapters::{
     sql_sandbox::SqlSandboxAdapter,
 };
 use crate::governance::{
-    apikeys::ApiKeyManager,
-    audit::AuditLedger,
-    compliance::ResidencyPolicy,
-    dlq::DeadLetterQueue,
-    finops::FinOpsLedger,
-    firewall::PromptFirewall,
-    ratelimit::RateLimiter,
+    apikeys::ApiKeyManager, audit::AuditLedger, compliance::ResidencyPolicy, dlq::DeadLetterQueue,
+    finops::FinOpsLedger, firewall::PromptFirewall, ratelimit::RateLimiter,
     resilience::CircuitBreakerRegistry,
 };
 use crate::kernel::{
@@ -50,11 +38,8 @@ use crate::kernel::{
     wal::WalStore,
 };
 use crate::mcp::{
-    inspector::McpInspector,
-    subscriptions::SubscriptionRegistry,
-    tools_ctrl::ControlToolsContext,
-    tools_data::DataToolsContext,
-    transport::McpServer,
+    inspector::McpInspector, subscriptions::SubscriptionRegistry, tools_ctrl::ControlToolsContext,
+    tools_data::DataToolsContext, transport::McpServer,
 };
 use crate::voice::{archive::CallArchive, pipeline::VoiceGateway};
 use crate::MeshResult;
@@ -257,7 +242,9 @@ impl AgentMeshRuntime {
     }
 
     pub fn seed_demo_data(&self) {
-        let _ = self.vault.put("crm_bearer_prod", "am_demo_vault_sealed_9812");
+        let _ = self
+            .vault
+            .put("crm_bearer_prod", "am_demo_vault_sealed_9812");
         self.adapter_telemetry.record("crm", 4, true);
         self.adapter_telemetry.record("crm", 7, true);
         self.adapter_telemetry.record("erp", 6, true);
