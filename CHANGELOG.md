@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.5.0] - 2026-12-18
+- Add AES-256-GCM encrypted credential vault (`feature/aes-gcm-secret-vault`)
+
 ## [v0.4.0] - 2026-12-18
 - Add layered ENV/JSON runtime configuration and reload manager (`feature/layered-config-loader`)
 
