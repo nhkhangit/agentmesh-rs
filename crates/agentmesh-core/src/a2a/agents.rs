@@ -48,7 +48,10 @@ impl SpecialistFleet {
                     ord.account_id, ord.order_id, ord.sku, ord.amount_usd, ord.status
                 )
             }
-            Err(_) => "**CustomerCareAgent:** No specific order ID found; ready for CRM/ERP lookup.".into(),
+            Err(_) => {
+                "**CustomerCareAgent:** No specific order ID found; ready for CRM/ERP lookup."
+                    .into()
+            }
         };
         let latency_ms = t0.elapsed().as_millis().max(1) as u64;
         self.roi.record(
@@ -86,7 +89,9 @@ impl SpecialistFleet {
 
     pub fn run_deep_research(&self, tenant: &TenantContext, prompt: &str) -> AgentOutput {
         let t0 = Instant::now();
-        let hits = self.rag.query(&tenant.tenant_id, "research_analyst", prompt, 2);
+        let hits = self
+            .rag
+            .query(&tenant.tenant_id, "research_analyst", prompt, 2);
         let citations: Vec<String> = hits
             .iter()
             .map(|h| format!("`{}` ({} · rrf={:.3})", h.doc_id, h.source_uri, h.rrf_score))

@@ -37,7 +37,10 @@ async fn test_live_http_sdk_mcp_workflow_hitl_voice_and_metrics() {
 
     // 2. A2A dispatch over HTTP
     let task_resp = client
-        .dispatch_a2a("Check order ORD-1001 SLA and Nova Retail upgrade", Some("sdk-msg-1"))
+        .dispatch_a2a(
+            "Check order ORD-1001 SLA and Nova Retail upgrade",
+            Some("sdk-msg-1"),
+        )
         .await
         .unwrap();
     assert_eq!(task_resp["result"]["state"], "TASK_STATE_COMPLETED");
@@ -52,7 +55,10 @@ async fn test_live_http_sdk_mcp_workflow_hitl_voice_and_metrics() {
     assert_eq!(mcp_call["result"]["isError"], false);
 
     // 4. Workflow Start + Operator Steer + HITL Decision
-    let wf = client.start_workflow("e2e-playbook", Some(2)).await.unwrap();
+    let wf = client
+        .start_workflow("e2e-playbook", Some(2))
+        .await
+        .unwrap();
     let run_id = wf["run_id"].as_str().unwrap();
     let steered = client
         .steer_workflow(run_id, "SDK verified customer SLA credit", Some("HITL-101"))

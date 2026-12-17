@@ -32,16 +32,22 @@ impl OpenApiHttpAdapter {
     }
 
     pub fn validate_target_url(&self, raw_url: &str) -> MeshResult<Url> {
-        let url = Url::parse(raw_url)
-            .map_err(|e| MeshError::Validation(format!("invalid URL: {e}")))?;
+        let url =
+            Url::parse(raw_url).map_err(|e| MeshError::Validation(format!("invalid URL: {e}")))?;
         let scheme = url.scheme();
         if scheme != "http" && scheme != "https" {
-            return Err(MeshError::Forbidden("only http/https URLs permitted".into()));
+            return Err(MeshError::Forbidden(
+                "only http/https URLs permitted".into(),
+            ));
         }
         let host = url
             .host_str()
             .ok_or_else(|| MeshError::Validation("URL missing host".into()))?;
-        if !self.allowed_hosts.iter().any(|h| h.eq_ignore_ascii_case(host)) {
+        if !self
+            .allowed_hosts
+            .iter()
+            .any(|h| h.eq_ignore_ascii_case(host))
+        {
             return Err(MeshError::Forbidden(format!(
                 "SSRF guard blocked host '{host}'"
             )));
@@ -123,7 +129,10 @@ impl EnterpriseAdapter for OpenApiHttpAdapter {
                 .ok_or_else(|| MeshError::Validation("missing url".into()))?;
             match action {
                 "get" => self.request_json("GET", url, None).await,
-                "post" => self.request_json("POST", url, Some(params["body"].clone())).await,
+                "post" => {
+                    self.request_json("POST", url, Some(params["body"].clone()))
+                        .await
+                }
                 _ => Err(MeshError::Validation(format!(
                     "unsupported OpenAPI action '{action}'"
                 ))),

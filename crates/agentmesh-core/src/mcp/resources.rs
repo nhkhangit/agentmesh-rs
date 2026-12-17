@@ -11,12 +11,42 @@ use crate::{MeshError, MeshResult};
 
 pub fn list_resources() -> Vec<McpResourceDef> {
     vec![
-        r("agentmesh://catalog", "50-Feature & Adapter Catalog", "All 50 enterprise capabilities and connected adapters", "application/json"),
-        r("agentmesh://audit/recent", "Recent SHA-256 Audit Ledger", "Latest tamper-evident audit entries", "application/json"),
-        r("agentmesh://hitl/queue", "HITL Approval Queue", "Pending Linear-style Human-in-the-Loop approvals", "application/json"),
-        r("agentmesh://roi/summary", "Business ROI Attribution", "USD business value, LLM spend & hours saved", "application/json"),
-        r("agentmesh://topology", "A2A Agent Card & Topology", "A2A v1.0 supervisor capabilities and fleet graph", "application/json"),
-        r("agentmesh://workflows", "Durable Workflow Runs", "Checkpointed DAG workflow executions", "application/json"),
+        r(
+            "agentmesh://catalog",
+            "50-Feature & Adapter Catalog",
+            "All 50 enterprise capabilities and connected adapters",
+            "application/json",
+        ),
+        r(
+            "agentmesh://audit/recent",
+            "Recent SHA-256 Audit Ledger",
+            "Latest tamper-evident audit entries",
+            "application/json",
+        ),
+        r(
+            "agentmesh://hitl/queue",
+            "HITL Approval Queue",
+            "Pending Linear-style Human-in-the-Loop approvals",
+            "application/json",
+        ),
+        r(
+            "agentmesh://roi/summary",
+            "Business ROI Attribution",
+            "USD business value, LLM spend & hours saved",
+            "application/json",
+        ),
+        r(
+            "agentmesh://topology",
+            "A2A Agent Card & Topology",
+            "A2A v1.0 supervisor capabilities and fleet graph",
+            "application/json",
+        ),
+        r(
+            "agentmesh://workflows",
+            "Durable Workflow Runs",
+            "Checkpointed DAG workflow executions",
+            "application/json",
+        ),
     ]
 }
 
@@ -49,7 +79,11 @@ pub fn read_resource(
             serde_json::to_value(default_agent_card("http://127.0.0.1:8090")).unwrap_or(Value::Null)
         }
         "agentmesh://workflows" => json!({ "runs": ctrl.workflows.list() }),
-        _ => return Err(MeshError::NotFound(format!("MCP resource '{uri}' not found"))),
+        _ => {
+            return Err(MeshError::NotFound(format!(
+                "MCP resource '{uri}' not found"
+            )))
+        }
     };
 
     Ok(json!({
@@ -63,12 +97,40 @@ pub fn read_resource(
 
 pub fn list_prompts() -> Vec<McpPromptDef> {
     vec![
-        p("triage_sla_breach", "Triage a delayed ERP order & draft SLA credit HITL proposal", vec![arg("order_id", "Target ERP order ID e.g. ORD-1001", true)]),
-        p("qualify_enterprise_upsell", "Analyze CRM health & ARR to pitch Enterprise AI Fabric", vec![arg("company", "Customer company name e.g. Nova Retail Group", true)]),
-        p("executive_churn_save", "Run multi-agent retention investigation for at-risk account", vec![arg("account_id", "CRM account ID e.g. ACC-903", true)]),
-        p("audit_compliance_review", "Verify audit SHA-256 chain & summarize PII redactions", vec![]),
-        p("chatbot_steer_workflow", "Inspect paused workflow checkpoints and inject steering override", vec![arg("run_id", "Workflow run ID", true)]),
-        p("research_policy_brief", "Query ACL-isolated Hybrid RAG for SLA & security citations", vec![arg("topic", "Policy question or topic", true)]),
+        p(
+            "triage_sla_breach",
+            "Triage a delayed ERP order & draft SLA credit HITL proposal",
+            vec![arg("order_id", "Target ERP order ID e.g. ORD-1001", true)],
+        ),
+        p(
+            "qualify_enterprise_upsell",
+            "Analyze CRM health & ARR to pitch Enterprise AI Fabric",
+            vec![arg(
+                "company",
+                "Customer company name e.g. Nova Retail Group",
+                true,
+            )],
+        ),
+        p(
+            "executive_churn_save",
+            "Run multi-agent retention investigation for at-risk account",
+            vec![arg("account_id", "CRM account ID e.g. ACC-903", true)],
+        ),
+        p(
+            "audit_compliance_review",
+            "Verify audit SHA-256 chain & summarize PII redactions",
+            vec![],
+        ),
+        p(
+            "chatbot_steer_workflow",
+            "Inspect paused workflow checkpoints and inject steering override",
+            vec![arg("run_id", "Workflow run ID", true)],
+        ),
+        p(
+            "research_policy_brief",
+            "Query ACL-isolated Hybrid RAG for SLA & security citations",
+            vec![arg("topic", "Policy question or topic", true)],
+        ),
     ]
 }
 

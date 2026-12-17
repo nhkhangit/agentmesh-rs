@@ -5,11 +5,7 @@ use serde_json::{json, Value};
 use crate::client::{AgentMeshClient, SdkResult};
 
 impl AgentMeshClient {
-    pub async fn dispatch_a2a(
-        &self,
-        prompt: &str,
-        message_id: Option<&str>,
-    ) -> SdkResult<Value> {
+    pub async fn dispatch_a2a(&self, prompt: &str, message_id: Option<&str>) -> SdkResult<Value> {
         self.post_json(
             "/a2a/jsonrpc",
             &json!({

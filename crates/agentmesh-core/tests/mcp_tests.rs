@@ -3,21 +3,12 @@ use std::sync::Arc;
 use serde_json::json;
 
 use agentmesh_core::a2a::{
-    agents::SpecialistFleet,
-    hitl::HitlQueue,
-    router::DelegationRouter,
-    steering::SteeringController,
-    store::A2ATaskStore,
-    workflow::WorkflowEngine,
+    agents::SpecialistFleet, hitl::HitlQueue, router::DelegationRouter,
+    steering::SteeringController, store::A2ATaskStore, workflow::WorkflowEngine,
 };
 use agentmesh_core::adapters::{
-    crm::CrmAdapter,
-    erp::ErpAdapter,
-    helpdesk::HelpdeskAdapter,
-    notifier::NotifierAdapter,
-    rag::HybridRagAdapter,
-    roi::RoiAnalyticsAdapter,
-    sdk::AdapterRegistry,
+    crm::CrmAdapter, erp::ErpAdapter, helpdesk::HelpdeskAdapter, notifier::NotifierAdapter,
+    rag::HybridRagAdapter, roi::RoiAnalyticsAdapter, sdk::AdapterRegistry,
     sql_sandbox::SqlSandboxAdapter,
 };
 use agentmesh_core::governance::{
@@ -27,14 +18,9 @@ use agentmesh_core::kernel::{
     event_bus::EventBus, registry::CapabilityRegistry, tenant::TenantContext, wal::WalStore,
 };
 use agentmesh_core::mcp::{
-    config_gen::generate_client_configs,
-    inspector::McpInspector,
-    policy::ChatbotProfile,
-    stdio_harness::run_stdio_session,
-    subscriptions::SubscriptionRegistry,
-    tools_ctrl::ControlToolsContext,
-    tools_data::DataToolsContext,
-    transport::McpServer,
+    config_gen::generate_client_configs, inspector::McpInspector, policy::ChatbotProfile,
+    stdio_harness::run_stdio_session, subscriptions::SubscriptionRegistry,
+    tools_ctrl::ControlToolsContext, tools_data::DataToolsContext, transport::McpServer,
 };
 
 fn build_test_mcp() -> McpServer {
@@ -127,8 +113,14 @@ fn test_mcp_2025_03_26_conformance_and_chatbot_intervention() {
     assert_eq!(out.len(), 7); // notification produces no response
     assert_eq!(out[0]["result"]["protocolVersion"], "2025-03-26");
     assert_eq!(out[1]["result"]["tools"].as_array().unwrap().len(), 26);
-    assert_eq!(out[2]["result"]["structuredContent"]["order_id"], "ORD-1001");
-    assert_eq!(out[3]["result"]["structuredContent"]["status"], "paused_awaiting_steer");
+    assert_eq!(
+        out[2]["result"]["structuredContent"]["order_id"],
+        "ORD-1001"
+    );
+    assert_eq!(
+        out[3]["result"]["structuredContent"]["status"],
+        "paused_awaiting_steer"
+    );
 
     // Chatbot intervention: steer paused workflow + approve HITL
     let run_id = out[3]["result"]["structuredContent"]["run_id"]

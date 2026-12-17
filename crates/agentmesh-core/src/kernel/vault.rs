@@ -62,7 +62,9 @@ impl SecretVault {
             ciphertext_b64: B64.encode(ciphertext),
             key_version: self.key_version,
         };
-        self.secrets.write().insert(name.to_string(), sealed.clone());
+        self.secrets
+            .write()
+            .insert(name.to_string(), sealed.clone());
         Ok(sealed)
     }
 

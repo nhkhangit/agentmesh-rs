@@ -77,13 +77,7 @@ impl HybridRagAdapter {
         self.docs.write().push(doc);
     }
 
-    pub fn query(
-        &self,
-        tenant_id: &str,
-        role: &str,
-        query: &str,
-        top_k: usize,
-    ) -> Vec<RagHit> {
+    pub fn query(&self, tenant_id: &str, role: &str, query: &str, top_k: usize) -> Vec<RagHit> {
         let guard = self.docs.read();
         let accessible: Vec<&KnowledgeDoc> = guard
             .iter()
@@ -185,7 +179,9 @@ impl EnterpriseAdapter for HybridRagAdapter {
                     self.ingest(doc);
                     Ok(json!({ "ingested": true, "doc_id": id }))
                 }
-                _ => Err(MeshError::Validation(format!("unsupported RAG action '{action}'"))),
+                _ => Err(MeshError::Validation(format!(
+                    "unsupported RAG action '{action}'"
+                ))),
             }
         })
     }

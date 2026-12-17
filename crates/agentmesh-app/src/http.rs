@@ -63,7 +63,10 @@ pub fn build_app_router_with_ui(rt: Arc<AgentMeshRuntime>, ui_html: &'static str
             "/assets/app.js",
             get(|| async {
                 (
-                    [(header::CONTENT_TYPE, "application/javascript; charset=utf-8")],
+                    [(
+                        header::CONTENT_TYPE,
+                        "application/javascript; charset=utf-8",
+                    )],
                     EMBEDDED_APP_JS,
                 )
             }),
@@ -78,7 +81,10 @@ pub fn build_app_router_with_ui(rt: Arc<AgentMeshRuntime>, ui_html: &'static str
         .route("/ws/voice/:session_id", get(voice_ws_handler))
         .route("/ws/events", get(events_ws_handler))
         .route("/api/v1/features", get(list_features_handler))
-        .route("/api/v1/features/:slug/toggle", post(toggle_feature_handler))
+        .route(
+            "/api/v1/features/:slug/toggle",
+            post(toggle_feature_handler),
+        )
         .route("/api/v1/adapters", get(list_adapters_handler))
         .route("/api/v1/adapters/:id/invoke", post(invoke_adapter_handler))
         .route("/api/v1/adapters/:id/dry-run", post(dryrun_adapter_handler))
@@ -126,7 +132,10 @@ async fn openapi_handler() -> Json<Value> {
     Json(openapi_spec())
 }
 
-async fn agent_card_handler(State(rt): State<Arc<AgentMeshRuntime>>, headers: HeaderMap) -> Json<Value> {
+async fn agent_card_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    headers: HeaderMap,
+) -> Json<Value> {
     let host = headers
         .get("host")
         .and_then(|v| v.to_str().ok())
@@ -186,10 +195,17 @@ async fn toggle_feature_handler(
     Path(slug): Path<String>,
     Json(body): Json<Value>,
 ) -> Response {
-    let enabled = body.get("enabled").and_then(|v| v.as_bool()).unwrap_or(true);
+    let enabled = body
+        .get("enabled")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(true);
     match rt.registry.set_enabled(&slug, enabled) {
         Ok(f) => Json(json!({ "feature": f })).into_response(),
-        Err(e) => (StatusCode::NOT_FOUND, Json(json!({ "error": e.to_string() }))).into_response(),
+        Err(e) => (
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }
 
@@ -210,7 +226,11 @@ async fn invoke_adapter_handler(
     let action = body.get("action").and_then(|v| v.as_str()).unwrap_or("");
     let params = body.get("params").cloned().unwrap_or_else(|| json!({}));
     let Ok(adapter) = rt.adapters.get(&id) else {
-        return (StatusCode::NOT_FOUND, Json(json!({ "error": "adapter not found" }))).into_response();
+        return (
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": "adapter not found" })),
+        )
+            .into_response();
     };
     match adapter.invoke(&rt.default_tenant, action, params).await {
         Ok(res) => {
@@ -221,16 +241,20 @@ async fn invoke_adapter_handler(
         Err(e) => {
             rt.adapter_telemetry
                 .record(&id, t0.elapsed().as_millis().max(1) as u64, false);
-            (StatusCode::BAD_REQUEST, Json(json!({ "error": e.to_string() }))).into_response()
+            (
+                StatusCode::BAD_REQUEST,
+                Json(json!({ "error": e.to_string() })),
+            )
+                .into_response()
         }
     }
 }
 
-async fn dryrun_adapter_handler(
-    Path(id): Path<String>,
-    Json(body): Json<Value>,
-) -> Json<Value> {
-    let action = body.get("action").and_then(|v| v.as_str()).unwrap_or("update");
+async fn dryrun_adapter_handler(Path(id): Path<String>, Json(body): Json<Value>) -> Json<Value> {
+    let action = body
+        .get("action")
+        .and_then(|v| v.as_str())
+        .unwrap_or("update");
     let before = body.get("before").cloned().unwrap_or_else(|| json!({}));
     let after = body.get("after").cloned().unwrap_or_else(|| json!({}));
     let diff = compute_json_diff(&id, action, &before, &after);
@@ -291,7 +315,11 @@ async fn pause_workflow_handler(
         .unwrap_or("Paused from Control Plane UI");
     match rt.workflows.pause(&id, reason) {
         Ok(run) => Json(serde_json::to_value(run).unwrap_or(Value::Null)).into_response(),
-        Err(e) => (StatusCode::NOT_FOUND, Json(json!({ "error": e.to_string() }))).into_response(),
+        Err(e) => (
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }
 
@@ -307,7 +335,11 @@ async fn steer_workflow_handler(
     let hid = body.get("hitl_id").and_then(|v| v.as_str());
     match rt.steering.steer_workflow(&id, instr, hid) {
         Ok(res) => Json(serde_json::to_value(res).unwrap_or(Value::Null)).into_response(),
-        Err(e) => (StatusCode::NOT_FOUND, Json(json!({ "error": e.to_string() }))).into_response(),
+        Err(e) => (
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }
 
@@ -332,7 +364,11 @@ async fn decide_hitl_handler(
     let note = body.get("note").and_then(|v| v.as_str());
     match rt.hitl.decide(&id, state, note) {
         Ok(item) => Json(serde_json::to_value(item).unwrap_or(Value::Null)).into_response(),
-        Err(e) => (StatusCode::NOT_FOUND, Json(json!({ "error": e.to_string() }))).into_response(),
+        Err(e) => (
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }
 
@@ -345,9 +381,10 @@ async fn list_traces_handler(State(rt): State<Arc<AgentMeshRuntime>>) -> Json<Va
 
 async fn roi_summary_handler(State(rt): State<Arc<AgentMeshRuntime>>) -> Json<Value> {
     let roi = rt.roi.summary(&rt.default_tenant.tenant_id);
-    let finops = rt
-        .finops
-        .snapshot(&rt.default_tenant.tenant_id, rt.default_tenant.quotas.monthly_budget_usd);
+    let finops = rt.finops.snapshot(
+        &rt.default_tenant.tenant_id,
+        rt.default_tenant.quotas.monthly_budget_usd,
+    );
     Json(json!({
         "total_value_usd": roi.total_value_usd,
         "total_llm_cost_usd": roi.total_llm_cost_usd,
@@ -390,7 +427,10 @@ async fn mcp_configs_handler(headers: HeaderMap) -> Json<Value> {
         .get("host")
         .and_then(|v| v.to_str().ok())
         .unwrap_or("127.0.0.1:8090");
-    Json(generate_client_configs(&format!("http://{host}"), "agentmesh"))
+    Json(generate_client_configs(
+        &format!("http://{host}"),
+        "agentmesh",
+    ))
 }
 
 async fn voice_turn_handler(
@@ -415,7 +455,11 @@ async fn voice_turn_handler(
                 .record_turn(sid, "ACC-901", &res.transcript, &res.reply);
             Json(serde_json::to_value(res).unwrap_or(Value::Null)).into_response()
         }
-        Err(e) => (StatusCode::BAD_REQUEST, Json(json!({ "error": e.to_string() }))).into_response(),
+        Err(e) => (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": e.to_string() })),
+        )
+            .into_response(),
     }
 }
 

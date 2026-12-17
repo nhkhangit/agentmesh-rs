@@ -45,8 +45,8 @@ impl FinOpsLedger {
         completion_tokens: u64,
     ) -> MeshResult<TenantUsage> {
         let (pin, pout) = Self::model_price_per_1k(model);
-        let cost = (prompt_tokens as f64 / 1000.0) * pin
-            + (completion_tokens as f64 / 1000.0) * pout;
+        let cost =
+            (prompt_tokens as f64 / 1000.0) * pin + (completion_tokens as f64 / 1000.0) * pout;
 
         let mut guard = self.usage.lock();
         let entry = guard

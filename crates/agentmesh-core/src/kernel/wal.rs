@@ -55,8 +55,8 @@ impl WalStore {
                 .map_err(|e| MeshError::Internal(format!("failed opening WAL file: {e}")))?;
             let reader = BufReader::new(file);
             for line in reader.lines() {
-                let line = line
-                    .map_err(|e| MeshError::Internal(format!("failed reading WAL line: {e}")))?;
+                let line =
+                    line.map_err(|e| MeshError::Internal(format!("failed reading WAL line: {e}")))?;
                 let trimmed = line.trim();
                 if trimmed.is_empty() {
                     continue;

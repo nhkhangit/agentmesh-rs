@@ -44,12 +44,17 @@ impl CallArchive {
             || lower.contains("cancel")
             || lower.contains("escalate")
             || lower.contains("breach");
-        let sentiment = if urgent { "urgent_negative" } else { "constructive" };
+        let sentiment = if urgent {
+            "urgent_negative"
+        } else {
+            "constructive"
+        };
         let ticket = if urgent {
-            Some(
-                self.helpdesk
-                    .create(account_id, &format!("Voice warm-transfer: {transcript}"), "P0"),
-            )
+            Some(self.helpdesk.create(
+                account_id,
+                &format!("Voice warm-transfer: {transcript}"),
+                "P0",
+            ))
         } else {
             None
         };
@@ -66,6 +71,12 @@ impl CallArchive {
     }
 
     pub fn list(&self, limit: usize) -> Vec<CallTranscriptRecord> {
-        self.records.lock().iter().rev().take(limit).cloned().collect()
+        self.records
+            .lock()
+            .iter()
+            .rev()
+            .take(limit)
+            .cloned()
+            .collect()
     }
 }

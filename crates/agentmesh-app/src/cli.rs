@@ -150,7 +150,10 @@ pub async fn run_cli_from_args(args: &[String]) -> Result<(), String> {
             Ok(())
         }
         "export-openapi" => {
-            println!("{}", serde_json::to_string_pretty(&openapi_spec()).unwrap_or_default());
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&openapi_spec()).unwrap_or_default()
+            );
             Ok(())
         }
         "--help" | "-h" | "help" => {

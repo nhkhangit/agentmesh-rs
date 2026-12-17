@@ -29,18 +29,78 @@ pub struct DataToolsContext {
 
 pub fn data_tool_definitions() -> Vec<McpToolDef> {
     vec![
-        t("crm_lookup_account", "Lookup CRM Customer 360 account with PII-redacted contact", "crm:read", json!({"type":"object","properties":{"account_id":{"type":"string"}},"required":["account_id"]})),
-        t("crm_search_accounts", "Search CRM enterprise accounts by keyword or tier", "crm:read", json!({"type":"object","properties":{"query":{"type":"string"}}})),
-        t("crm_upsert_account", "Create or update a CRM enterprise account record", "crm:write", json!({"type":"object","properties":{"account_id":{"type":"string"},"company_name":{"type":"string"},"tier":{"type":"string"},"arr_usd":{"type":"number"},"health_score":{"type":"integer"},"lifecycle_stage":{"type":"string"},"primary_contact_email":{"type":"string"},"region":{"type":"string"}},"required":["account_id","company_name"]})),
-        t("erp_lookup_order", "Lookup ERP order fulfillment status, amount, ETA & SLA breach flag", "erp:read", json!({"type":"object","properties":{"order_id":{"type":"string"}},"required":["order_id"]})),
-        t("erp_list_orders", "List all active enterprise ERP orders", "erp:read", json!({"type":"object","properties":{}})),
-        t("erp_reserve_inventory", "Reserve SKU inventory stock inside ERP", "erp:write", json!({"type":"object","properties":{"sku":{"type":"string"},"qty":{"type":"integer"}},"required":["sku","qty"]})),
-        t("rag_hybrid_search", "Query ACL-isolated Hybrid Knowledge RAG (BM25 + dense cosine RRF)", "rag:read", json!({"type":"object","properties":{"query":{"type":"string"},"role":{"type":"string"},"top_k":{"type":"integer"}},"required":["query"]})),
-        t("rag_ingest_markdown", "Chunk and index Markdown policy or runbook into Knowledge RAG", "rag:write", json!({"type":"object","properties":{"doc_prefix":{"type":"string"},"source_uri":{"type":"string"},"markdown":{"type":"string"}},"required":["doc_prefix","markdown"]})),
-        t("sql_readonly_query", "Execute safe read-only analytical SELECT query on CRM/ERP tables", "sql:read", json!({"type":"object","properties":{"sql":{"type":"string"},"limit":{"type":"integer"}},"required":["sql"]})),
-        t("helpdesk_create_ticket", "Create an enterprise Helpdesk support ticket", "helpdesk:write", json!({"type":"object","properties":{"account_id":{"type":"string"},"subject":{"type":"string"},"priority":{"type":"string"}},"required":["subject"]})),
-        t("helpdesk_escalate_ticket", "Escalate Helpdesk ticket to P0 and assign on-call lead", "helpdesk:write", json!({"type":"object","properties":{"ticket_id":{"type":"string"},"assignee":{"type":"string"}},"required":["ticket_id"]})),
-        t("notifier_dispatch_webhook", "Dispatch HMAC-SHA256 signed notification to Slack/Teams/Webhook", "notify:write", json!({"type":"object","properties":{"channel":{"type":"string"},"destination":{"type":"string"},"summary":{"type":"string"}},"required":["summary"]})),
+        t(
+            "crm_lookup_account",
+            "Lookup CRM Customer 360 account with PII-redacted contact",
+            "crm:read",
+            json!({"type":"object","properties":{"account_id":{"type":"string"}},"required":["account_id"]}),
+        ),
+        t(
+            "crm_search_accounts",
+            "Search CRM enterprise accounts by keyword or tier",
+            "crm:read",
+            json!({"type":"object","properties":{"query":{"type":"string"}}}),
+        ),
+        t(
+            "crm_upsert_account",
+            "Create or update a CRM enterprise account record",
+            "crm:write",
+            json!({"type":"object","properties":{"account_id":{"type":"string"},"company_name":{"type":"string"},"tier":{"type":"string"},"arr_usd":{"type":"number"},"health_score":{"type":"integer"},"lifecycle_stage":{"type":"string"},"primary_contact_email":{"type":"string"},"region":{"type":"string"}},"required":["account_id","company_name"]}),
+        ),
+        t(
+            "erp_lookup_order",
+            "Lookup ERP order fulfillment status, amount, ETA & SLA breach flag",
+            "erp:read",
+            json!({"type":"object","properties":{"order_id":{"type":"string"}},"required":["order_id"]}),
+        ),
+        t(
+            "erp_list_orders",
+            "List all active enterprise ERP orders",
+            "erp:read",
+            json!({"type":"object","properties":{}}),
+        ),
+        t(
+            "erp_reserve_inventory",
+            "Reserve SKU inventory stock inside ERP",
+            "erp:write",
+            json!({"type":"object","properties":{"sku":{"type":"string"},"qty":{"type":"integer"}},"required":["sku","qty"]}),
+        ),
+        t(
+            "rag_hybrid_search",
+            "Query ACL-isolated Hybrid Knowledge RAG (BM25 + dense cosine RRF)",
+            "rag:read",
+            json!({"type":"object","properties":{"query":{"type":"string"},"role":{"type":"string"},"top_k":{"type":"integer"}},"required":["query"]}),
+        ),
+        t(
+            "rag_ingest_markdown",
+            "Chunk and index Markdown policy or runbook into Knowledge RAG",
+            "rag:write",
+            json!({"type":"object","properties":{"doc_prefix":{"type":"string"},"source_uri":{"type":"string"},"markdown":{"type":"string"}},"required":["doc_prefix","markdown"]}),
+        ),
+        t(
+            "sql_readonly_query",
+            "Execute safe read-only analytical SELECT query on CRM/ERP tables",
+            "sql:read",
+            json!({"type":"object","properties":{"sql":{"type":"string"},"limit":{"type":"integer"}},"required":["sql"]}),
+        ),
+        t(
+            "helpdesk_create_ticket",
+            "Create an enterprise Helpdesk support ticket",
+            "helpdesk:write",
+            json!({"type":"object","properties":{"account_id":{"type":"string"},"subject":{"type":"string"},"priority":{"type":"string"}},"required":["subject"]}),
+        ),
+        t(
+            "helpdesk_escalate_ticket",
+            "Escalate Helpdesk ticket to P0 and assign on-call lead",
+            "helpdesk:write",
+            json!({"type":"object","properties":{"ticket_id":{"type":"string"},"assignee":{"type":"string"}},"required":["ticket_id"]}),
+        ),
+        t(
+            "notifier_dispatch_webhook",
+            "Dispatch HMAC-SHA256 signed notification to Slack/Teams/Webhook",
+            "notify:write",
+            json!({"type":"object","properties":{"channel":{"type":"string"},"destination":{"type":"string"},"summary":{"type":"string"}},"required":["summary"]}),
+        ),
     ]
 }
 
@@ -65,11 +125,17 @@ pub fn execute_data_tool(
         "crm_upsert_account" => {
             let acc = CrmAccount {
                 account_id: args["account_id"].as_str().unwrap_or("ACC-NEW").into(),
-                company_name: args["company_name"].as_str().unwrap_or("Unnamed Corp").into(),
+                company_name: args["company_name"]
+                    .as_str()
+                    .unwrap_or("Unnamed Corp")
+                    .into(),
                 tier: args["tier"].as_str().unwrap_or("Growth").into(),
                 arr_usd: args["arr_usd"].as_f64().unwrap_or(25_000.0),
                 health_score: args["health_score"].as_u64().unwrap_or(80) as u8,
-                lifecycle_stage: args["lifecycle_stage"].as_str().unwrap_or("onboarding").into(),
+                lifecycle_stage: args["lifecycle_stage"]
+                    .as_str()
+                    .unwrap_or("onboarding")
+                    .into(),
                 primary_contact_email: args["primary_contact_email"]
                     .as_str()
                     .unwrap_or("ops@example.com")
@@ -101,7 +167,9 @@ pub fn execute_data_tool(
         }
         "rag_ingest_markdown" => {
             let prefix = args["doc_prefix"].as_str().unwrap_or("DOC-MCP");
-            let uri = args["source_uri"].as_str().unwrap_or("kb://mcp-ingested.md");
+            let uri = args["source_uri"]
+                .as_str()
+                .unwrap_or("kb://mcp-ingested.md");
             let md = args["markdown"].as_str().unwrap_or("");
             if md.trim().is_empty() {
                 Err(MeshError::Validation("markdown cannot be empty".into()))
@@ -124,7 +192,9 @@ pub fn execute_data_tool(
         }
         "helpdesk_create_ticket" => {
             let acc = args["account_id"].as_str().unwrap_or("ACC-901");
-            let subj = args["subject"].as_str().unwrap_or("Customer support escalation");
+            let subj = args["subject"]
+                .as_str()
+                .unwrap_or("Customer support escalation");
             let prio = args["priority"].as_str().unwrap_or("P1");
             Ok(serde_json::to_value(ctx.helpdesk.create(acc, subj, prio)).unwrap_or(Value::Null))
         }

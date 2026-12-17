@@ -71,7 +71,8 @@ impl HitlQueue {
             HitlTriageItem {
                 item_id: "HITL-102".into(),
                 tenant_id: "acme-enterprise".into(),
-                title: "Propose 25-Seat Enterprise AI Add-On (+$54K ARR) to Meridian Logistics".into(),
+                title: "Propose 25-Seat Enterprise AI Add-On (+$54K ARR) to Meridian Logistics"
+                    .into(),
                 requested_by_agent: "SalesAdvisorAgent".into(),
                 target_adapter: "crm.upsert".into(),
                 priority: "P2".into(),
@@ -115,7 +116,12 @@ impl HitlQueue {
         item
     }
 
-    pub fn decide(&self, item_id: &str, state: TriageState, note: Option<&str>) -> MeshResult<HitlTriageItem> {
+    pub fn decide(
+        &self,
+        item_id: &str,
+        state: TriageState,
+        note: Option<&str>,
+    ) -> MeshResult<HitlTriageItem> {
         let mut guard = self.items.write();
         let item = guard
             .get_mut(item_id)

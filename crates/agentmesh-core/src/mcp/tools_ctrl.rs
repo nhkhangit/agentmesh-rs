@@ -31,20 +31,90 @@ pub struct ControlToolsContext {
 
 pub fn control_tool_definitions() -> Vec<McpToolDef> {
     vec![
-        c("a2a_dispatch", "Dispatch multi-agent A2A task across CustomerCare, Research, Sales & Ops agents", "a2a:dispatch", json!({"type":"object","properties":{"prompt":{"type":"string"},"message_id":{"type":"string"}},"required":["prompt"]})),
-        c("a2a_get_task", "Inspect an A2A task state, history & delegation trace", "read:*", json!({"type":"object","properties":{"task_id":{"type":"string"}},"required":["task_id"]})),
-        c("a2a_cancel_task", "Cancel an A2A task by ID", "a2a:dispatch", json!({"type":"object","properties":{"task_id":{"type":"string"}},"required":["task_id"]})),
-        c("workflow_start", "Start a Temporal-style Durable DAG Enterprise Workflow", "workflow:write", json!({"type":"object","properties":{"name":{"type":"string"},"pause_at_step":{"type":"integer"}},"required":["name"]})),
-        c("workflow_pause", "Pause an active Durable DAG Workflow run with reason", "workflow:write", json!({"type":"object","properties":{"run_id":{"type":"string"},"reason":{"type":"string"}},"required":["run_id"]})),
-        c("workflow_steer_resume", "Inject operator/chatbot steering prompt into paused workflow and resume", "workflow:steer", json!({"type":"object","properties":{"run_id":{"type":"string"},"instruction":{"type":"string"},"hitl_id":{"type":"string"}},"required":["run_id","instruction"]})),
-        c("workflow_list", "List recent Durable DAG workflow executions and checkpoints", "read:*", json!({"type":"object","properties":{}})),
-        c("hitl_list_queue", "List Linear-style Human-in-the-Loop Triage & Approval items", "read:*", json!({"type":"object","properties":{}})),
-        c("hitl_approve_item", "Approve a pending HITL triage item (e.g. SLA credit / VIP offer)", "hitl:decide", json!({"type":"object","properties":{"item_id":{"type":"string"},"note":{"type":"string"}},"required":["item_id"]})),
-        c("hitl_reject_item", "Reject a pending HITL triage item with compliance reason", "hitl:decide", json!({"type":"object","properties":{"item_id":{"type":"string"},"note":{"type":"string"}},"required":["item_id"]})),
-        c("audit_verify_chain", "Verify SHA-256 hash-chain integrity across the immutable Audit Ledger", "read:*", json!({"type":"object","properties":{}})),
-        c("roi_get_summary", "Get cumulative Business ROI, USD value created, hours saved & LLM cost", "read:*", json!({"type":"object","properties":{}})),
-        c("eval_run_check", "Evaluate an agent reply for keyword groundedness, PII safety & latency", "read:*", json!({"type":"object","properties":{"case_name":{"type":"string"},"output":{"type":"string"},"keywords":{"type":"array","items":{"type":"string"}}},"required":["output"]})),
-        c("feature_list_catalog", "Inspect all 50 Enterprise capabilities and toggle state", "read:*", json!({"type":"object","properties":{"toggle_slug":{"type":"string"},"enabled":{"type":"boolean"}}})),
+        c(
+            "a2a_dispatch",
+            "Dispatch multi-agent A2A task across CustomerCare, Research, Sales & Ops agents",
+            "a2a:dispatch",
+            json!({"type":"object","properties":{"prompt":{"type":"string"},"message_id":{"type":"string"}},"required":["prompt"]}),
+        ),
+        c(
+            "a2a_get_task",
+            "Inspect an A2A task state, history & delegation trace",
+            "read:*",
+            json!({"type":"object","properties":{"task_id":{"type":"string"}},"required":["task_id"]}),
+        ),
+        c(
+            "a2a_cancel_task",
+            "Cancel an A2A task by ID",
+            "a2a:dispatch",
+            json!({"type":"object","properties":{"task_id":{"type":"string"}},"required":["task_id"]}),
+        ),
+        c(
+            "workflow_start",
+            "Start a Temporal-style Durable DAG Enterprise Workflow",
+            "workflow:write",
+            json!({"type":"object","properties":{"name":{"type":"string"},"pause_at_step":{"type":"integer"}},"required":["name"]}),
+        ),
+        c(
+            "workflow_pause",
+            "Pause an active Durable DAG Workflow run with reason",
+            "workflow:write",
+            json!({"type":"object","properties":{"run_id":{"type":"string"},"reason":{"type":"string"}},"required":["run_id"]}),
+        ),
+        c(
+            "workflow_steer_resume",
+            "Inject operator/chatbot steering prompt into paused workflow and resume",
+            "workflow:steer",
+            json!({"type":"object","properties":{"run_id":{"type":"string"},"instruction":{"type":"string"},"hitl_id":{"type":"string"}},"required":["run_id","instruction"]}),
+        ),
+        c(
+            "workflow_list",
+            "List recent Durable DAG workflow executions and checkpoints",
+            "read:*",
+            json!({"type":"object","properties":{}}),
+        ),
+        c(
+            "hitl_list_queue",
+            "List Linear-style Human-in-the-Loop Triage & Approval items",
+            "read:*",
+            json!({"type":"object","properties":{}}),
+        ),
+        c(
+            "hitl_approve_item",
+            "Approve a pending HITL triage item (e.g. SLA credit / VIP offer)",
+            "hitl:decide",
+            json!({"type":"object","properties":{"item_id":{"type":"string"},"note":{"type":"string"}},"required":["item_id"]}),
+        ),
+        c(
+            "hitl_reject_item",
+            "Reject a pending HITL triage item with compliance reason",
+            "hitl:decide",
+            json!({"type":"object","properties":{"item_id":{"type":"string"},"note":{"type":"string"}},"required":["item_id"]}),
+        ),
+        c(
+            "audit_verify_chain",
+            "Verify SHA-256 hash-chain integrity across the immutable Audit Ledger",
+            "read:*",
+            json!({"type":"object","properties":{}}),
+        ),
+        c(
+            "roi_get_summary",
+            "Get cumulative Business ROI, USD value created, hours saved & LLM cost",
+            "read:*",
+            json!({"type":"object","properties":{}}),
+        ),
+        c(
+            "eval_run_check",
+            "Evaluate an agent reply for keyword groundedness, PII safety & latency",
+            "read:*",
+            json!({"type":"object","properties":{"case_name":{"type":"string"},"output":{"type":"string"},"keywords":{"type":"array","items":{"type":"string"}}},"required":["output"]}),
+        ),
+        c(
+            "feature_list_catalog",
+            "Inspect all 50 Enterprise capabilities and toggle state",
+            "read:*",
+            json!({"type":"object","properties":{"toggle_slug":{"type":"string"},"enabled":{"type":"boolean"}}}),
+        ),
     ]
 }
 
@@ -146,7 +216,9 @@ pub fn execute_control_tool(
         "feature_list_catalog" => {
             if let Some(slug) = args["toggle_slug"].as_str() {
                 let en = args["enabled"].as_bool().unwrap_or(true);
-                ctx.registry.set_enabled(slug, en).map(|f| json!({ "updated": f }))
+                ctx.registry
+                    .set_enabled(slug, en)
+                    .map(|f| json!({ "updated": f }))
             } else {
                 let list = ctx.registry.list();
                 Ok(json!({

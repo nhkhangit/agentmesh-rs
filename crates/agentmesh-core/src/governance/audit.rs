@@ -59,14 +59,7 @@ impl AuditLedger {
             .unwrap_or_else(|| "0".repeat(64));
         let timestamp = Utc::now().to_rfc3339();
         let entry_hash = compute_hash(
-            seq,
-            &timestamp,
-            tenant_id,
-            actor,
-            action,
-            target,
-            outcome,
-            &prev_hash,
+            seq, &timestamp, tenant_id, actor, action, target, outcome, &prev_hash,
         );
         let ev = AuditEvent {
             seq,
@@ -138,9 +131,8 @@ fn compute_hash(
     prev_hash: &str,
 ) -> String {
     let mut hasher = Sha256::new();
-    let line = format!(
-        "{seq}|{timestamp}|{tenant_id}|{actor}|{action}|{target}|{outcome}|{prev_hash}"
-    );
+    let line =
+        format!("{seq}|{timestamp}|{tenant_id}|{actor}|{action}|{target}|{outcome}|{prev_hash}");
     hasher.update(line.as_bytes());
     hex::encode(hasher.finalize())
 }

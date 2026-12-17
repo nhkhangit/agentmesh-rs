@@ -18,7 +18,12 @@ pub struct DryRunDiff {
     pub changes: Vec<FieldChange>,
 }
 
-pub fn compute_json_diff(adapter_id: &str, action: &str, before: &Value, after: &Value) -> DryRunDiff {
+pub fn compute_json_diff(
+    adapter_id: &str,
+    action: &str,
+    before: &Value,
+    after: &Value,
+) -> DryRunDiff {
     let mut changes = Vec::new();
     match (before.as_object(), after.as_object()) {
         (Some(b_map), Some(a_map)) => {
