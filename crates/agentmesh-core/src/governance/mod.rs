@@ -7,3 +7,4 @@ pub mod dlq;
 pub mod finops;
 pub mod audit;
 pub mod webhook;
+pub mod apikeys;
