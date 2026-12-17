@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.81.0] - 2026-12-18
+- Add Obsidian/Daylight light-dark() CSS design system and 390px mobile layout (`feature/ui-design-system-shell`)
+
 ## [v0.80.0] - 2026-12-18
 - Verify live HTTP, Rust SDK, MCP, Workflow, HITL, Voice & metrics E2E suite (`feature/sdk-cli-e2e-tests`)
 
