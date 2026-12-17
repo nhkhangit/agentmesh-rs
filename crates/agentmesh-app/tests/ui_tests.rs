@@ -49,6 +49,8 @@ async fn test_embedded_control_plane_ui_and_accessibility() {
         .await
         .unwrap();
     assert!(js.contains("switchView"));
+    assert!(css.contains("focus-visible"));
+    assert!(html.contains("aria-live=\"polite\""));
 
     let openapi: serde_json::Value = reqwest::get(format!("{base}/openapi.json"))
         .await
