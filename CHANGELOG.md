@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.72.0] - 2026-12-18
+- Add typed A2A, Durable Workflow, HITL, Voice, and Adapter SDK methods (`feature/rust-sdk-a2a-workflow-hitl`)
+
 ## [v0.71.0] - 2026-12-18
 - Add AgentMeshClient, ClientConfig, health, and catalog SDK APIs (`feature/rust-sdk-client-core`)
 
