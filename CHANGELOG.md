@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.14.0] - 2026-12-18
+- Add per-tenant token-bucket adaptive rate limiter (`feature/adaptive-rate-limiter`)
+
 ## [v0.13.0] - 2026-12-18
 - Add prompt injection and jailbreak heuristic firewall (`feature/prompt-injection-firewall`)
 
