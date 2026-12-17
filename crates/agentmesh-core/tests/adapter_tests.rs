@@ -51,7 +51,7 @@ async fn test_all_enterprise_adapters_and_safety_guards() {
     // CRM & ERP
     let acc = crm.get_redacted("ACC-901").unwrap();
     assert!(acc.primary_contact_email.contains("[REDACTED_EMAIL]"));
-    assert_eq!(erp.lookup_order("ORD-1001").unwrap().sla_breached, true);
+    assert!(erp.lookup_order("ORD-1001").unwrap().sla_breached);
 
     // Chunker + Hybrid RAG + ACL isolation
     let n = index_markdown_into_rag(
