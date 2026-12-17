@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.61.0] - 2026-12-18
+- Add programmatic Stdio MCP session harness (`feature/mcp-stdio-harness`)
+
 ## [v0.60.0] - 2026-12-18
 - Add dual Streamable HTTP and Stdio MCP server transports (`feature/mcp-dual-transports`)
 
