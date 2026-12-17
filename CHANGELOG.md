@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.97.0] - 2026-12-18
+- Add CTO architecture, 50-feature matrix, MCP chatbot, SDK, and GitFlow docs (`feature/cto-architecture-docs`)
+
 ## [v0.96.0] - 2026-12-18
 - Add multi-OS Rust CI (fmt, clippy, test, examples, docker) and binary release workflows (`feature/github-actions-rust-ci`)
 
