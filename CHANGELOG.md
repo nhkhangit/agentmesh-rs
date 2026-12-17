@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.60.0] - 2026-12-18
+- Add dual Streamable HTTP and Stdio MCP server transports (`feature/mcp-dual-transports`)
+
 ## [v0.59.0] - 2026-12-18
 - Add Claude Desktop, Cursor, Antigravity, and Windsurf MCP config generator (`feature/mcp-client-config-generator`)
 
