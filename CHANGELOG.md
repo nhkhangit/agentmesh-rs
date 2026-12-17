@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.83.0] - 2026-12-18
+- Add interactive Control Plane JS runtime for all 8 enterprise views (`feature/ui-a2a-agent-studio`)
+
 ## [v0.82.0] - 2026-12-18
 - Embed Control Plane HTML shell, A2A SVG topology, and asset routes (`feature/ui-executive-overview`)
 
