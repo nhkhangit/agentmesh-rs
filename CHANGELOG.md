@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.40.0] - 2026-12-18
+- Add cycle-safe multi-agent delegation router and fan-out (`feature/multi-agent-delegation-router`)
+
 ## [v0.39.0] - 2026-12-18
 - Add 5 specialist enterprise agents wired to adapters (`feature/specialist-agent-fleet`)
 
