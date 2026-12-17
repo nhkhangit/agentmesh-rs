@@ -611,3 +611,5 @@ dialog::backdrop {
   .hop-strip .badge-chip { white-space: normal; overflow-wrap: anywhere; text-align: left; }
   button, .nav-item { min-height: 44px; min-width: 44px; }
 }
+
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, .table-wrapper:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
