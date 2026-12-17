@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.17.0] - 2026-12-18
+- Add FinOps token metering and tenant hard budget guard (`feature/finops-budget-guard`)
+
 ## [v0.16.0] - 2026-12-18
 - Add exponential backoff retry policy and replayable DLQ (`feature/retry-dlq-engine`)
 
