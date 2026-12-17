@@ -1,5 +1,6 @@
 //! AgentMesh Core — 100% Pure-Rust Enterprise AI Integration Fabric.
 
+pub mod governance;
 pub mod kernel;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
