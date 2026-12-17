@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.77.0] - 2026-12-18
+- Add packaged agentmesh CLI (serve, mcp-stdio, doctor, call, benchmark) (`feature/software-cli-commands`)
+
 ## [v0.76.0] - 2026-12-18
 - Enable WS /ws/voice/{session_id} and WS /ws/events streaming (`feature/websocket-voice-and-events`)
 
