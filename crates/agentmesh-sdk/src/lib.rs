@@ -1,5 +1,5 @@
-//! AgentMesh Rust SDK — Connect programmatically (Embedded or HTTP/SSE).
+//! AgentMesh Rust SDK.
 
-pub fn sdk_version() -> &'static str {
-    env!("CARGO_PKG_VERSION")
-}
+pub mod client;
+
+pub use client::{AgentMeshClient, ClientConfig, SdkError, SdkResult};
