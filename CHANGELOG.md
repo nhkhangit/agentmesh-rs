@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.23.0] - 2026-12-18
+- Add uniform EnterpriseAdapter async trait and AdapterRegistry (`feature/adapter-trait-sdk`)
+
 ## [v0.22.0] - 2026-12-18
 - Verify governance, security, FinOps, and audit tests (Features 9-19) (`feature/governance-security-tests`)
 
