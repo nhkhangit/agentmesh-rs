@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.49.0] - 2026-12-18
+- Add A2A JSON-RPC dispatcher and message/stream SSE generator (`feature/a2a-sse-streaming`)
+
 ## [v0.48.0] - 2026-12-18
 - Add Langfuse-style nested trace waterfall span collector (`feature/nested-trace-waterfall`)
 
