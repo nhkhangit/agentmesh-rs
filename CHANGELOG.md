@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.59.0] - 2026-12-18
+- Add Claude Desktop, Cursor, Antigravity, and Windsurf MCP config generator (`feature/mcp-client-config-generator`)
+
 ## [v0.58.0] - 2026-12-18
 - Add JSON-RPC 2.0 batch request dispatcher for MCP (`feature/mcp-batch-execution`)
 
