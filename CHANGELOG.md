@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.39.0] - 2026-12-18
+- Add 5 specialist enterprise agents wired to adapters (`feature/specialist-agent-fleet`)
+
 ## [v0.38.0] - 2026-12-18
 - Add idempotent messageId A2A TaskStore backed by WAL (`feature/a2a-idempotent-task-store`)
 
