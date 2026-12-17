@@ -10,3 +10,4 @@ pub mod evals;
 pub mod playbooks;
 pub mod llm_router;
 pub mod tracer;
+pub mod sse;
