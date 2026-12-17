@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.63.0] - 2026-12-18
+- Add full-duplex Voice session state machine and RMS VAD (`feature/voice-session-fsm-vad`)
+
 ## [v0.62.0] - 2026-12-18
 - Verify MCP 2025-03-26 conformance, 26 tools, RBAC, and Stdio loop (`feature/mcp-conformance-suite`)
 
