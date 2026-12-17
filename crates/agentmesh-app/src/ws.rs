@@ -89,3 +89,5 @@ async fn handle_events_socket(mut socket: WebSocket, rt: Arc<AgentMeshRuntime>) 
         }
     }
 }
+
+// WebSocket voice & event stream handlers v0.76.0
