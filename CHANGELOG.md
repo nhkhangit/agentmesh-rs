@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.54.0] - 2026-12-18
+- Add 6 live MCP resources and 6 enterprise prompt templates (`feature/mcp-resources-prompts`)
+
 ## [v0.53.0] - 2026-12-18
 - Add 14 MCP orchestration control and chatbot intervention tools (`feature/mcp-orchestration-control-tools`)
 
