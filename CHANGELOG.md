@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.96.0] - 2026-12-18
+- Add multi-OS Rust CI (fmt, clippy, test, examples, docker) and binary release workflows (`feature/github-actions-rust-ci`)
+
 ## [v0.95.0] - 2026-12-18
 - Add live release throughput and latency benchmarks (10,659 A2A/s, 42,449 MCP/s) (`feature/rust-benchmark-suite`)
 
