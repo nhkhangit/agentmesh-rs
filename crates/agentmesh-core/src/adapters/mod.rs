@@ -9,3 +9,4 @@ pub mod notifier;
 pub mod helpdesk;
 pub mod roi;
 pub mod cache;
+pub mod diff;
