@@ -46,7 +46,15 @@ async fn handle_voice_socket(mut socket: WebSocket, session_id: String, rt: Arc<
                             .voice
                             .process_turn(&rt.default_tenant, &session_id, tr, barge)
                         {
-                            Ok(turn) => json!({ "type": "voice_turn_result", "turn": turn }),
+                            Ok(turn) => {
+                                rt.call_archive.record_turn(
+                                    &session_id,
+                                    "ACC-901",
+                                    &turn.transcript,
+                                    &turn.reply,
+                                );
+                                json!({ "type": "voice_turn_result", "turn": turn })
+                            }
                             Err(e) => json!({ "type": "error", "detail": e.to_string() }),
                         }
                     }
