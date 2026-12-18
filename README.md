@@ -10,7 +10,7 @@
       <img src="https://img.shields.io/github/actions/workflow/status/nhkhangit/agentmesh-rs/ci.yml?branch=main&label=CI&style=flat-square" alt="CI" />
     </a>
     <a href="https://github.com/nhkhangit/agentmesh-rs/releases/latest">
-      <img src="https://img.shields.io/badge/release-v0.111.0-38bdf8?style=flat-square" alt="Release v0.111.0" />
+      <img src="https://img.shields.io/badge/release-v0.111.1-38bdf8?style=flat-square" alt="Release v0.111.1" />
     </a>
     <a href="./LICENSE">
       <img src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square" alt="MIT License" />
