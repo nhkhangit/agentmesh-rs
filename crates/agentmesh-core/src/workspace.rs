@@ -7,6 +7,7 @@ use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use chrono::Utc;
 use parking_lot::RwLock;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -68,6 +69,53 @@ pub struct LlmConfigPublic {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ShopProfile {
+    pub shop_name: String,
+    pub tagline: String,
+    pub hotline: String,
+    pub greeting: String,
+    pub accent_color: String,
+}
+
+impl Default for ShopProfile {
+    fn default() -> Self {
+        Self {
+            shop_name: "Shop Thời Trang Nắng".into(),
+            tagline: "Tư vấn giá, size & tồn kho tức thì".into(),
+            hotline: "0909 888 123".into(),
+            greeting: "Xin chào! Mình là Trợ lý AI của Shop Thời Trang Nắng. Bạn cần hỏi giá sản phẩm, chọn size, hay chính sách đổi trả & freeship ạ?".into(),
+            accent_color: "#0284c7".into(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CustomerOrder {
+    pub order_id: String,
+    pub created_at: String,
+    pub customer_name: String,
+    pub phone: String,
+    pub sku: String,
+    pub product_name: String,
+    pub price_vnd: u64,
+    pub quantity: u32,
+    pub note: String,
+    pub status: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ChatLogEntry {
+    pub log_id: String,
+    pub created_at: String,
+    pub message_redacted: String,
+    pub reply_preview: String,
+    pub matched_skus: Vec<String>,
+    pub pii_redacted: usize,
+    pub hitl_created: Option<String>,
+    pub latency_ms: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ChatReply {
     pub reply: String,
     pub mode: String,
@@ -84,6 +132,9 @@ pub struct WorkspaceStore {
     catalog: RwLock<Vec<CatalogItem>>,
     custom_tools: RwLock<Vec<CustomHttpTool>>,
     llm_config: RwLock<LlmConfig>,
+    profile: RwLock<ShopProfile>,
+    orders: RwLock<Vec<CustomerOrder>>,
+    chat_logs: RwLock<Vec<ChatLogEntry>>,
     http: reqwest::Client,
 }
 
@@ -109,6 +160,21 @@ impl WorkspaceStore {
             .and_then(|d| load_json::<LlmConfig>(&d.join("llm_config.json")))
             .unwrap_or_default();
 
+        let profile = dir
+            .as_ref()
+            .and_then(|d| load_json::<ShopProfile>(&d.join("shop_profile.json")))
+            .unwrap_or_default();
+
+        let orders = dir
+            .as_ref()
+            .and_then(|d| load_json::<Vec<CustomerOrder>>(&d.join("orders.json")))
+            .unwrap_or_default();
+
+        let chat_logs = dir
+            .as_ref()
+            .and_then(|d| load_json::<Vec<ChatLogEntry>>(&d.join("chat_logs.json")))
+            .unwrap_or_default();
+
         let http = reqwest::Client::builder()
             .timeout(Duration::from_secs(10))
             .build()
@@ -119,6 +185,9 @@ impl WorkspaceStore {
             catalog: RwLock::new(catalog),
             custom_tools: RwLock::new(custom_tools),
             llm_config: RwLock::new(llm_config),
+            profile: RwLock::new(profile),
+            orders: RwLock::new(orders),
+            chat_logs: RwLock::new(chat_logs),
             http,
         }
     }
@@ -220,43 +289,235 @@ impl WorkspaceStore {
         item
     }
 
+    pub fn get_profile(&self) -> ShopProfile {
+        self.profile.read().clone()
+    }
+
+    pub fn set_profile(&self, mut next: ShopProfile) -> ShopProfile {
+        if next.shop_name.trim().is_empty() {
+            next.shop_name = "Cửa hàng của bạn".into();
+        } else {
+            next.shop_name = next.shop_name.trim().to_string();
+        }
+        next.tagline = next.tagline.trim().to_string();
+        next.hotline = next.hotline.trim().to_string();
+        if next.greeting.trim().is_empty() {
+            next.greeting = format!(
+                "Xin chào! Mình là Trợ lý AI của {}. Mình có thể hỗ trợ báo giá, kiểm tra tồn kho và đặt hàng nhanh cho bạn ạ!",
+                next.shop_name
+            );
+        }
+        if !next.accent_color.starts_with('#') || next.accent_color.len() > 16 {
+            next.accent_color = "#0284c7".into();
+        }
+        *self.profile.write() = next.clone();
+        self.persist_json("shop_profile.json", &next);
+        next
+    }
+
+    pub fn delete_catalog_item(&self, sku: &str) -> bool {
+        let mut guard = self.catalog.write();
+        let before = guard.len();
+        guard.retain(|c| !c.sku.eq_ignore_ascii_case(sku));
+        if guard.len() < before {
+            self.persist_json("catalog.json", &*guard);
+            true
+        } else {
+            false
+        }
+    }
+
+    pub fn create_order(
+        &self,
+        customer_name: &str,
+        phone: &str,
+        sku: &str,
+        quantity: u32,
+        note: &str,
+    ) -> CustomerOrder {
+        let prod = self
+            .catalog
+            .read()
+            .iter()
+            .find(|c| c.sku.eq_ignore_ascii_case(sku))
+            .cloned();
+        let mut orders = self.orders.write();
+        let order = CustomerOrder {
+            order_id: format!("DH-{:04}", orders.len() + 101),
+            created_at: Utc::now().to_rfc3339(),
+            customer_name: customer_name.trim().to_string(),
+            phone: phone.trim().to_string(),
+            sku: prod
+                .as_ref()
+                .map(|p| p.sku.clone())
+                .unwrap_or_else(|| sku.to_string()),
+            product_name: prod
+                .as_ref()
+                .map(|p| p.name.clone())
+                .unwrap_or_else(|| "Tư vấn đặt hàng".into()),
+            price_vnd: prod.as_ref().map(|p| p.price_vnd).unwrap_or(0) * quantity.max(1) as u64,
+            quantity: quantity.max(1),
+            note: note.trim().to_string(),
+            status: "moi".into(),
+        };
+        orders.insert(0, order.clone());
+        if orders.len() > 200 {
+            orders.truncate(200);
+        }
+        self.persist_json("orders.json", &*orders);
+        order
+    }
+
+    pub fn list_orders(&self) -> Vec<CustomerOrder> {
+        self.orders.read().clone()
+    }
+
+    pub fn update_order_status(&self, order_id: &str, status: &str) -> Option<CustomerOrder> {
+        let mut orders = self.orders.write();
+        let found = orders.iter_mut().find(|o| o.order_id == order_id)?;
+        found.status = match status {
+            "confirmed" | "da_goi" => "da_goi".into(),
+            "done" | "hoan_tat" => "hoan_tat".into(),
+            "cancelled" | "huy" => "huy".into(),
+            _ => "moi".into(),
+        };
+        let cloned = found.clone();
+        self.persist_json("orders.json", &*orders);
+        Some(cloned)
+    }
+
+    pub fn record_chat_log(&self, mut entry: ChatLogEntry) {
+        if entry.created_at.trim().is_empty() {
+            entry.created_at = Utc::now().to_rfc3339();
+        }
+        let mut logs = self.chat_logs.write();
+        logs.insert(0, entry);
+        if logs.len() > 100 {
+            logs.truncate(100);
+        }
+        self.persist_json("chat_logs.json", &*logs);
+    }
+
+    pub fn list_chat_logs(&self, limit: usize) -> Vec<ChatLogEntry> {
+        self.chat_logs
+            .read()
+            .iter()
+            .take(limit.max(1))
+            .cloned()
+            .collect()
+    }
+
     pub fn load_preset(
         &self,
         preset: &str,
         tenant_id: &str,
     ) -> (Vec<CatalogItem>, Vec<KnowledgeDoc>) {
-        let (items, docs) = match preset {
-            "coffee_shop" => (coffee_catalog(), coffee_docs(tenant_id)),
-            "spa_clinic" => (spa_catalog(), spa_docs(tenant_id)),
-            "b2b_enterprise" => (b2b_catalog(), b2b_docs(tenant_id)),
-            _ => (default_fashion_catalog(), fashion_docs(tenant_id)),
+        let (items, docs, next_profile) = match preset {
+            "coffee_shop" => (
+                coffee_catalog(),
+                coffee_docs(tenant_id),
+                ShopProfile {
+                    shop_name: "Tiệm Cà Phê & Trà Mây".into(),
+                    tagline: "Menu đồ uống tươi & giao tận văn phòng".into(),
+                    hotline: "0908 555 234".into(),
+                    greeting: "Chào bạn! Tiệm Cà Phê & Trà Mây gửi bạn menu Cà Phê Muối & Trà Sữa Ô Long hôm nay. Bạn muốn đặt mấy ly ạ?".into(),
+                    accent_color: "#0284c7".into(),
+                },
+            ),
+            "spa_clinic" => (
+                spa_catalog(),
+                spa_docs(tenant_id),
+                ShopProfile {
+                    shop_name: "An Nhiên Spa & Clinic".into(),
+                    tagline: "Chăm sóc da & thư giãn chuẩn chuyên gia".into(),
+                    hotline: "0912 333 789".into(),
+                    greeting: "Xin chào! An Nhiên Spa sẵn sàng tư vấn liệu trình và đặt lịch hẹn giữ chỗ giúp bạn ạ.".into(),
+                    accent_color: "#0284c7".into(),
+                },
+            ),
+            "b2b_enterprise" => (
+                b2b_catalog(),
+                b2b_docs(tenant_id),
+                ShopProfile {
+                    shop_name: "Geometal B2B Solutions".into(),
+                    tagline: "Tư vấn gói Doanh nghiệp & SLA hỗ trợ".into(),
+                    hotline: "1900 6868".into(),
+                    greeting: "Xin chào! Đội ngũ tư vấn Doanh nghiệp sẵn sàng báo giá gói SME/Enterprise và chính sách SLA.".into(),
+                    accent_color: "#0284c7".into(),
+                },
+            ),
+            _ => (default_fashion_catalog(), fashion_docs(tenant_id), ShopProfile::default()),
         };
         *self.catalog.write() = items.clone();
+        *self.profile.write() = next_profile.clone();
         self.persist_json("catalog.json", &items);
         self.persist_json("kb_docs.json", &docs);
+        self.persist_json("shop_profile.json", &next_profile);
         (items, docs)
     }
 
     pub fn search_catalog(&self, query: &str, limit: usize) -> Vec<CatalogItem> {
+        const STOP: &[&str] = &[
+            "gia", "bao", "nhieu", "con", "khong", "hang", "cho", "minh", "shop", "ban", "voi",
+            "nhu", "the", "nao", "cua", "duoc", "vay", "nhe", "can", "mua", "xin", "tu", "van",
+            "giup", "mau", "size", "don", "san", "pham", "nay", "kia", "va", "thi", "co", "ai",
+            "em", "anh", "chi", "loai", "nao", "may", "ngay", "how", "much", "price", "the", "and",
+            "for", "with", "are", "you", "can", "get",
+        ];
         let q_fold = fold_vietnamese(query);
         let tokens: HashSet<String> = q_fold
             .split(|c: char| !c.is_ascii_alphanumeric())
-            .filter(|s| s.len() >= 2)
+            .filter(|s| s.len() >= 2 && !STOP.contains(s))
             .map(ToString::to_string)
             .collect();
         let guard = self.catalog.read();
-        if tokens.is_empty() {
-            return guard.iter().take(limit).cloned().collect();
+        let wants_all = q_fold.contains("menu")
+            || q_fold.contains("bang gia")
+            || q_fold.contains("co gi")
+            || q_fold.contains("tat ca")
+            || q_fold.contains("san pham nao");
+        if tokens.is_empty() || wants_all {
+            return if wants_all || q_fold.trim().is_empty() {
+                guard.iter().take(limit).cloned().collect()
+            } else {
+                Vec::new()
+            };
         }
         let mut scored: Vec<(usize, CatalogItem)> = guard
             .iter()
             .filter_map(|item| {
-                let hay = fold_vietnamese(&format!(
-                    "{} {} {} {}",
-                    item.sku, item.name, item.category, item.notes
-                ));
-                let score = tokens.iter().filter(|t| hay.contains(t.as_str())).count();
-                if score > 0 {
+                let sku_fold = fold_vietnamese(&item.sku);
+                let name_terms: HashSet<String> = fold_vietnamese(&item.name)
+                    .split(|c: char| !c.is_ascii_alphanumeric())
+                    .filter(|s| s.len() >= 2)
+                    .map(ToString::to_string)
+                    .collect();
+                let cat_terms: HashSet<String> = fold_vietnamese(&item.category)
+                    .split(|c: char| !c.is_ascii_alphanumeric())
+                    .filter(|s| s.len() >= 2)
+                    .map(ToString::to_string)
+                    .collect();
+                let note_terms: HashSet<String> = fold_vietnamese(&item.notes)
+                    .split(|c: char| !c.is_ascii_alphanumeric())
+                    .filter(|s| s.len() >= 2)
+                    .map(ToString::to_string)
+                    .collect();
+                let mut score = 0usize;
+                for t in &tokens {
+                    if sku_fold == *t || sku_fold.contains(t.as_str()) {
+                        score += 10;
+                    }
+                    if name_terms.contains(t.as_str()) {
+                        score += 4;
+                    }
+                    if cat_terms.contains(t.as_str()) {
+                        score += 2;
+                    }
+                    if note_terms.contains(t.as_str()) {
+                        score += 1;
+                    }
+                }
+                if score >= 2 {
                     Some((score, item.clone()))
                 } else {
                     None
@@ -264,8 +525,10 @@ impl WorkspaceStore {
             })
             .collect();
         scored.sort_by_key(|a| std::cmp::Reverse(a.0));
+        let top = scored.first().map(|(s, _)| *s).unwrap_or(0);
         scored
             .into_iter()
+            .filter(|(s, _)| s * 2 >= top)
             .take(limit.max(1))
             .map(|(_, i)| i)
             .collect()
@@ -551,6 +814,19 @@ impl WorkspaceStore {
             let _ = fs::write(dir.join(filename), json_str);
         }
     }
+}
+
+pub fn format_vnd(amount: u64) -> String {
+    let s = amount.to_string();
+    let mut out = String::with_capacity(s.len() + s.len() / 3 + 2);
+    for (i, ch) in s.chars().rev().enumerate() {
+        if i > 0 && i % 3 == 0 {
+            out.push('.');
+        }
+        out.push(ch);
+    }
+    let formatted: String = out.chars().rev().collect();
+    format!("{formatted}đ")
 }
 
 pub fn validate_public_http_url(raw_template: &str) -> MeshResult<Url> {

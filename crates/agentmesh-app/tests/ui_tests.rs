@@ -303,5 +303,83 @@ async fn test_embedded_control_plane_ui_and_accessibility() {
         .unwrap()
         .contains("https://geometal.store/agentmesh/widget.js"));
 
+    // Verify v0.108.0 critique fixes: white-label /chat (no admin link), Dual-Mode /app, Orders & Inbox, Delete endpoints
+    assert!(!chat_html.contains("Mở Bảng Quản lý"));
+    assert!(chat_html.contains("/api/v1/workspace/orders"));
+    assert!(chat_html.contains("/api/v1/workspace/profile"));
+    assert!(html.contains(r#"data-app-mode="engineer""#));
+    assert!(html.contains(r#"id="view-inbox""#));
+    assert!(html.contains(r#"id="ws-shop-name""#));
+
+    let prof_saved: serde_json::Value = client
+        .post(format!("{base}/api/v1/workspace/profile"))
+        .json(&serde_json::json!({
+            "shop_name": "Shop Nắng QA",
+            "tagline": "Test",
+            "hotline": "0909000111",
+            "greeting": "",
+            "accent_color": "#0284c7"
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(prof_saved["shop_name"], "Shop Nắng QA");
+
+    let ord_created: serde_json::Value = client
+        .post(format!("{base}/api/v1/workspace/orders"))
+        .json(&serde_json::json!({
+            "customer_name": "Chị Lan",
+            "phone": "0909111222",
+            "sku": "POLO-01",
+            "quantity": 1,
+            "note": "Size L"
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let oid = ord_created["order"]["order_id"].as_str().unwrap();
+    assert!(oid.starts_with("DH-"));
+
+    let ord_upd: serde_json::Value = client
+        .post(format!("{base}/api/v1/workspace/orders/{oid}/status"))
+        .json(&serde_json::json!({ "status": "confirmed" }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(ord_upd["order"]["status"], "da_goi");
+
+    let logs_resp: serde_json::Value = reqwest::get(format!("{base}/api/v1/workspace/chat-logs"))
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert!(logs_resp["count"].as_u64().unwrap() >= 1);
+
+    let del_item = client
+        .delete(format!("{base}/api/v1/workspace/catalog/VAY-03"))
+        .send()
+        .await
+        .unwrap()
+        .status();
+    assert_eq!(del_item, reqwest::StatusCode::OK);
+
+    let del_kb = client
+        .delete(format!("{base}/api/v1/workspace/kb/SHOP-SHIP-01"))
+        .send()
+        .await
+        .unwrap()
+        .status();
+    assert_eq!(del_kb, reqwest::StatusCode::OK);
+
     server.abort();
 }

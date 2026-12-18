@@ -260,7 +260,7 @@
   }
 
   async function refreshAll() {
-    const [health, roi, hitl, mcpInsp, audit, traces, wfs, tools, adapters, calls, feats, catalogRes, kbRes, ctRes, llmRes] =
+    const [health, roi, hitl, mcpInsp, audit, traces, wfs, tools, adapters, calls, feats, catalogRes, kbRes, ctRes, llmRes, profileRes, ordersRes, logsRes] =
       await Promise.all([
         apiGet('/health'),
         apiGet('/api/v1/roi/summary'),
@@ -277,6 +277,9 @@
         apiGet('/api/v1/workspace/kb'),
         apiGet('/api/v1/custom-tools'),
         apiGet('/api/v1/llm/config'),
+        apiGet('/api/v1/workspace/profile'),
+        apiGet('/api/v1/workspace/orders'),
+        apiGet('/api/v1/workspace/chat-logs'),
       ]);
 
     document.getElementById('status-pill-text').textContent = currentLang === 'vi'
@@ -359,19 +362,29 @@ let tools = client.list_mcp_tools().await?;`;
       });
     });
 
+    const hitlStateLabel = (st) => st === 'approved' ? 'Đã đồng ý' : st === 'rejected' ? 'Đã từ chối' : 'Chờ bạn duyệt';
+    const pendingHitlCount = hitlItems.filter((i) => i.state === 'needs_approval').length;
+    document.querySelectorAll('[data-view="workflows"] .nav-badge').forEach((el) => { el.textContent = pendingHitlCount; });
+
     document.getElementById('hitl-queue-box').innerHTML = hitlItems.map((i) => `
       <div class="row-card">
-        <div class="row-top"><strong>${esc(i.item_id)} · ${esc(i.priority)}</strong><span class="badge-chip ${hitlBadgeClass(i.state)}">${esc(i.state)}</span></div>
-        <div class="row-meta">${esc(i.title)}</div>
-        <pre class="code-surface mono">${esc(JSON.stringify(i.diff_preview, null, 2))}</pre>
+        <div class="row-top">
+          <strong>${esc(i.title)}</strong>
+          <span class="badge-chip ${hitlBadgeClass(i.state)}">${hitlStateLabel(i.state)}</span>
+        </div>
+        <div class="row-meta">Mã phiếu: <code>${esc(i.item_id)}</code> · Nguồn: ${esc(i.agent_name || 'Trợ lý Shop')} · Mức độ: ${esc(i.priority)}</div>
+        <details class="disclosure-box">
+          <summary>Xem chi tiết dữ liệu (JSON)</summary>
+          <pre class="code-surface mono" style="margin-top:8px;">${esc(JSON.stringify(i.diff_preview, null, 2))}</pre>
+        </details>
         ${i.state === 'needs_approval'
           ? `<div class="action-row">
-               <button type="button" class="btn-primary hitl-act" data-id="${esc(i.item_id)}" data-dec="approved">Approve</button>
-               <button type="button" class="btn-warn hitl-act" data-id="${esc(i.item_id)}" data-dec="rejected">Reject</button>
+               <button type="button" class="btn-primary hitl-act" data-id="${esc(i.item_id)}" data-dec="approved">✓ Đồng ý duyệt</button>
+               <button type="button" class="btn-warn hitl-act" data-id="${esc(i.item_id)}" data-dec="rejected">✕ Từ chối</button>
              </div>`
-          : `<div class="row-meta">Decision finalized: <strong>${esc(i.state)}</strong></div>`}
+          : `<div class="row-meta">Kết quả xử lý: <strong>${hitlStateLabel(i.state)}</strong></div>`}
       </div>
-    `).join('');
+    `).join('') || '<div class="row-meta">Chưa có yêu cầu nào đang chờ duyệt.</div>';
     document.querySelectorAll('.hitl-act').forEach((b) => {
       b.addEventListener('click', async () => {
         b.disabled = true;
@@ -428,17 +441,86 @@ let tools = client.list_mcp_tools().await?;`;
     if (qrImg) qrImg.src = `${BASE}/api/v1/workspace/qr.svg?url=${encodeURIComponent(`${pubBase}/chat`)}`;
     if (qrDl) qrDl.href = `${BASE}/api/v1/workspace/qr.svg?url=${encodeURIComponent(`${pubBase}/chat`)}`;
 
+    // Shop Profile, Catalog (with delete), KB (with delete), Orders & Chat Logs Inbox
+    const snInput = document.getElementById('ws-shop-name');
+    const shInput = document.getElementById('ws-shop-hotline');
+    if (snInput && profileRes && document.activeElement !== snInput) snInput.value = profileRes.shop_name || '';
+    if (shInput && profileRes && document.activeElement !== shInput) shInput.value = profileRes.hotline || '';
+
     const catBody = document.getElementById('ws-catalog-body');
     if (catBody) {
       catBody.innerHTML = (catalogRes.items || []).map((p) =>
-        `<tr><td class="mono">${esc(p.sku)}</td><td>${esc(p.name)}</td><td class="mono">${Number(p.price_vnd).toLocaleString('vi-VN')}</td><td>${p.stock}</td></tr>`
+        `<tr><td class="mono">${esc(p.sku)}</td><td>${esc(p.name)}</td><td class="mono">${Number(p.price_vnd).toLocaleString('vi-VN')}đ</td><td>${p.stock}</td><td><button type="button" class="btn-xs-del ws-del-item" data-sku="${esc(p.sku)}" aria-label="Xóa ${esc(p.name)}">Xóa</button></td></tr>`
       ).join('');
+      catBody.querySelectorAll('.ws-del-item').forEach((b) => {
+        b.addEventListener('click', async () => {
+          await apiDelete(`/api/v1/workspace/catalog/${encodeURIComponent(b.dataset.sku)}`);
+          showToast(`Đã xóa sản phẩm ${b.dataset.sku}`, 'ok');
+          await refreshAll();
+        });
+      });
     }
     const kbList = document.getElementById('ws-kb-list');
     if (kbList) {
-      kbList.innerHTML = (kbRes.docs || []).slice(0, 5).map((d) =>
-        `<div class="row-card"><div class="row-top"><strong>${esc(d.title)}</strong><span class="badge-chip">${esc(d.doc_id)}</span></div><div class="row-meta">${esc(d.content)}</div></div>`
+      kbList.innerHTML = (kbRes.docs || []).slice(0, 6).map((d) =>
+        `<div class="row-card"><div class="row-top"><strong>${esc(d.title)}</strong><div class="action-row" style="gap:6px;"><span class="badge-chip">${esc(d.doc_id)}</span><button type="button" class="btn-xs-del ws-del-kb" data-doc-id="${esc(d.doc_id)}">Xóa</button></div></div><div class="row-meta">${esc(d.content)}</div></div>`
       ).join('');
+      kbList.querySelectorAll('.ws-del-kb').forEach((b) => {
+        b.addEventListener('click', async () => {
+          await apiDelete(`/api/v1/workspace/kb/${encodeURIComponent(b.dataset.docId)}`);
+          showToast(`Đã xóa quy định ${b.dataset.docId}`, 'ok');
+          await refreshAll();
+        });
+      });
+    }
+
+    // Inbox: Customer Orders & Chat Logs
+    const orders = (ordersRes && ordersRes.orders) || [];
+    const pendingOrd = Number((ordersRes && ordersRes.pending_count) || 0);
+    document.querySelectorAll('[data-view="inbox"] .nav-badge').forEach((el) => { el.textContent = orders.length; });
+    const ordCnt = document.getElementById('inbox-orders-count');
+    if (ordCnt) ordCnt.textContent = `${orders.length} đơn (${pendingOrd} mới)`;
+    const ordList = document.getElementById('inbox-orders-list');
+    const ordBadge = (st) => st === 'hoan_tat' ? 'badge-green' : st === 'da_goi' ? '' : 'badge-amber';
+    const ordText = (st) => st === 'hoan_tat' ? 'Hoàn tất' : st === 'da_goi' ? 'Đã gọi chốt' : 'Đơn mới';
+    if (ordList) {
+      ordList.innerHTML = orders.map((o) => `
+        <div class="row-card">
+          <div class="row-top">
+            <strong>${esc(o.customer_name)} · <span class="mono">${esc(o.phone)}</span></strong>
+            <span class="badge-chip ${ordBadge(o.status)}">${ordText(o.status)}</span>
+          </div>
+          <div class="row-meta"><strong>${esc(o.product_name)}</strong> (${esc(o.sku)}) · ${Number(o.price_vnd || 0).toLocaleString('vi-VN')}đ${o.note ? ` · Ghi chú: ${esc(o.note)}` : ''}</div>
+          <div class="action-row">
+            ${o.status === 'moi' ? `<button type="button" class="btn-primary ord-status-btn" data-oid="${esc(o.order_id)}" data-st="da_goi">✓ Đã gọi chốt</button>` : ''}
+            ${o.status !== 'hoan_tat' ? `<button type="button" class="btn-subtle ord-status-btn" data-oid="${esc(o.order_id)}" data-st="hoan_tat">✓ Hoàn tất</button>` : ''}
+            <span class="row-meta mono">${esc(o.order_id)}</span>
+          </div>
+        </div>
+      `).join('') || '<div class="row-meta">Chưa có khách đặt hàng. Khách vào Khung Chat bấm "Đặt mua / Tư vấn ngay" là đơn sẽ hiện tại đây!</div>';
+      ordList.querySelectorAll('.ord-status-btn').forEach((b) => {
+        b.addEventListener('click', async () => {
+          await apiPost(`/api/v1/workspace/orders/${encodeURIComponent(b.dataset.oid)}/status`, { status: b.dataset.st });
+          showToast(`Đã cập nhật đơn ${b.dataset.oid}`, 'ok');
+          await refreshAll();
+        });
+      });
+    }
+
+    const cLogs = (logsRes && logsRes.logs) || [];
+    const logsCnt = document.getElementById('inbox-logs-count');
+    if (logsCnt) logsCnt.textContent = `${cLogs.length} lượt hỏi`;
+    const logsBox = document.getElementById('inbox-chat-logs');
+    if (logsBox) {
+      logsBox.innerHTML = cLogs.slice(0, 12).map((l) => `
+        <div class="row-card">
+          <div class="row-top">
+            <strong>Khách hỏi: "${esc(l.message_redacted)}"</strong>
+            <span class="badge-chip badge-green">${l.latency_ms}ms</span>
+          </div>
+          <div class="row-meta">Sản phẩm khớp: ${(l.matched_skus || []).join(', ') || 'Không'} ${l.pii_redacted > 0 ? `· Đã che ${l.pii_redacted} SĐT/Email` : ''} ${l.hitl_created ? `· HITL: ${esc(l.hitl_created)}` : ''}</div>
+        </div>
+      `).join('') || '<div class="row-meta">Chưa có câu hỏi nào từ khách hàng.</div>';
     }
     const llmStatus = document.getElementById('ws-llm-status');
     if (llmStatus && llmRes) {
@@ -759,8 +841,8 @@ let tools = client.list_mcp_tools().await?;`;
       top_install: 'Cài về máy',
       rail_biz: 'CHO QUẢN LÝ & KINH DOANH',
       rail_it: 'CHO KỸ THUẬT & IT',
-      nav_overview: 'Bắt đầu nhanh',
-      nav_workspace: 'Thiết lập Shop (3 Click)',
+      nav_overview: 'Kịch bản mẫu',
+      nav_workspace: 'Thiết lập Shop & Bot',
       nav_a2a: 'Hỏi Trợ lý AI',
       nav_workflows: 'Chờ bạn duyệt',
       nav_traces: 'Lịch sử AI xử lý',
@@ -820,8 +902,8 @@ let tools = client.list_mcp_tools().await?;`;
       eng_btn_sync: 'Làm mới số liệu',
       v2_title: 'Trợ lý AI Đa nhiệm (Giao tiếp nhiều AI cùng lúc)',
       v2_sub: 'Nhập câu hỏi bất kỳ — hệ thống tự phân công chuyên gia Chăm sóc khách, Bán hàng & Pháp chế cùng kiểm tra dữ liệu và tổng hợp câu trả lời.',
-      v3_title: 'Quy trình tự động & Hàng chờ Sếp duyệt (HITL)',
-      v3_sub: 'Khi AI muốn thực hiện việc nhạy cảm (như đền bù tiền cho khách), hệ thống tự tạm dừng chờ bạn bấm Duyệt (Approve) hoặc Từ chối (Reject).',
+      v3_title: 'Yêu cầu Chờ Chủ Shop Duyệt',
+      v3_sub: 'Khi khách xin giảm giá sâu (>10%), hoàn tiền hoặc có lệnh nhạy cảm, Bot luôn dừng lại chờ bạn bấm Đồng ý hoặc Từ chối.',
       v3_btn: 'Tạo 1 quy trình mẫu tạm dừng',
       v4_title: 'Nhật ký chi tiết từng bước AI đã chạy',
       v4_sub: 'Giống bảng soi X-quang: giúp bạn biết AI mất bao nhiêu mili-giây ở bước nào và tiêu hết bao nhiêu token.',
@@ -1235,6 +1317,46 @@ let tools = client.list_mcp_tools().await?;`;
     }
   });
 
+  // Dual-Mode Switcher (Chủ Shop vs Kỹ sư / CTO) & Shop Profile save
+  function applyAppMode(mode) {
+    const next = mode === 'engineer' ? 'engineer' : 'business';
+    document.body.dataset.appMode = next;
+    document.querySelectorAll('.mode-btn[data-app-mode]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.appMode === next);
+    });
+    try { localStorage.setItem('am_mode', next); } catch (_) {}
+  }
+
+  document.querySelectorAll('.mode-btn[data-app-mode]').forEach((b) => {
+    b.addEventListener('click', () => {
+      applyAppMode(b.dataset.appMode);
+      if (b.dataset.appMode === 'business') {
+        const curActive = document.querySelector('.view.active')?.id;
+        if (['view-mcp', 'view-a2a', 'view-adapters', 'view-traces', 'view-governance', 'view-voice'].includes(curActive)) {
+          switchView('workspace');
+        }
+      }
+    });
+  });
+
+  document.getElementById('ws-profile-save-btn')?.addEventListener('click', async () => {
+    try {
+      const shop_name = document.getElementById('ws-shop-name')?.value || '';
+      const hotline = document.getElementById('ws-shop-hotline')?.value || '';
+      const saved = await apiPost('/api/v1/workspace/profile', {
+        shop_name,
+        tagline: 'Tư vấn & Đặt hàng 24/7',
+        hotline,
+        greeting: '',
+        accent_color: '#0284c7',
+      });
+      showToast(`Đã cập nhật tên Shop: ${saved.shop_name}`, 'ok');
+      await refreshAll();
+    } catch (err) {
+      showToast(err.message, 'err');
+    }
+  });
+
   // URL ?view=, ?theme=, and ?lang= deep-link & initial load
   const qs = new URLSearchParams(window.location.search);
   const initialTheme = qs.get('theme');
@@ -1246,6 +1368,14 @@ let tools = client.list_mcp_tools().await?;`;
   try { storedLang = localStorage.getItem('am_lang') || 'vi'; } catch (_) {}
   applyLanguage(qsLang === 'en' || qsLang === 'vi' ? qsLang : storedLang);
   const initialView = qs.get('view');
-  if (initialView) switchView(initialView);
+  let storedMode = 'business';
+  try { storedMode = localStorage.getItem('am_mode') || 'business'; } catch (_) {}
+  const engViews = ['mcp', 'a2a', 'adapters', 'traces', 'governance', 'voice'];
+  applyAppMode(engViews.includes(initialView) ? 'engineer' : storedMode);
+  if (initialView) {
+    switchView(initialView);
+  } else {
+    switchView(engViews.includes(storedMode) ? 'overview' : 'workspace');
+  }
   refreshAll();
 })();

@@ -30,7 +30,8 @@ use agentmesh_core::mcp::{
 };
 use agentmesh_core::runtime::AgentMeshRuntime;
 use agentmesh_core::workspace::{
-    answer_guide_question, CatalogItem, ChatReply, CustomHttpTool, LlmConfig,
+    answer_guide_question, format_vnd, CatalogItem, ChatLogEntry, ChatReply, CustomHttpTool,
+    LlmConfig, ShopProfile,
 };
 
 use crate::metrics::render_prometheus_metrics;
@@ -179,9 +180,27 @@ pub fn build_app_router_with_ui(rt: Arc<AgentMeshRuntime>, ui_html: &'static str
         .route("/api/v1/workspace/sample.csv", get(sample_csv_handler))
         .route("/api/v1/workspace/qr.svg", get(qr_svg_handler))
         .route(
+            "/api/v1/workspace/profile",
+            get(get_profile_handler).post(set_profile_handler),
+        )
+        .route(
+            "/api/v1/workspace/catalog/:sku",
+            delete(delete_catalog_item_handler),
+        )
+        .route(
             "/api/v1/workspace/kb",
             get(list_kb_handler).post(add_kb_handler),
         )
+        .route("/api/v1/workspace/kb/:doc_id", delete(delete_kb_handler))
+        .route(
+            "/api/v1/workspace/orders",
+            get(list_orders_handler).post(create_order_handler),
+        )
+        .route(
+            "/api/v1/workspace/orders/:id/status",
+            post(update_order_status_handler),
+        )
+        .route("/api/v1/workspace/chat-logs", get(list_chat_logs_handler))
         .route(
             "/api/v1/custom-tools",
             get(list_custom_tools_handler).post(register_custom_tool_handler),
@@ -760,15 +779,15 @@ async fn workspace_chat_handler(
         let item = rt.hitl.submit(
             &rt.default_tenant.tenant_id,
             &format!(
-                "Customer request requires approval: {}",
-                clean_msg.chars().take(64).collect::<String>()
+                "Khách xin giảm giá / hoàn tiền: {}",
+                clean_msg.chars().take(72).collect::<String>()
             ),
-            "ShopAssistant",
+            "Trợ lý CSKH Shop",
             "workspace.chat",
             "P1",
             json!({
-                "customer_message_redacted": clean_msg,
-                "matched_skus": matched_products.iter().map(|p| p.sku.clone()).collect::<Vec<_>>()
+                "tin_nhan_khach_da_che_sdt": clean_msg,
+                "san_pham_lien_quan": matched_products.iter().map(|p| p.sku.clone()).collect::<Vec<_>>()
             }),
         );
         Some(item.item_id)
@@ -776,6 +795,7 @@ async fn workspace_chat_handler(
         None
     };
 
+    let profile = rt.workspace.get_profile();
     let catalog_ctx = if matched_products.is_empty() {
         "Không có sản phẩm trùng khớp trực tiếp.".into()
     } else {
@@ -783,8 +803,12 @@ async fn workspace_chat_handler(
             .iter()
             .map(|p| {
                 format!(
-                    "- [{}] {} · Giá: {}đ · Tồn kho: {} · {}",
-                    p.sku, p.name, p.price_vnd, p.stock, p.notes
+                    "• [{}] {} — Giá: {} (Còn {} sản phẩm). {}",
+                    p.sku,
+                    p.name,
+                    format_vnd(p.price_vnd),
+                    p.stock,
+                    p.notes
                 )
             })
             .collect::<Vec<_>>()
@@ -796,46 +820,64 @@ async fn workspace_chat_handler(
         matched_policies.join("\n")
     };
 
-    let sys_prompt = "Bạn là Trợ lý CSKH & Bán hàng thông minh của công ty. Chỉ trả lời dựa trên Danh mục sản phẩm và Quy định được cung cấp bên dưới. Nếu yêu cầu có hoàn tiền/giảm giá, nói rõ đã chuyển Quản lý duyệt. Trả lời ngắn gọn, lịch sự bằng tiếng Việt (hoặc theo ngôn ngữ khách hỏi).";
+    let sys_prompt = format!(
+        "Bạn là Trợ lý CSKH & Bán hàng thân thiện của {}. Chỉ trả lời dựa trên Danh mục sản phẩm và Quy định được cung cấp bên dưới. Nếu yêu cầu có hoàn tiền/giảm giá, nói rõ đã chuyển Quản lý duyệt. Trả lời tự nhiên, lịch sự bằng tiếng Việt (hoặc theo ngôn ngữ khách hỏi).",
+        profile.shop_name
+    );
     let user_prompt = format!(
         "Câu hỏi khách (đã ẩn PII): {clean_msg}\n\nSản phẩm phù hợp:\n{catalog_ctx}\n\nQuy định/FAQ:\n{policy_ctx}"
     );
 
     let (reply, mode) = if let Some((llm_text, llm_mode)) =
-        rt.workspace.call_byok_llm(sys_prompt, &user_prompt).await
+        rt.workspace.call_byok_llm(&sys_prompt, &user_prompt).await
     {
         (llm_text, llm_mode)
     } else {
         let mut parts = Vec::new();
         if !matched_products.is_empty() {
             parts.push(format!(
-                "Thông tin sản phẩm phù hợp cho bạn:\n{catalog_ctx}"
+                "Dạ chào bạn! {} gửi bạn thông tin sản phẩm phù hợp ạ:\n{catalog_ctx}\n\n👉 Bấm nút \"Đặt mua / Tư vấn ngay\" bên dưới nếu bạn muốn giữ hàng và để lại SĐT để shop gọi chốt đơn nhé!",
+                profile.shop_name
             ));
         }
         if !rag_hits.is_empty() {
             parts.push(format!(
-                "Quy định áp dụng ({}): {}",
-                rag_hits[0].title, rag_hits[0].snippet
+                "Quy định của {} ({}): {}",
+                profile.shop_name, rag_hits[0].title, rag_hits[0].snippet
             ));
         }
         if let Some(ref hid) = hitl_created {
             parts.push(format!(
-                "Lưu ý: Yêu cầu giảm giá / hoàn tiền của bạn đã được chuyển sang Hàng đợi Quản lý duyệt ({hid}) để đảm bảo đúng quy trình."
+                "Lưu ý: Yêu cầu giảm giá / hoàn tiền của bạn đã được chuyển sang Chủ shop xác nhận duyệt (mã {}) để đảm bảo đúng quy trình ạ.",
+                hid
             ));
         }
         if pii.redactions > 0 {
             parts.push(format!(
-                "Bảo mật: Hệ thống đã tự động ẩn {} thông tin nhạy cảm (SĐT/Email) trước khi lưu nhật ký.",
+                "Bảo mật: Hệ thống đã tự động che {} thông tin cá nhân (SĐT/Email) trước khi lưu nhật ký.",
                 pii.redactions
             ));
         }
         if parts.is_empty() {
-            parts.push("Mình đã tiếp nhận câu hỏi của bạn! Bạn có thể hỏi rõ tên sản phẩm trong bảng giá CSV hoặc chính sách giao hàng/đổi trả nhé.".into());
+            parts.push(format!(
+                "Dạ chào bạn! {} đã nhận được tin nhắn ạ. Bạn có thể hỏi tên món cụ thể, hoặc gõ \"menu / bảng giá\" hay gọi trực tiếp hotline {} để được hỗ trợ ngay nhé!",
+                profile.shop_name, profile.hotline
+            ));
         }
         (parts.join("\n\n"), "builtin-fast".into())
     };
 
     let latency_ms = t0.elapsed().as_millis().max(1) as u64;
+    rt.workspace.record_chat_log(ChatLogEntry {
+        log_id: agentmesh_core::kernel::trace::new_id("LOG"),
+        created_at: String::new(),
+        message_redacted: clean_msg.to_string(),
+        reply_preview: reply.chars().take(180).collect(),
+        matched_skus: matched_products.iter().map(|p| p.sku.clone()).collect(),
+        pii_redacted: pii.redactions,
+        hitl_created: hitl_created.clone(),
+        latency_ms,
+    });
     rt.roi.record(
         &rt.default_tenant.tenant_id,
         "WorkspaceChat",
@@ -1110,6 +1152,114 @@ async fn delete_custom_tool_handler(
 
 async fn get_llm_config_handler(State(rt): State<Arc<AgentMeshRuntime>>) -> Json<Value> {
     Json(serde_json::to_value(rt.workspace.get_llm_public()).unwrap_or(Value::Null))
+}
+
+async fn get_profile_handler(State(rt): State<Arc<AgentMeshRuntime>>) -> Json<Value> {
+    Json(serde_json::to_value(rt.workspace.get_profile()).unwrap_or(Value::Null))
+}
+
+async fn set_profile_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    Json(profile): Json<ShopProfile>,
+) -> Json<Value> {
+    Json(serde_json::to_value(rt.workspace.set_profile(profile)).unwrap_or(Value::Null))
+}
+
+async fn delete_catalog_item_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    Path(sku): Path<String>,
+) -> Response {
+    if rt.workspace.delete_catalog_item(&sku) {
+        let items = rt.workspace.list_catalog();
+        Json(json!({ "deleted": sku, "items": items, "count": items.len() })).into_response()
+    } else {
+        (
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": format!("SKU '{sku}' not found") })),
+        )
+            .into_response()
+    }
+}
+
+async fn delete_kb_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    Path(doc_id): Path<String>,
+) -> Response {
+    if rt.rag.delete_doc(&rt.default_tenant.tenant_id, &doc_id) {
+        let docs = rt.rag.list_docs(&rt.default_tenant.tenant_id);
+        rt.workspace.save_kb_docs(&docs);
+        Json(json!({ "deleted": doc_id, "docs": docs, "count": docs.len() })).into_response()
+    } else {
+        (
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": format!("Doc '{doc_id}' not found") })),
+        )
+            .into_response()
+    }
+}
+
+async fn list_orders_handler(State(rt): State<Arc<AgentMeshRuntime>>) -> Json<Value> {
+    let orders = rt.workspace.list_orders();
+    let pending = orders.iter().filter(|o| o.status == "moi").count();
+    Json(json!({ "orders": orders, "count": orders.len(), "pending_count": pending }))
+}
+
+async fn create_order_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    Json(body): Json<Value>,
+) -> Response {
+    let customer_name = body
+        .get("customer_name")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim();
+    let phone = body
+        .get("phone")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim();
+    let sku = body
+        .get("sku")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim();
+    if customer_name.is_empty() || phone.len() < 6 {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "Vui lòng nhập Tên và Số điện thoại / Zalo hợp lệ" })),
+        )
+            .into_response();
+    }
+    let qty = body.get("quantity").and_then(|v| v.as_u64()).unwrap_or(1) as u32;
+    let note = body.get("note").and_then(|v| v.as_str()).unwrap_or("");
+    let order = rt
+        .workspace
+        .create_order(customer_name, phone, sku, qty, note);
+    Json(json!({ "order": order })).into_response()
+}
+
+async fn update_order_status_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    Path(order_id): Path<String>,
+    Json(body): Json<Value>,
+) -> Response {
+    let status = body
+        .get("status")
+        .and_then(|v| v.as_str())
+        .unwrap_or("da_goi");
+    match rt.workspace.update_order_status(&order_id, status) {
+        Some(order) => Json(json!({ "order": order })).into_response(),
+        None => (
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": format!("Order '{order_id}' not found") })),
+        )
+            .into_response(),
+    }
+}
+
+async fn list_chat_logs_handler(State(rt): State<Arc<AgentMeshRuntime>>) -> Json<Value> {
+    let logs = rt.workspace.list_chat_logs(30);
+    Json(json!({ "logs": logs, "count": logs.len() }))
 }
 
 async fn set_llm_config_handler(

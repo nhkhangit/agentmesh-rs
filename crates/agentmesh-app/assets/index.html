@@ -7,7 +7,7 @@
   <title>AgentMesh-RS — Trợ lý AI &amp; Bảng điều khiển Doanh nghiệp</title>
   <link rel="stylesheet" href="./assets/styles.css" />
 </head>
-<body>
+<body data-app-mode="business">
   <header class="topbar">
     <div class="topbar-left">
       <button type="button" class="icon-btn mobile-only" popovertarget="mobile-nav" aria-label="Open navigation menu">
@@ -25,15 +25,19 @@
       </span>
     </div>
     <div class="topbar-right">
+      <div class="mode-switch" role="group" aria-label="Chế độ giao diện">
+        <button type="button" class="mode-btn active" data-app-mode="business">Chủ Shop</button>
+        <button type="button" class="mode-btn" data-app-mode="engineer">Kỹ sư / CTO</button>
+      </div>
       <a href="./" class="btn-subtle top-nav-link" data-i18n="top_home">Giới thiệu</a>
       <a href="./docs" class="btn-subtle top-nav-link" data-i18n="top_docs">Hướng dẫn</a>
-      <button type="button" class="cmd-trigger" id="open-cmd-btn">
+      <button type="button" class="cmd-trigger eng-only" id="open-cmd-btn">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         <span data-i18n="top_cmd">Tìm nhanh</span>
         <kbd>Ctrl+K</kbd>
       </button>
-      <button type="button" class="btn-subtle" id="open-mcp-modal-btn" data-i18n="top_mcp">Cắm Chatbot (MCP)</button>
-      <button type="button" class="btn-primary" id="open-install-modal-btn" data-i18n="top_install">Cài về máy</button>
+      <button type="button" class="btn-subtle eng-only" id="open-mcp-modal-btn" data-i18n="top_mcp">Cắm Chatbot (MCP)</button>
+      <button type="button" class="btn-primary eng-only" id="open-install-modal-btn" data-i18n="top_install">Cài về máy</button>
       <button type="button" class="btn-subtle lang-pill" id="lang-toggle-btn" aria-label="Switch language VI/EN" title="Tiếng Việt / English">EN</button>
       <button type="button" class="icon-btn" id="theme-toggle-btn" aria-label="Toggle color theme" title="Toggle Obsidian / Daylight">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
@@ -57,43 +61,47 @@
   <div class="shell">
     <aside class="rail" aria-label="Primary Navigation">
       <div id="desktop-nav-list">
-        <div class="rail-section" data-i18n="rail_biz">CHO QUẢN LÝ &amp; KINH DOANH</div>
+        <div class="rail-section" data-i18n="rail_biz">BÁN HÀNG &amp; VẬN HÀNH</div>
         <div class="nav-list">
-          <button type="button" class="nav-item active" data-view="overview">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
-            <span data-i18n="nav_overview">Bắt đầu nhanh</span><kbd>1</kbd>
-          </button>
-          <button type="button" class="nav-item" data-view="workspace">
+          <button type="button" class="nav-item active" data-view="workspace">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h18M3 12h18M3 17h12"/></svg>
-            <span data-i18n="nav_workspace">Thiết lập Shop (3 Click)</span><kbd>9</kbd>
+            <span data-i18n="nav_workspace">Thiết lập Shop &amp; Bot</span>
           </button>
-          <button type="button" class="nav-item" data-view="a2a">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><path d="M10.5 7.5 6.5 16.5M13.5 7.5l4 9"/></svg>
-            <span data-i18n="nav_a2a">Hỏi Trợ lý AI</span><kbd>2</kbd>
+          <button type="button" class="nav-item" data-view="inbox">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>Đơn khách đặt</span><span class="nav-badge" id="nav-inbox-badge">0</span>
           </button>
           <button type="button" class="nav-item" data-view="workflows">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="6" height="6" rx="1"/><rect x="15" y="4" width="6" height="6" rx="1"/><rect x="9" y="14" width="6" height="6" rx="1"/><path d="M6 10v2h12v-2M12 12v2"/></svg>
-            <span data-i18n="nav_workflows">Chờ bạn duyệt</span><kbd>3</kbd>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            <span data-i18n="nav_workflows">Chờ bạn duyệt</span><span class="nav-badge" id="nav-hitl-badge">0</span>
           </button>
-          <button type="button" class="nav-item" data-view="voice">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>
-            <span data-i18n="nav_voice">Tổng đài Giọng nói</span><kbd>7</kbd>
+          <button type="button" class="nav-item" data-view="overview">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+            <span data-i18n="nav_overview">Kịch bản mẫu</span>
           </button>
         </div>
 
-        <div class="rail-section rail-group-gap" data-i18n="rail_it">CHO KỸ THUẬT &amp; IT</div>
-        <div class="nav-list">
-          <button type="button" class="nav-item" data-view="adapters">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22v-5M9 8V2M15 8V2M18 8v5a6 6 0 0 1-12 0V8Z"/></svg>
-            <span data-i18n="nav_adapters">Dữ liệu đang nối</span><kbd>6</kbd>
-          </button>
+        <div class="rail-section rail-group-gap eng-only" data-i18n="rail_it">CHO KỸ THUẬT &amp; CTO</div>
+        <div class="nav-list eng-only">
           <button type="button" class="nav-item" data-view="mcp">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v6M8 6l4-4 4 4"/><rect x="4" y="10" width="16" height="10" rx="2"/><circle cx="9" cy="15" r="1"/><circle cx="15" cy="15" r="1"/></svg>
-            <span data-i18n="nav_mcp">Cắm Claude / Cursor</span><kbd>5</kbd>
+            <span data-i18n="nav_mcp">REST-to-MCP Studio</span><kbd>5</kbd>
+          </button>
+          <button type="button" class="nav-item" data-view="a2a">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><path d="M10.5 7.5 6.5 16.5M13.5 7.5l4 9"/></svg>
+            <span data-i18n="nav_a2a">Phòng lab Đa Agent</span><kbd>2</kbd>
+          </button>
+          <button type="button" class="nav-item" data-view="voice">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>
+            <span data-i18n="nav_voice">Tổng đài Voice WS</span><kbd>7</kbd>
+          </button>
+          <button type="button" class="nav-item" data-view="adapters">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22v-5M9 8V2M15 8V2M18 8v5a6 6 0 0 1-12 0V8Z"/></svg>
+            <span data-i18n="nav_adapters">Dữ liệu &amp; RAG</span><kbd>6</kbd>
           </button>
           <button type="button" class="nav-item" data-view="traces">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h10M3 12h18M3 18h14"/></svg>
-            <span data-i18n="nav_traces">Lịch sử AI xử lý</span><kbd>4</kbd>
+            <span data-i18n="nav_traces">Trace Waterfall</span><kbd>4</kbd>
           </button>
           <button type="button" class="nav-item" data-view="governance">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
@@ -108,7 +116,7 @@
 
     <main class="stage">
       <!-- VIEW 1: OVERVIEW -->
-      <section class="view active" id="view-overview">
+      <section class="view" id="view-overview">
         <!-- First-Time Visitor Onboarding Hero -->
         <article class="hero-card">
           <div class="hero-badges">
@@ -338,27 +346,54 @@
       <section class="view" id="view-workflows">
         <div class="section-head">
           <div>
-            <h1 data-i18n="v3_title">Quy trình tự động &amp; Hàng chờ Sếp duyệt (HITL)</h1>
-            <p class="sub" data-i18n="v3_sub">Khi AI muốn thực hiện việc nhạy cảm (như đền bù tiền cho khách), hệ thống tự tạm dừng chờ bạn bấm Duyệt (Approve) hoặc Từ chối (Reject).</p>
+            <h1 data-i18n="v3_title">Yêu cầu Chờ Chủ Shop Duyệt</h1>
+            <p class="sub" data-i18n="v3_sub">Khi khách xin giảm giá sâu (>10%), hoàn tiền hoặc có lệnh nhạy cảm, Bot luôn dừng lại chờ bạn bấm Đồng ý hoặc Từ chối.</p>
+          </div>
+          <div class="head-actions eng-only">
+            <button type="button" class="btn-primary" id="wf-start-paused-btn" data-i18n="v3_btn">Tạo 1 quy trình mẫu tạm dừng</button>
+          </div>
+        </div>
+        <article class="panel">
+          <div class="panel-head">
+            <h2>Danh sách chờ bạn xác nhận</h2>
+            <span class="badge-chip badge-amber">Kiểm soát 100%</span>
+          </div>
+          <div id="hitl-queue-box" class="stack-list" aria-live="polite"></div>
+        </article>
+        <article class="panel eng-only">
+          <div class="panel-head">
+            <h2>Durable DAG Runs (Kỹ thuật)</h2>
+            <span class="badge-chip">WAL Checkpointed</span>
+          </div>
+          <div id="wf-list-box" class="stack-list" aria-live="polite"></div>
+        </article>
+      </section>
+
+      <!-- VIEW INBOX: ORDERS & CUSTOMER CHAT LOGS -->
+      <section class="view" id="view-inbox">
+        <div class="section-head">
+          <div>
+            <h1>Đơn khách đặt &amp; Lịch sử Chat gần đây</h1>
+            <p class="sub">Khi khách bấm "Đặt mua / Tư vấn ngay" trong khung chat hoặc để lại câu hỏi, mọi thông tin hiển thị ngay tại đây để bạn gọi chốt đơn.</p>
           </div>
           <div class="head-actions">
-            <button type="button" class="btn-primary" id="wf-start-paused-btn" data-i18n="v3_btn">Tạo 1 quy trình mẫu tạm dừng</button>
+            <a href="./chat?preview=1" target="_blank" rel="noopener" class="btn-subtle">Xem thử Khung Chat Khách →</a>
           </div>
         </div>
         <div class="split-2">
           <article class="panel">
             <div class="panel-head">
-              <h2>Durable DAG Runs</h2>
-              <span class="badge-chip">WAL Checkpointed</span>
+              <h2>Đơn hàng &amp; Khách để lại SĐT</h2>
+              <span class="badge-chip badge-green" id="inbox-orders-count">0 đơn</span>
             </div>
-            <div id="wf-list-box" class="stack-list" aria-live="polite"></div>
+            <div id="inbox-orders-list" class="stack-list" aria-live="polite"></div>
           </article>
           <article class="panel">
             <div class="panel-head">
-              <h2>HITL Approval Inbox</h2>
-              <span class="badge-chip badge-amber">Diff Gate</span>
+              <h2>Tin nhắn khách vừa hỏi Bot</h2>
+              <span class="badge-chip" id="inbox-logs-count">0 lượt hỏi</span>
             </div>
-            <div id="hitl-queue-box" class="stack-list" aria-live="polite"></div>
+            <div id="inbox-chat-logs" class="stack-list" aria-live="polite"></div>
           </article>
         </div>
       </section>
@@ -578,14 +613,14 @@ let tools = client.list_mcp_tools().await?;</pre>
         </div>
       </section>
       <!-- VIEW 9: REAL BUSINESS WORKSPACE (CSV, FAQ, BYOK LLM & CUSTOMER CHAT LINK) -->
-      <section class="view" id="view-workspace">
+      <section class="view active" id="view-workspace">
         <div class="section-head">
           <div>
             <h1>Thiết lập Trợ lý Shop trong 3 Click</h1>
-            <p class="sub">Không cần rành kỹ thuật — Chọn ngành mẫu (Click 1), Chọn nơi gắn lên Website/Zalo/QR (Click 2), rồi Bấm thử Chat ngay (Click 3).</p>
+            <p class="sub">Chọn ngành mẫu (Click 1), Chọn nơi gắn Website / Zalo / QR (Click 2), rồi Bấm thử Chat ngay (Click 3).</p>
           </div>
           <div class="head-actions">
-            <a href="./chat" target="_blank" rel="noopener" class="btn-primary">Mở Khung Chat Khách →</a>
+            <a href="./chat?preview=1" target="_blank" rel="noopener" class="btn-primary">Xem thử Khung Chat Khách →</a>
           </div>
         </div>
 
@@ -614,6 +649,13 @@ let tools = client.list_mcp_tools().await?;</pre>
             </button>
           </div>
 
+          <div class="shop-profile-bar">
+            <strong style="font-size:12.5px;white-space:nowrap;">Tên Shop trên Khung Chat:</strong>
+            <input type="text" id="ws-shop-name" placeholder="Tên cửa hàng của bạn" aria-label="Shop name" />
+            <input type="text" id="ws-shop-hotline" placeholder="Hotline / Zalo" aria-label="Shop hotline" style="max-width:170px;" />
+            <button type="button" class="btn-subtle" id="ws-profile-save-btn">Lưu tên Shop</button>
+          </div>
+
           <div class="subhead">Thêm nhanh 1 quy định bảo vệ shop (1 Click)</div>
           <div class="quick-policy-row">
             <button type="button" class="chip ws-quick-policy" data-title="Freeship đơn từ 499.000đ" data-content="Miễn phí vận chuyển toàn quốc cho đơn hàng từ 499.000đ trở lên. Phí ship tiêu chuẩn 25.000đ.">+ Freeship 499k</button>
@@ -627,7 +669,7 @@ let tools = client.list_mcp_tools().await?;</pre>
               <div class="subhead">Bảng giá AI đang dùng để trả lời khách</div>
               <div class="table-wrapper">
                 <table>
-                  <thead><tr><th>Mã</th><th>Tên sản phẩm</th><th>Giá (đ)</th><th>Tồn</th></tr></thead>
+                  <thead><tr><th>Mã</th><th>Tên sản phẩm</th><th>Giá (đ)</th><th>Tồn</th><th></th></tr></thead>
                   <tbody id="ws-catalog-body"></tbody>
                 </table>
               </div>

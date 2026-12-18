@@ -5,7 +5,8 @@ use serde_json::json;
 
 use agentmesh_core::adapters::rag::{fold_vietnamese, HybridRagAdapter};
 use agentmesh_core::workspace::{
-    answer_guide_question, validate_public_http_url, CatalogItem, CustomHttpTool, WorkspaceStore,
+    answer_guide_question, format_vnd, validate_public_http_url, CatalogItem, ChatLogEntry,
+    CustomHttpTool, ShopProfile, WorkspaceStore,
 };
 
 fn temp_dir(name: &str) -> PathBuf {
@@ -112,6 +113,49 @@ fn test_vietnamese_rag_csv_persistence_and_ssrf_guard() {
         "https://geometal.store/agentmesh",
     );
     assert!(guide_mcp["reply"].as_str().unwrap().contains("/mcp"));
+
+    // Verify precision Vietnamese catalog search, VND formatting, ShopProfile, Order & ChatLog persistence, and Delete
+    assert_eq!(format_vnd(289000), "289.000đ");
+    ws3.load_preset("fashion_shop", "acme-enterprise");
+    let polo_hits = ws3.search_catalog("Áo polo giá bao nhiêu và còn hàng không?", 5);
+    assert_eq!(polo_hits.len(), 1);
+    assert_eq!(polo_hits[0].sku, "POLO-01");
+
+    ws3.load_preset("coffee_shop", "acme-enterprise");
+    let coffee_hits = ws3.search_catalog("Cà phê muối giá bao nhiêu?", 5);
+    assert_eq!(coffee_hits.len(), 1);
+    assert_eq!(coffee_hits[0].sku, "CF-MUOI");
+
+    assert!(ws3.delete_catalog_item("TS-OLONG"));
+    assert_eq!(ws3.list_catalog().len(), 1);
+    assert!(rag.delete_doc("acme-enterprise", "SHOP-SHIP-01"));
+
+    let prof = ws3.set_profile(ShopProfile {
+        shop_name: "Tiệm Trà Mây".into(),
+        tagline: "Trà ngon mỗi ngày".into(),
+        hotline: "0911 222 333".into(),
+        greeting: String::new(),
+        accent_color: "#0284c7".into(),
+    });
+    assert_eq!(prof.shop_name, "Tiệm Trà Mây");
+
+    let ord = ws3.create_order("Chị Hoa", "0911222333", "CF-MUOI", 2, "Ít đường");
+    assert!(ord.order_id.starts_with("DH-"));
+    assert_eq!(ord.price_vnd, 78000);
+    let updated = ws3.update_order_status(&ord.order_id, "confirmed").unwrap();
+    assert_eq!(updated.status, "da_goi");
+
+    ws3.record_chat_log(ChatLogEntry {
+        log_id: "LOG-1".into(),
+        created_at: "2026-12-18T12:00:00Z".into(),
+        message_redacted: "Cà phê muối [PHONE]".into(),
+        reply_preview: "Dạ 39.000đ".into(),
+        matched_skus: vec!["CF-MUOI".into()],
+        pii_redacted: 1,
+        hitl_created: None,
+        latency_ms: 1,
+    });
+    assert_eq!(ws3.list_chat_logs(10).len(), 1);
 
     let _ = fs::remove_dir_all(&dir);
 }
