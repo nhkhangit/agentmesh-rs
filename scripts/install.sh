@@ -1,6 +1,16 @@
 #!/usr/bin/env sh
 set -eu
 
+OS="$(uname -s)"
+ARCH="$(uname -m)"
+if [ "$OS" != "Linux" ] || { [ "$ARCH" != "x86_64" ] && [ "$ARCH" != "amd64" ]; }; then
+  echo "Prebuilt binary targets Linux x86_64 (detected ${OS}/${ARCH})."
+  echo "On macOS / ARM64, build directly from source with Cargo:"
+  echo "  git clone https://github.com/nhkhangit/agentmesh-rs && cd agentmesh-rs"
+  echo "  cargo run --release --bin agentmesh -- serve --port 8090 --demo --open"
+  exit 1
+fi
+
 VERSION="${1:-latest}"
 INSTALL_DIR="${INSTALL_DIR:-/usr/local/bin}"
 

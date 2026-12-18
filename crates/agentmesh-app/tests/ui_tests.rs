@@ -31,9 +31,31 @@ async fn test_embedded_control_plane_ui_and_accessibility() {
     assert!(html.contains(r#"<meta name="color-scheme" content="light dark""#));
     assert!(html.contains(r#"<dialog id="cmd-palette""#));
     assert!(html.contains(r#"<dialog id="install-local-dialog""#));
+    assert!(html.contains(r#"id="mcp-profile-select""#));
+    assert!(html.contains(r#"id="voice-ws-btn""#));
+    assert!(html.contains(r#"id="toast-region""#));
+    assert!(!html.contains("MCP `2025-03-26`"));
+    assert!(!html.contains("(`POST /mcp`)"));
+    assert!(!html.contains("`WS /ws/voice/{session}`"));
     assert!(html.contains(r#"href="./assets/styles.css""#));
     assert!(html.contains(r#"popover="auto""#));
     assert!(html.contains("AgentMesh<span class=\"brand-rs\">-RS</span>"));
+
+    let eval_custom: serde_json::Value = reqwest::Client::new()
+        .post(format!("{base}/api/v1/evals/run"))
+        .json(&serde_json::json!({
+            "case_name": "custom-keywords-test",
+            "output": "Meridian Logistics audit compliance verified on ACC-903.",
+            "keywords": ["Meridian", "Logistics"]
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(eval_custom["passed"], true);
+    assert_eq!(eval_custom["groundedness_score"], 1.0);
 
     let ps1 = reqwest::get(format!("{base}/install.ps1"))
         .await

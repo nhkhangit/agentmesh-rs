@@ -280,8 +280,8 @@
       <section class="view" id="view-mcp">
         <div class="section-head">
           <div>
-            <h1>MCP `2025-03-26` Chatbot Intervention Hub</h1>
-            <p class="sub">26 enterprise data &amp; control tools exposed over Streamable HTTP (`POST /mcp`) and `agentmesh mcp-stdio`.</p>
+            <h1>MCP <code>2025-03-26</code> Chatbot Intervention Hub</h1>
+            <p class="sub">26 enterprise data &amp; control tools exposed over Streamable HTTP (<code>POST /mcp</code>) and <code>agentmesh mcp-stdio</code>.</p>
           </div>
           <div class="head-actions">
             <button type="button" class="btn-primary" id="mcp-modal-btn-2">Copy Chatbot Configs</button>
@@ -298,8 +298,16 @@
           <article class="panel">
             <div class="panel-head">
               <h2>Live JSON-RPC Playground &amp; Feed</h2>
-              <select id="mcp-tool-select" class="compact-input" aria-label="Select MCP tool"></select>
+              <div class="action-row">
+                <select id="mcp-tool-select" class="compact-input" aria-label="Select MCP tool"></select>
+                <select id="mcp-profile-select" class="compact-input" aria-label="MCP RBAC Profile">
+                  <option value="cto-admin">Profile: cto-admin</option>
+                  <option value="ops-copilot">Profile: ops-copilot</option>
+                  <option value="readonly-analyst">Profile: readonly-analyst</option>
+                </select>
+              </div>
             </div>
+            <div id="mcp-tool-meta" class="row-meta">Select any tool from the catalog to populate sample JSON arguments &amp; RBAC scope.</div>
             <textarea id="mcp-args-input" rows="3" class="mono" aria-label="MCP JSON arguments">{"order_id": "ORD-1001"}</textarea>
             <div class="action-row">
               <button type="button" class="btn-primary" id="mcp-exec-btn">Execute tools/call</button>
@@ -344,7 +352,7 @@
         <div class="section-head">
           <div>
             <h1>Full-Duplex Voice AI Studio</h1>
-            <p class="sub">RMS Voice Activity Detection, sub-frame Barge-In interruption &amp; `WS /ws/voice/{session}` stream.</p>
+            <p class="sub">RMS Voice Activity Detection, sub-frame Barge-In interruption &amp; <code>WS /ws/voice/{session}</code> stream.</p>
           </div>
           <span class="badge-chip" id="voice-state-badge">State: IDLE</span>
         </div>
@@ -358,6 +366,7 @@
             <input type="text" id="voice-transcript-input" value="Hello, check order ORD-1001 SLA breach and Nova Retail Enterprise upgrade." aria-label="Voice utterance transcript" />
             <div class="action-row">
               <button type="button" class="btn-primary" id="voice-turn-btn">Simulate Full Turn</button>
+              <button type="button" class="btn-subtle" id="voice-ws-btn">Stream Live WebSocket</button>
               <button type="button" class="btn-warn" id="voice-barge-btn">Trigger Barge-In Interrupt</button>
             </div>
             <div id="voice-reply-box" class="code-surface" aria-live="polite">Ready — simulates VAD -> STT -> A2A Supervisor -> Chunked TTS.</div>
@@ -406,8 +415,9 @@
           <article class="panel">
             <div class="panel-head">
               <h2>Connect via Rust SDK / MCP</h2>
+              <button type="button" class="btn-subtle" id="copy-sdk-btn">Copy Rust SDK</button>
             </div>
-            <pre class="code-surface mono">use agentmesh_sdk::{AgentMeshClient, EmbeddedAgentMesh};
+            <pre id="rust-sdk-snippet" class="code-surface mono">use agentmesh_sdk::{AgentMeshClient, EmbeddedAgentMesh};
 
 // Zero-hop in-process Rust library mode
 let mesh = EmbeddedAgentMesh::boot(true)?;
@@ -416,7 +426,7 @@ let res = mesh.ask_agents("Check ORD-1001 SLA")?;
 // Remote HTTP/SSE/WS client
 let client = AgentMeshClient::connect("http://127.0.0.1:8090");
 let tools = client.list_mcp_tools().await?;</pre>
-            <div class="subhead">50 Enterprise Capabilities (<span id="feat-count-label">50</span> enabled)</div>
+            <div class="subhead">50 Enterprise Capabilities (<span id="feat-count-label">50</span> enabled · click to toggle live)</div>
             <div id="feature-catalog-box" class="feature-grid"></div>
           </article>
         </div>
@@ -462,8 +472,12 @@ let tools = client.list_mcp_tools().await?;</pre>
       <p class="sub">Run this entire 50-feature Pure-Rust platform + Control Plane UI + MCP Stdio locally on your machine with one command:</p>
       <div class="subhead">Windows (PowerShell)</div>
       <pre id="install-ps-cmd" class="code-surface mono">irm https://geometal.store/agentmesh/install.ps1 | iex</pre>
-      <div class="subhead">Linux / macOS (Terminal)</div>
+      <div class="subhead">Linux x86_64 / WSL2 (Terminal)</div>
       <pre id="install-sh-cmd" class="code-surface mono">curl -fsSL https://geometal.store/agentmesh/install.sh | sh</pre>
+      <div class="subhead">Start Local Console (after install)</div>
+      <pre class="code-surface mono">agentmesh serve --port 8090 --demo --open
+agentmesh mcp-stdio --profile cto-admin</pre>
+      <p class="row-meta">macOS / ARM64: <code>git clone https://github.com/nhkhangit/agentmesh-rs &amp;&amp; cargo run --release --bin agentmesh -- serve --demo --open</code></p>
       <div class="subhead">Direct Single-Binary Downloads</div>
       <div class="action-row">
         <a class="btn-subtle" href="https://github.com/nhkhangit/agentmesh-rs/releases/latest/download/agentmesh-windows-x86_64.exe" target="_blank" rel="noopener">Windows (.exe · 6.9 MB)</a>
@@ -478,6 +492,7 @@ let tools = client.list_mcp_tools().await?;</pre>
     </div>
   </dialog>
 
+  <div id="toast-region" class="toast-region" role="status" aria-live="polite"></div>
   <script src="./assets/app.js"></script>
 </body>
 </html>

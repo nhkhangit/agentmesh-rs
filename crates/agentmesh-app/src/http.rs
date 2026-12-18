@@ -502,13 +502,23 @@ async fn eval_run_handler(Json(body): Json<Value>) -> Json<Value> {
         .and_then(|v| v.as_str())
         .unwrap_or("live-ui-eval");
     let output = body.get("output").and_then(|v| v.as_str()).unwrap_or("");
-    let rep = agentmesh_core::a2a::evals::evaluate_agent_output(
-        case,
-        output,
-        &["ORD-1001", "Nova Retail"],
-        10,
-        500,
-    );
+    let custom_keywords: Vec<String> = body
+        .get("keywords")
+        .and_then(|v| v.as_array())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|x| x.as_str().map(str::trim))
+                .filter(|s| !s.is_empty())
+                .map(ToString::to_string)
+                .collect()
+        })
+        .unwrap_or_default();
+    let kw_refs: Vec<&str> = if custom_keywords.is_empty() {
+        vec!["ORD-1001", "Nova Retail"]
+    } else {
+        custom_keywords.iter().map(String::as_str).collect()
+    };
+    let rep = agentmesh_core::a2a::evals::evaluate_agent_output(case, output, &kw_refs, 10, 500);
     Json(serde_json::to_value(rep).unwrap_or(Value::Null))
 }
 
