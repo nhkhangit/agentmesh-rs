@@ -2,6 +2,11 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.112.3] - 2026-12-18
+- Close 8 SVG upload sanitizer bypass vectors (XML namespace-prefixed `<s:script>`/`<s:foreignObject>`, numeric/named character entity `&#106;avascript:`, quote-adjacent `onload=`, nested `data:image/svg+xml`, `<!DOCTYPE`/`<!ENTITY`, and CSS `@import`)
+- Support atomic partial updates on `POST /api/v1/workspace/profile` (`patch_profile`) and update `#ws-profile-save-btn` to send only edited fields (`shop_name`, `hotline`), preventing multi-tab stale-cache overwrites and automatically syncing the old shop name inside preserved preset greetings when renamed
+- Serve WebVTT captions with `text/vtt` MIME type in `deploy/nginx/agentmesh-subdomain.conf`
+
 ## [v0.112.2] - 2026-12-18
 - Harden SVG upload sanitizer (block event handlers, `<animate>`, `<foreignObject>`, `href="javascript:"`) and add `Content-Security-Policy: sandbox` + `X-Content-Type-Options: nosniff` on `/uploads/:file_id`
 - Enforce order quantity bounds (`1..=999`), show `N ×` quantity badge in Owner Inbox, escape HTML attribute quotes, and preserve existing `tagline`/`greeting`/`accent_color` when saving Shop Name & Hotline

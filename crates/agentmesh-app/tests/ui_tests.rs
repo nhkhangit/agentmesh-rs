@@ -719,6 +719,14 @@ async fn test_embedded_control_plane_ui_and_accessibility() {
         r#"<svg xmlns="http://www.w3.org/2000/svg" onload ="alert(1)"></svg>"#,
         r#"<svg xmlns="http://www.w3.org/2000/svg"><animate onbegin="alert(1)" attributeName="x"/></svg>"#,
         r#"<svg xmlns="http://www.w3.org/2000/svg"><foreignObject><body>x</body></foreignObject></svg>"#,
+        r#"<svg xmlns:s="http://www.w3.org/2000/svg"><s:script>alert(1)</s:script></svg>"#,
+        r#"<svg xmlns:s="http://www.w3.org/2000/svg"><s:foreignObject><s:iframe src="x"/></s:foreignObject></svg>"#,
+        r#"<svg xmlns="http://www.w3.org/2000/svg"><a href="&#106;avascript:alert(1)"><text>x</text></a></svg>"#,
+        r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><a xlink:href="&#x6a;avascript:alert(1)"><text>x</text></a></svg>"#,
+        r#"<svg xmlns="http://www.w3.org/2000/svg"><rect width="10"onload="alert(1)"/></svg>"#,
+        r#"<svg xmlns="http://www.w3.org/2000/svg"><image href="data:image/svg+xml;base64,PHN2ZyBvbmxvYWQ9YWxlcnQoMSk+PC9zdmc+"/></svg>"#,
+        r#"<!DOCTYPE svg [<!ENTITY xxe "boom">]><svg xmlns="http://www.w3.org/2000/svg"><text>&xxe;</text></svg>"#,
+        r#"<svg xmlns="http://www.w3.org/2000/svg"><style>@import url("https://evil.test/x.css");</style></svg>"#,
     ] {
         let b64 = b64_encode(evil_svg.as_bytes());
         let resp = client
@@ -817,6 +825,63 @@ async fn test_embedded_control_plane_ui_and_accessibility() {
         .await
         .unwrap();
     assert_eq!(prof_after["active_preset"].as_str(), Some("coffee_shop"));
+
+    // Partial profile update must preserve tagline, greeting, accent_color, active_preset
+    // and sync old shop_name inside preset greeting when renamed
+    let custom_prof: serde_json::Value = client
+        .post(format!("{base}/api/v1/workspace/profile"))
+        .json(&serde_json::json!({
+            "shop_name": "Tiệm Mây",
+            "tagline": "Cà phê đặc sản rang mộc",
+            "hotline": "0908 111 222",
+            "greeting": "Xin chào! Mình là Trợ lý của Tiệm Mây, mời bạn xem menu!",
+            "accent_color": "#7c3aed",
+            "active_preset": "coffee_shop"
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(custom_prof["accent_color"], "#7c3aed");
+
+    let partial_prof: serde_json::Value = client
+        .post(format!("{base}/api/v1/workspace/profile"))
+        .json(&serde_json::json!({
+            "shop_name": "Tiệm Gió Mới",
+            "hotline": "0908 999 888"
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(partial_prof["shop_name"], "Tiệm Gió Mới");
+    assert_eq!(partial_prof["hotline"], "0908 999 888");
+    assert_eq!(partial_prof["tagline"], "Cà phê đặc sản rang mộc");
+    assert_eq!(partial_prof["accent_color"], "#7c3aed");
+    assert_eq!(partial_prof["active_preset"], "coffee_shop");
+    assert_eq!(
+        partial_prof["greeting"],
+        "Xin chào! Mình là Trợ lý của Tiệm Gió Mới, mời bạn xem menu!"
+    );
+
+    // Clean safe SVG upload must still succeed
+    let safe_svg = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" fill="#2563eb"/></svg>"##;
+    let safe_svg_resp = client
+        .post(format!("{base}/api/v1/workspace/media/upload"))
+        .json(&serde_json::json!({
+            "filename": "clean.svg",
+            "content_type": "image/svg+xml",
+            "data_base64": b64_encode(safe_svg.as_bytes())
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(safe_svg_resp.status(), 200);
+
     assert!(chat_html.contains(r#"id="chat-notice""#));
     assert!(docs_html.contains(r#"data-i18n-html="s1_li1""#));
     let app_js = reqwest::get(format!("{base}/assets/app.js"))
@@ -826,7 +891,6 @@ async fn test_embedded_control_plane_ui_and_accessibility() {
         .await
         .unwrap();
     assert!(app_js.contains("window.__amShopProfile"));
-    assert!(app_js.contains("existing?.greeting"));
 
     server.abort();
 }
