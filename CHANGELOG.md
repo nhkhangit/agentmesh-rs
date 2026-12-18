@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.111.0] - 2026-12-18
+- Redesign UI/UX across Landing, Control Plane, Boutique Customer Chat, Docs & Widget (`Space Grotesk` + `Plus Jakarta Sans` + `JetBrains Mono`, aurora mesh Daylight & Obsidian themes, fix badge stretching & top-right toast placement, single-row branded channel tabs) and add dedicated subdomain Nginx blueprint `agentmesh.geometal.store` (`feature/dedicated-subdomain-and-expert-ui-redesign`)
+
 ## [v0.110.0] - 2026-12-18
 - Add native Telegram Bot (@BotFather auto-setWebhook + sendMessage) and Facebook Messenger (Meta Graph v21.0 verify + X-Hub-Signature-256 + Send API) alongside Zalo OA (`feature/omnichannel-telegram-facebook-messenger-zalo-hub`)
 
