@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.106.0] - 2026-12-18
+- Add Vietnamese Workspace CSV/FAQ persistence, /chat embeddable customer widget, dynamic SSRF-guarded REST-to-MCP studio, and BYOK LLM gateway (`feature/real-workspace-csv-chat-and-dynamic-mcp`)
+
 ## [v0.105.0] - 2026-12-18
 - Switch default theme to bright Daylight across Landing/App/Docs and rewrite UI copy & navigation for Business Units and Business Owners (`feature/bright-human-bu-bo-design`)
 

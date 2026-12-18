@@ -42,6 +42,7 @@ use crate::mcp::{
     tools_data::DataToolsContext, transport::McpServer,
 };
 use crate::voice::{archive::CallArchive, pipeline::VoiceGateway};
+use crate::workspace::{fashion_docs, WorkspaceStore};
 use crate::MeshResult;
 
 #[derive(Clone)]
@@ -82,6 +83,7 @@ pub struct AgentMeshRuntime {
     pub mcp: Arc<McpServer>,
     pub voice: Arc<VoiceGateway>,
     pub call_archive: Arc<CallArchive>,
+    pub workspace: Arc<WorkspaceStore>,
 }
 
 impl std::fmt::Debug for AgentMeshRuntime {
@@ -118,6 +120,14 @@ impl AgentMeshRuntime {
         let crm = Arc::new(CrmAdapter::new_seeded());
         let erp = Arc::new(ErpAdapter::new_seeded());
         let rag = Arc::new(HybridRagAdapter::new_seeded());
+        let workspace = Arc::new(WorkspaceStore::new(cfg.data_dir.as_deref()));
+        if let Some(persisted_docs) = workspace.load_persisted_kb_docs() {
+            rag.replace_tenant_docs(&default_tenant.tenant_id, persisted_docs);
+        } else {
+            for doc in fashion_docs(&default_tenant.tenant_id) {
+                rag.ingest(doc);
+            }
+        }
         let openapi = Arc::new(OpenApiHttpAdapter::new(
             cfg.allow_outbound_domains.clone(),
             breakers.clone(),
@@ -190,6 +200,7 @@ impl AgentMeshRuntime {
             },
             inspector: Arc::new(McpInspector::default()),
             subscriptions: Arc::new(SubscriptionRegistry::new()),
+            workspace: Some(workspace.clone()),
         });
 
         let voice = Arc::new(VoiceGateway::new(router, events.clone()));
@@ -234,6 +245,7 @@ impl AgentMeshRuntime {
             mcp,
             voice,
             call_archive,
+            workspace,
         };
         if demo_mode {
             rt.seed_demo_data();

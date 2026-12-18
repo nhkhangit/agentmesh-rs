@@ -7,6 +7,7 @@ pub mod kernel;
 pub mod mcp;
 pub mod runtime;
 pub mod voice;
+pub mod workspace;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
