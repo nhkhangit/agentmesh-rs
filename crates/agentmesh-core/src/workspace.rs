@@ -501,6 +501,94 @@ impl WorkspaceStore {
         next
     }
 
+    pub fn patch_profile(&self, patch: &Value) -> ShopProfile {
+        let next = {
+            let mut guard = self.profile.write();
+            let prev = guard.clone();
+
+            let shop_name = match patch.get("shop_name").and_then(|v| v.as_str()) {
+                Some(s) => {
+                    let t = s.trim();
+                    if t.is_empty() {
+                        "Cửa hàng của bạn".to_string()
+                    } else {
+                        t.to_string()
+                    }
+                }
+                None => prev.shop_name.clone(),
+            };
+
+            let tagline = match patch.get("tagline").and_then(|v| v.as_str()) {
+                Some(s) => s.trim().to_string(),
+                None => prev.tagline.clone(),
+            };
+
+            let hotline = match patch.get("hotline").and_then(|v| v.as_str()) {
+                Some(s) => s.trim().to_string(),
+                None => prev.hotline.clone(),
+            };
+
+            let mut greeting = match patch.get("greeting") {
+                None | Some(Value::Null) => prev.greeting.clone(),
+                Some(v) => {
+                    let s = v.as_str().unwrap_or("").trim();
+                    if s.is_empty() {
+                        format!(
+                            "Xin chào! Mình là Trợ lý AI của {}. Mình có thể hỗ trợ báo giá, kiểm tra tồn kho và đặt hàng nhanh cho bạn ạ!",
+                            shop_name
+                        )
+                    } else {
+                        s.to_string()
+                    }
+                }
+            };
+
+            // Keep auto/preset greeting in sync when shop_name changes while greeting was preserved unchanged
+            if shop_name != prev.shop_name
+                && !prev.shop_name.is_empty()
+                && greeting == prev.greeting
+                && greeting.contains(&prev.shop_name)
+            {
+                greeting = greeting.replace(&prev.shop_name, &shop_name);
+            }
+
+            let accent_color = match patch.get("accent_color").and_then(|v| v.as_str()) {
+                Some(s) if s.starts_with('#') && s.len() <= 16 => s.to_string(),
+                _ => {
+                    if prev.accent_color.starts_with('#') && prev.accent_color.len() <= 16 {
+                        prev.accent_color.clone()
+                    } else {
+                        "#0284c7".to_string()
+                    }
+                }
+            };
+
+            let active_preset = match patch.get("active_preset").and_then(|v| v.as_str()) {
+                Some(s) if !s.trim().is_empty() => s.trim().to_string(),
+                _ => {
+                    if prev.active_preset.trim().is_empty() {
+                        default_preset_id()
+                    } else {
+                        prev.active_preset.clone()
+                    }
+                }
+            };
+
+            let updated = ShopProfile {
+                shop_name,
+                tagline,
+                hotline,
+                greeting,
+                accent_color,
+                active_preset,
+            };
+            *guard = updated.clone();
+            updated
+        };
+        self.persist_json("shop_profile.json", &next);
+        next
+    }
+
     pub fn delete_catalog_item(&self, sku: &str) -> bool {
         let mut guard = self.catalog.write();
         let before = guard.len();
@@ -2307,31 +2395,147 @@ fn detect_safe_image_type(
     if ext_svg || bytes.starts_with(b"<svg") || bytes.starts_with(b"<?xml") {
         if let Ok(txt) = std::str::from_utf8(bytes) {
             let low = txt.to_ascii_lowercase();
+            let decoded_low = decode_xml_entities(&low).to_ascii_lowercase();
+            let compact: String = decoded_low
+                .chars()
+                .filter(|c| !c.is_ascii_control() && !c.is_ascii_whitespace())
+                .collect();
             let forbidden_tokens = [
-                "<script",
-                "<foreignobject",
-                "<iframe",
-                "<object",
-                "<embed",
-                "<animate",
-                "<set",
-                "<handler",
-                "<listener",
+                "<!doctype",
+                "<!entity",
                 "javascript:",
                 "vbscript:",
                 "data:text/html",
                 "data:application/",
+                "data:image/svg",
+                "@import",
+                "expression(",
             ];
-            let has_event_handler = has_svg_event_handler(&low);
-            if low.contains("<svg")
-                && !forbidden_tokens.iter().any(|tok| low.contains(tok))
-                && !has_event_handler
-            {
+            let has_forbidden = forbidden_tokens
+                .iter()
+                .any(|tok| low.contains(tok) || decoded_low.contains(tok) || compact.contains(tok))
+                || has_forbidden_svg_tag(&low)
+                || has_forbidden_svg_tag(&decoded_low);
+            let has_event_handler =
+                has_svg_event_handler(&low) || has_svg_event_handler(&decoded_low);
+            if low.contains("<svg") && !has_forbidden && !has_event_handler {
                 return Some(("svg", "image/svg+xml".into()));
             }
         }
     }
     None
+}
+
+fn decode_xml_entities(input: &str) -> String {
+    let bytes = input.as_bytes();
+    let mut out = String::with_capacity(input.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'&' {
+            if i + 2 < bytes.len() && bytes[i + 1] == b'#' {
+                let mut j = i + 2;
+                let (radix, start) = if j < bytes.len() && (bytes[j] == b'x' || bytes[j] == b'X') {
+                    j += 1;
+                    (16u32, j)
+                } else {
+                    (10u32, j)
+                };
+                while j < bytes.len()
+                    && j - start < 7
+                    && ((radix == 16 && bytes[j].is_ascii_hexdigit())
+                        || (radix == 10 && bytes[j].is_ascii_digit()))
+                {
+                    j += 1;
+                }
+                if j > start {
+                    if let Ok(code) = u32::from_str_radix(&input[start..j], radix) {
+                        if let Some(ch) = char::from_u32(code) {
+                            out.push(ch);
+                            if j < bytes.len() && bytes[j] == b';' {
+                                j += 1;
+                            }
+                            i = j;
+                            continue;
+                        }
+                    }
+                }
+            } else {
+                let rest = &input[i..];
+                let named = [
+                    ("&colon;", ':'),
+                    ("&tab;", '\t'),
+                    ("&newline;", '\n'),
+                    ("&lt;", '<'),
+                    ("&gt;", '>'),
+                    ("&quot;", '"'),
+                    ("&apos;", '\''),
+                ];
+                let mut matched = false;
+                for (pat, ch) in named {
+                    if rest.starts_with(pat) {
+                        out.push(ch);
+                        i += pat.len();
+                        matched = true;
+                        break;
+                    }
+                }
+                if matched {
+                    continue;
+                }
+            }
+        }
+        let ch = input[i..].chars().next().unwrap_or('\0');
+        out.push(ch);
+        i += ch.len_utf8();
+    }
+    out
+}
+
+fn has_forbidden_svg_tag(low_svg: &str) -> bool {
+    const FORBIDDEN_TAGS: &[&str] = &[
+        "script",
+        "foreignobject",
+        "iframe",
+        "object",
+        "embed",
+        "animate",
+        "animatemotion",
+        "animatetransform",
+        "set",
+        "handler",
+        "listener",
+        "feimage",
+    ];
+    let bytes = low_svg.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'<' {
+            let mut j = i + 1;
+            while j < bytes.len() && (bytes[j].is_ascii_whitespace() || bytes[j] == b'/') {
+                j += 1;
+            }
+            let start = j;
+            while j < bytes.len()
+                && (bytes[j].is_ascii_alphanumeric()
+                    || bytes[j] == b':'
+                    || bytes[j] == b'-'
+                    || bytes[j] == b'_')
+            {
+                j += 1;
+            }
+            if j > start {
+                let raw_tag = &low_svg[start..j];
+                let local = raw_tag.rsplit(':').next().unwrap_or(raw_tag);
+                if FORBIDDEN_TAGS.contains(&local) {
+                    return true;
+                }
+            }
+            i = j;
+            continue;
+        }
+        i += 1;
+    }
+    false
 }
 
 fn has_svg_event_handler(low_svg: &str) -> bool {
@@ -2341,7 +2545,9 @@ fn has_svg_event_handler(low_svg: &str) -> bool {
         let prev_ok = i == 0
             || bytes[i - 1].is_ascii_whitespace()
             || bytes[i - 1] == b'<'
-            || bytes[i - 1] == b'/';
+            || bytes[i - 1] == b'/'
+            || bytes[i - 1] == b'"'
+            || bytes[i - 1] == b'\'';
         if prev_ok && bytes[i] == b'o' && bytes[i + 1] == b'n' && bytes[i + 2].is_ascii_alphabetic()
         {
             let mut j = i + 2;

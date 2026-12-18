@@ -1767,17 +1767,10 @@ let tools = client.list_mcp_tools().await?;`;
     try {
       const shop_name = document.getElementById('ws-shop-name')?.value || '';
       const hotline = document.getElementById('ws-shop-hotline')?.value || '';
-      let existing = window.__amShopProfile;
-      if (!existing) {
-        try { existing = await apiGet('/api/v1/workspace/profile'); } catch (_) { existing = {}; }
-      }
+      // Send only edited fields so server-side atomic merge preserves tagline, greeting, accent_color & active_preset across concurrent tabs
       const saved = await apiPost('/api/v1/workspace/profile', {
         shop_name,
-        tagline: (existing?.tagline || '').trim() || 'Tư vấn & Đặt hàng 24/7',
         hotline,
-        greeting: existing?.greeting || '',
-        accent_color: existing?.accent_color || '#0284c7',
-        active_preset: window.__amActivePreset || existing?.active_preset || '',
       });
       window.__amShopProfile = saved;
       showToast(`Đã cập nhật tên Shop: ${saved.shop_name}`, 'ok');

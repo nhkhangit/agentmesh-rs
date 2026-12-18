@@ -32,7 +32,7 @@ use agentmesh_core::runtime::AgentMeshRuntime;
 use agentmesh_core::workspace::{
     answer_guide_question, build_wordpress_plugin_zip, format_vnd, render_preset_visual_svg,
     CatalogItem, ChatLogEntry, ChatReply, CustomHttpTool, FacebookConfig, LlmConfig,
-    MediaAttachment, ShopProfile, TelegramConfig, ZaloConfig,
+    MediaAttachment, TelegramConfig, ZaloConfig,
 };
 
 use crate::metrics::render_prometheus_metrics;
@@ -1418,9 +1418,9 @@ async fn get_profile_handler(State(rt): State<Arc<AgentMeshRuntime>>) -> Json<Va
 
 async fn set_profile_handler(
     State(rt): State<Arc<AgentMeshRuntime>>,
-    Json(profile): Json<ShopProfile>,
+    Json(body): Json<Value>,
 ) -> Json<Value> {
-    Json(serde_json::to_value(rt.workspace.set_profile(profile)).unwrap_or(Value::Null))
+    Json(serde_json::to_value(rt.workspace.patch_profile(&body)).unwrap_or(Value::Null))
 }
 
 async fn delete_catalog_item_handler(
