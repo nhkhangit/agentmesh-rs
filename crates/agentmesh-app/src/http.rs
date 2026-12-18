@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use axum::{
-    extract::{Path, Query, State},
+    extract::{DefaultBodyLimit, Path, Query, State},
     http::{header, HeaderMap, StatusCode},
     response::{
         sse::{Event, KeepAlive, Sse},
@@ -30,8 +30,9 @@ use agentmesh_core::mcp::{
 };
 use agentmesh_core::runtime::AgentMeshRuntime;
 use agentmesh_core::workspace::{
-    answer_guide_question, build_wordpress_plugin_zip, format_vnd, CatalogItem, ChatLogEntry,
-    ChatReply, CustomHttpTool, FacebookConfig, LlmConfig, ShopProfile, TelegramConfig, ZaloConfig,
+    answer_guide_question, build_wordpress_plugin_zip, format_vnd, render_preset_visual_svg,
+    CatalogItem, ChatLogEntry, ChatReply, CustomHttpTool, FacebookConfig, LlmConfig,
+    MediaAttachment, ShopProfile, TelegramConfig, ZaloConfig,
 };
 
 use crate::metrics::render_prometheus_metrics;
@@ -168,6 +169,19 @@ pub fn build_app_router_with_ui(rt: Arc<AgentMeshRuntime>, ui_html: &'static str
         .route(
             "/api/v1/workspace/catalog/item",
             post(add_catalog_item_handler),
+        )
+        .route(
+            "/api/v1/workspace/catalog/:sku/image",
+            post(update_catalog_item_image_handler),
+        )
+        .route(
+            "/api/v1/workspace/media/upload",
+            post(upload_workspace_media_handler).layer(DefaultBodyLimit::max(6 * 1024 * 1024)),
+        )
+        .route("/uploads/:file_id", get(serve_uploaded_media_handler))
+        .route(
+            "/api/v1/media/preset/:slug",
+            get(serve_preset_visual_handler),
         )
         .route(
             "/api/v1/workspace/catalog/import-csv",
@@ -762,6 +776,7 @@ async fn eval_run_handler(Json(body): Json<Value>) -> Json<Value> {
 
 async fn workspace_chat_handler(
     State(rt): State<Arc<AgentMeshRuntime>>,
+    headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Json<Value> {
     let raw_msg = body
@@ -769,11 +784,42 @@ async fn workspace_chat_handler(
         .and_then(|v| v.as_str())
         .unwrap_or("")
         .trim();
-    let out = run_workspace_chat(&rt, raw_msg, "workspace.chat").await;
+    let customer_image = body
+        .get("image_url")
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let base = public_base_url(&headers);
+    let out = run_workspace_chat(&rt, raw_msg, "workspace.chat", &base, customer_image).await;
     Json(serde_json::to_value(out).unwrap_or(Value::Null))
 }
 
-async fn run_workspace_chat(rt: &Arc<AgentMeshRuntime>, raw_msg: &str, channel: &str) -> ChatReply {
+fn resolve_media_url(base: &str, raw: &str) -> String {
+    let t = raw.trim();
+    if t.is_empty() || t.starts_with("http://") || t.starts_with("https://") {
+        return t.to_string();
+    }
+    let clean_base = base.trim_end_matches('/');
+    let clean_path = t.trim_start_matches('.');
+    let with_slash = if clean_path.starts_with('/') {
+        clean_path.to_string()
+    } else {
+        format!("/{clean_path}")
+    };
+    if clean_base.is_empty() {
+        with_slash
+    } else {
+        format!("{clean_base}{with_slash}")
+    }
+}
+
+async fn run_workspace_chat(
+    rt: &Arc<AgentMeshRuntime>,
+    raw_msg: &str,
+    channel: &str,
+    public_base: &str,
+    customer_image_url: Option<&str>,
+) -> ChatReply {
     let t0 = Instant::now();
     let pii = redact_pii_and_secrets(raw_msg);
     let clean_msg = &pii.sanitized;
@@ -879,6 +925,12 @@ async fn run_workspace_chat(rt: &Arc<AgentMeshRuntime>, raw_msg: &str, channel: 
                 profile.shop_name, rag_hits[0].title, rag_hits[0].snippet
             ));
         }
+        if customer_image_url.is_some() {
+            parts.push(
+                "Hình ảnh bạn gửi: Shop đã nhận rõ hình ảnh bạn đính kèm để đối chiếu mẫu/size và hỗ trợ bạn ngay ạ!"
+                    .into(),
+            );
+        }
         if let Some(ref hid) = hitl_created {
             parts.push(format!(
                 "Lưu ý: Yêu cầu giảm giá / hoàn tiền của bạn đã được chuyển sang Chủ shop xác nhận duyệt (mã {}) để đảm bảo đúng quy trình ạ.",
@@ -900,11 +952,45 @@ async fn run_workspace_chat(rt: &Arc<AgentMeshRuntime>, raw_msg: &str, channel: 
         (parts.join("\n\n"), "builtin-fast".into())
     };
 
+    let mut attachments: Vec<MediaAttachment> = Vec::new();
+    let mut seen_urls = std::collections::HashSet::new();
+    for p in &matched_products {
+        if !p.image_url.trim().is_empty() {
+            let abs = resolve_media_url(public_base, &p.image_url);
+            if seen_urls.insert(abs.clone()) {
+                attachments.push(MediaAttachment {
+                    title: p.name.clone(),
+                    url: abs,
+                    caption: format!("{} · {} (Còn {})", p.sku, format_vnd(p.price_vnd), p.stock),
+                    kind: "product".into(),
+                });
+            }
+        }
+    }
+    for hit in &rag_hits {
+        if !hit.image_url.trim().is_empty() {
+            let abs = resolve_media_url(public_base, &hit.image_url);
+            if seen_urls.insert(abs.clone()) {
+                attachments.push(MediaAttachment {
+                    title: hit.title.clone(),
+                    url: abs,
+                    caption: hit.snippet.clone(),
+                    kind: "policy".into(),
+                });
+            }
+        }
+    }
+
     let latency_ms = t0.elapsed().as_millis().max(1) as u64;
+    let logged_msg = if let Some(img) = customer_image_url {
+        format!("{clean_msg} [Kèm ảnh: {img}]")
+    } else {
+        clean_msg.to_string()
+    };
     rt.workspace.record_chat_log(ChatLogEntry {
         log_id: agentmesh_core::kernel::trace::new_id("LOG"),
         created_at: String::new(),
-        message_redacted: clean_msg.to_string(),
+        message_redacted: logged_msg,
         reply_preview: reply.chars().take(180).collect(),
         matched_skus: matched_products.iter().map(|p| p.sku.clone()).collect(),
         pii_redacted: pii.redactions,
@@ -938,6 +1024,7 @@ async fn run_workspace_chat(rt: &Arc<AgentMeshRuntime>, raw_msg: &str, channel: 
         matched_policies,
         hitl_created,
         latency_ms,
+        attachments,
     }
 }
 
@@ -1007,18 +1094,115 @@ async fn add_catalog_item_handler(
             .and_then(|v| v.as_str())
             .unwrap_or("")
             .to_string(),
+        image_url: body
+            .get("image_url")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .to_string(),
     };
     let saved = rt.workspace.add_single_item(item);
     let items = rt.workspace.list_catalog();
     Json(json!({ "item": saved, "items": items, "count": items.len() })).into_response()
 }
 
+async fn update_catalog_item_image_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    Path(sku): Path<String>,
+    Json(body): Json<Value>,
+) -> Response {
+    let image_url = body
+        .get("image_url")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim();
+    match rt.workspace.update_catalog_item_image(&sku, image_url) {
+        Some(item) => {
+            let items = rt.workspace.list_catalog();
+            Json(json!({ "item": item, "items": items, "count": items.len() })).into_response()
+        }
+        None => (
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": format!("SKU '{sku}' not found") })),
+        )
+            .into_response(),
+    }
+}
+
+async fn upload_workspace_media_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    Json(body): Json<Value>,
+) -> Response {
+    let filename = body
+        .get("filename")
+        .and_then(|v| v.as_str())
+        .unwrap_or("upload.png");
+    let content_type = body
+        .get("content_type")
+        .and_then(|v| v.as_str())
+        .unwrap_or("");
+    let data_base64 = body
+        .get("data_base64")
+        .and_then(|v| v.as_str())
+        .unwrap_or("");
+    match rt
+        .workspace
+        .save_uploaded_media_base64(filename, content_type, data_base64)
+    {
+        Ok((file_id, mime, size_bytes)) => Json(json!({
+            "file_id": file_id,
+            "url": format!("./uploads/{file_id}"),
+            "path": format!("/uploads/{file_id}"),
+            "content_type": mime,
+            "size_bytes": size_bytes,
+        }))
+        .into_response(),
+        Err(e) => (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": e.to_string() })),
+        )
+            .into_response(),
+    }
+}
+
+async fn serve_uploaded_media_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    Path(file_id): Path<String>,
+) -> Response {
+    match rt.workspace.get_uploaded_media(&file_id) {
+        Some((mime, bytes)) => (
+            [
+                (header::CONTENT_TYPE, mime),
+                (header::CACHE_CONTROL, "public, max-age=604800".to_string()),
+                (header::ACCESS_CONTROL_ALLOW_ORIGIN, "*".to_string()),
+            ],
+            bytes,
+        )
+            .into_response(),
+        None => (StatusCode::NOT_FOUND, "Image not found").into_response(),
+    }
+}
+
+async fn serve_preset_visual_handler(Path(slug): Path<String>) -> Response {
+    match render_preset_visual_svg(&slug) {
+        Some(svg) => (
+            [
+                (header::CONTENT_TYPE, "image/svg+xml; charset=utf-8"),
+                (header::CACHE_CONTROL, "public, max-age=86400"),
+                (header::ACCESS_CONTROL_ALLOW_ORIGIN, "*"),
+            ],
+            svg,
+        )
+            .into_response(),
+        None => (StatusCode::NOT_FOUND, "Visual asset not found").into_response(),
+    }
+}
+
 async fn sample_csv_handler() -> Response {
     let csv = concat!(
-        "\u{FEFF}sku,name,price_vnd,stock,category,notes\n",
-        "AO-SO-MI,Áo Sơ Mi Oxford Trắng Chống Nhăn,349000,25,Áo Nam,Đủ size S-XL. Mặc đi làm thoáng mát.\n",
-        "GIAY-SNEAKER,Giày Thể Thao Vải Thoáng Khí,590000,18,Giày Dép,Đế êm nhẹ size 38-43.\n",
-        "TUI-TOTE,Túi Tote Canvas Đựng Laptop 14 inch,185000,40,Phụ kiện,Chống thấm nhẹ nhiều ngăn.\n"
+        "\u{FEFF}sku,name,price_vnd,stock,category,notes,image_url\n",
+        "AO-SO-MI,Áo Sơ Mi Oxford Trắng Chống Nhăn,349000,25,Áo Nam,Đủ size S-XL. Mặc đi làm thoáng mát.,/api/v1/media/preset/polo-01.svg\n",
+        "GIAY-SNEAKER,Giày Thể Thao Vải Thoáng Khí,590000,18,Giày Dép,Đế êm nhẹ size 38-43.,/api/v1/media/preset/jean-02.svg\n",
+        "TUI-TOTE,Túi Tote Canvas Đựng Laptop 14 inch,185000,40,Phụ kiện,Chống thấm nhẹ nhiều ngăn.,/api/v1/media/preset/vay-03.svg\n"
     );
     (
         [
@@ -1125,6 +1309,12 @@ async fn add_kb_handler(
         )
             .into_response();
     }
+    let image_url = body
+        .get("image_url")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_string();
     let doc = KnowledgeDoc {
         doc_id: agentmesh_core::kernel::trace::new_id("KB"),
         title: title.to_string(),
@@ -1136,6 +1326,7 @@ async fn add_kb_handler(
         ],
         source_uri: "kb://workspace/custom.md".into(),
         content: content.to_string(),
+        image_url,
     };
     rt.rag.ingest(doc);
     let docs = rt.rag.list_docs(&rt.default_tenant.tenant_id);
@@ -1410,10 +1601,12 @@ async fn zalo_webhook_event_handler(
         .into_response();
     }
 
-    let chat_reply = run_workspace_chat(&rt, text, "zalo_oa").await;
+    let base = public_base_url(&headers);
+    let chat_reply = run_workspace_chat(&rt, text, "zalo_oa", &base, None).await;
+    let first_img = chat_reply.attachments.first().map(|a| a.url.as_str());
     let delivery = rt
         .workspace
-        .send_zalo_oa_reply(sender_id, &chat_reply.reply)
+        .send_zalo_oa_reply(sender_id, &chat_reply.reply, first_img)
         .await
         .unwrap_or_else(|e| json!({ "delivered": false, "error": e }));
 
@@ -1423,6 +1616,7 @@ async fn zalo_webhook_event_handler(
         "sender_id": sender_id,
         "reply": chat_reply.reply,
         "matched_products": chat_reply.matched_products,
+        "attachments": chat_reply.attachments,
         "hitl_created": chat_reply.hitl_created,
         "pii_redacted": chat_reply.pii_redacted,
         "zalo_delivery": delivery
@@ -1505,11 +1699,13 @@ async fn telegram_webhook_event_handler(
         return Json(json!({ "ok": true, "ignored": "no_text" })).into_response();
     }
 
+    let base = public_base_url(&headers);
     let query_text = if text == "/start" { "menu" } else { text };
-    let chat_reply = run_workspace_chat(&rt, query_text, "telegram").await;
+    let chat_reply = run_workspace_chat(&rt, query_text, "telegram", &base, None).await;
+    let first_img = chat_reply.attachments.first().map(|a| a.url.as_str());
     let delivery = rt
         .workspace
-        .send_telegram_reply(chat_id, &chat_reply.reply)
+        .send_telegram_reply(chat_id, &chat_reply.reply, first_img)
         .await
         .unwrap_or_else(|e| json!({ "delivered": false, "error": e }));
 
@@ -1518,6 +1714,7 @@ async fn telegram_webhook_event_handler(
         "chat_id": chat_id,
         "reply": chat_reply.reply,
         "matched_products": chat_reply.matched_products,
+        "attachments": chat_reply.attachments,
         "hitl_created": chat_reply.hitl_created,
         "pii_redacted": chat_reply.pii_redacted,
         "telegram_delivery": delivery,
@@ -1616,10 +1813,18 @@ async fn facebook_webhook_event_handler(
         return Json(json!({ "ok": true, "ignored": "echo_or_empty" })).into_response();
     }
 
-    let chat_reply = run_workspace_chat(&rt, text, "facebook_messenger").await;
+    let base = public_base_url(&headers);
+    let chat_reply = run_workspace_chat(&rt, text, "facebook_messenger", &base, None).await;
+    let first_att = chat_reply.attachments.first();
     let delivery = rt
         .workspace
-        .send_facebook_reply(psid, &chat_reply.reply)
+        .send_facebook_reply(
+            psid,
+            &chat_reply.reply,
+            first_att.map(|a| a.url.as_str()),
+            first_att.map(|a| a.title.as_str()),
+            first_att.map(|a| a.caption.as_str()),
+        )
         .await
         .unwrap_or_else(|e| json!({ "delivered": false, "error": e }));
 
@@ -1628,6 +1833,7 @@ async fn facebook_webhook_event_handler(
         "sender_psid": psid,
         "reply": chat_reply.reply,
         "matched_products": chat_reply.matched_products,
+        "attachments": chat_reply.attachments,
         "hitl_created": chat_reply.hitl_created,
         "pii_redacted": chat_reply.pii_redacted,
         "facebook_delivery": delivery,

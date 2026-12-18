@@ -18,6 +18,8 @@ pub struct KnowledgeDoc {
     pub allowed_roles: Vec<String>,
     pub source_uri: String,
     pub content: String,
+    #[serde(default)]
+    pub image_url: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -27,6 +29,8 @@ pub struct RagHit {
     pub source_uri: String,
     pub snippet: String,
     pub rrf_score: f64,
+    #[serde(default)]
+    pub image_url: String,
 }
 
 #[derive(Debug)]
@@ -50,6 +54,7 @@ impl HybridRagAdapter {
                 allowed_roles: vec!["support_agent".into(), "sales_advisor".into(), "cto_operator".into(), "admin".into()],
                 source_uri: "kb://policies/enterprise-sla-v2.md".into(),
                 content: "Enterprise accounts receive proactive 10% service credit when order delivery breaches 12h SLA due to customs or carrier delay. Escalate tickets P1 for accounts above $150k ARR.".into(),
+                image_url: String::new(),
             },
             KnowledgeDoc {
                 doc_id: "DOC-UPSELL-02".into(),
@@ -58,6 +63,7 @@ impl HybridRagAdapter {
                 allowed_roles: vec!["sales_advisor".into(), "cto_operator".into(), "admin".into(), "research_analyst".into()],
                 source_uri: "kb://playbooks/enterprise-upgrade.md".into(),
                 content: "Nova Retail Group and expansion-ready Tier-1 logos qualify for 25-seat MCP + Full-Duplex Voice AI bundle at $4,500/month with 99.95% SLA and dedicated Calico Zero-Trust isolation.".into(),
+                image_url: String::new(),
             },
             KnowledgeDoc {
                 doc_id: "DOC-SEC-03".into(),
@@ -66,6 +72,7 @@ impl HybridRagAdapter {
                 allowed_roles: vec!["cto_operator".into()],
                 source_uri: "kb://internal/board-vault.md".into(),
                 content: "Strictly confidential cross-tenant board governance mandate with zero-trust key rotation schedule.".into(),
+                image_url: String::new(),
             },
         ];
         Self {
@@ -160,6 +167,7 @@ impl HybridRagAdapter {
                     source_uri: doc.source_uri.clone(),
                     snippet: doc.content.chars().take(180).collect(),
                     rrf_score: (score * 1000.0).round() / 1000.0,
+                    image_url: doc.image_url.clone(),
                 }
             })
             .collect()
