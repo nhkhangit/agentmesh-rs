@@ -76,6 +76,7 @@ fn build_test_mcp() -> McpServer {
         },
         inspector: Arc::new(McpInspector::default()),
         subscriptions: Arc::new(SubscriptionRegistry::new()),
+        workspace: None,
     }
 }
 

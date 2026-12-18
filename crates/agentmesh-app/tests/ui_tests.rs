@@ -150,5 +150,85 @@ async fn test_embedded_control_plane_ui_and_accessibility() {
         .unwrap();
     assert!(mcp_cfgs["stdio_claude_desktop"]["mcpServers"]["agentmesh-rs"].is_object());
 
+    // Verify standalone /chat page & grounded Vietnamese Workspace Chat + HITL + PII redaction
+    let chat_html = reqwest::get(format!("{base}/chat"))
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(chat_html.contains("chat-feed"));
+    assert!(chat_html.contains("/api/v1/chat"));
+
+    let client = reqwest::Client::new();
+    let chat_resp: serde_json::Value = client
+        .post(format!("{base}/api/v1/chat"))
+        .json(&serde_json::json!({
+            "message": "Áo polo giá bao nhiêu, đổi trả ra sao, giảm giá 20% được không? SĐT 0909123456"
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert!(chat_resp["matched_products"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|p| p["sku"] == "POLO-01"));
+    assert!(chat_resp["pii_redacted"].as_u64().unwrap() >= 1);
+    assert!(chat_resp["hitl_created"].is_string());
+
+    // Verify Custom REST-to-MCP SSRF rejection + dynamic registration in MCP tools/list
+    let ssrf_status = client
+        .post(format!("{base}/api/v1/custom-tools"))
+        .json(&serde_json::json!({
+            "name": "bad_local",
+            "description": "Should block localhost",
+            "method": "GET",
+            "url_template": "http://127.0.0.1:8090/health",
+            "required_scope": "read:*",
+            "requires_approval": false
+        }))
+        .send()
+        .await
+        .unwrap()
+        .status();
+    assert_eq!(ssrf_status, reqwest::StatusCode::BAD_REQUEST);
+
+    let reg_resp: serde_json::Value = client
+        .post(format!("{base}/api/v1/custom-tools"))
+        .json(&serde_json::json!({
+            "name": "public_order_api",
+            "description": "Lookup external REST order",
+            "method": "GET",
+            "url_template": "https://httpbin.org/get?id={{id}}",
+            "required_scope": "read:*",
+            "requires_approval": false
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(reg_resp["total_mcp_tools"], 27);
+
+    let mcp_list: serde_json::Value = client
+        .post(format!("{base}/mcp"))
+        .json(&serde_json::json!({ "jsonrpc": "2.0", "id": 9, "method": "tools/list" }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert!(mcp_list["result"]["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|t| t["name"] == "public_order_api"));
+
     server.abort();
 }

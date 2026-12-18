@@ -40,9 +40,10 @@
         <h1 data-i18n="hero_title">Đội ngũ Trợ lý AI hiểu rõ khách hàng, đơn hàng và quy định của riêng công ty bạn</h1>
         <p class="hero-lead" data-i18n="hero_lead">Thay vì trả lời chung chung, AI tự động tra cứu đơn hàng đang trễ, hồ sơ khách hàng VIP và quy định nội bộ để soạn câu trả lời chuẩn xác trong 3 giây — luôn dừng lại chờ Quản lý bấm Đồng ý trước mọi quyết định tài chính hay sửa dữ liệu.</p>
         <div class="action-row">
-          <a href="./app" class="btn-primary" data-i18n="cta_app">Mở Live Demo App →</a>
-          <a href="./docs" class="btn-subtle" data-i18n="cta_docs">Xem Hướng dẫn từng bước</a>
-          <a href="#video-section" class="btn-subtle" data-i18n="cta_vid">Xem Video 67 giây</a>
+          <a href="./app?view=workspace" class="btn-primary" data-i18n="cta_ws">Nạp bảng giá CSV &amp; Mở Chat →</a>
+          <a href="./chat" class="btn-subtle" data-i18n="cta_chat">Thử Khung Chat Khách (/chat)</a>
+          <a href="./app?view=mcp" class="btn-subtle" data-i18n="cta_mcp">REST-to-MCP cho Kỹ sư</a>
+          <a href="./docs" class="btn-subtle" data-i18n="cta_docs">Hướng dẫn</a>
         </div>
       </div>
 
@@ -98,30 +99,32 @@
       </div>
     </section>
 
-    <!-- Problem vs Solution -->
+    <!-- Why Use This Instead of Building From Scratch? (Brutally Honest Value) -->
     <section class="landing-section">
       <div class="landing-sec-head">
-        <h2 data-i18n="vs_title">Khác gì so với việc dùng ChatGPT thông thường?</h2>
-        <p class="sub" data-i18n="vs_sub">Giải quyết triệt để nỗi lo sai thông tin và rò rỉ dữ liệu khách hàng của công ty.</p>
+        <h2 data-i18n="vs_title">Vì sao nên dùng thay vì tự làm hoặc dùng SaaS đóng?</h2>
+        <p class="sub" data-i18n="vs_sub">Giải quyết bài toán thực tế cho cả Hộ kinh doanh / Shop nhỏ lẫn Đội Kỹ thuật tự code.</p>
       </div>
       <div class="vs-grid">
-        <article class="panel">
-          <span class="badge-chip badge-amber" data-i18n="before_tag">Cách cũ · Chatbot rời rạc</span>
-          <h3 data-i18n="before_title">Nhân viên copy dữ liệu thủ công, AI dễ đoán sai</h3>
+        <article class="panel" style="border-color: color-mix(in srgb, var(--green) 35%, var(--border));">
+          <span class="badge-chip badge-green" data-i18n="before_tag">Hộ kinh doanh · Shop nhỏ · BU / BO</span>
+          <h3 data-i18n="before_title">Không cần biết code — Nạp CSV là có Khung Chat bán hàng trong 30 giây</h3>
           <ul class="clean-list">
-            <li data-i18n="b1">Phải copy tên, SĐT, đơn hàng dán vào chatbot công cộng dễ làm lộ thông tin khách.</li>
-            <li data-i18n="b2">AI không xem được đơn hàng đang giao tới đâu hay quy định chiết khấu mới nhất.</li>
-            <li data-i18n="b3">Sếp không kiểm soát được nhân viên hay AI đã hứa hẹn gì với khách hàng.</li>
+            <li data-i18n="b1">Up file bảng giá CSV &amp; chính sách đổi trả/freeship: AI trả lời đúng giá Việt Nam đồng từng mặt hàng.</li>
+            <li data-i18n="b2">Có sẵn link Khung Chat Khách hàng (/chat) &amp; mã nhúng iframe dán thẳng lên web bán hàng.</li>
+            <li data-i18n="b3">Không mất phí SaaS hàng tháng: chạy trực tiếp trên máy bạn hoặc VPS riêng, tự ẩn SĐT khách &amp; chờ chủ duyệt giảm giá.</li>
           </ul>
+          <a href="./app?view=workspace" class="btn-primary" data-i18n="cta_ws">Nạp bảng giá CSV &amp; Mở Chat →</a>
         </article>
         <article class="panel" style="border-color: color-mix(in srgb, var(--cyan) 35%, var(--border));">
-          <span class="badge-chip badge-green" data-i18n="after_tag">Với AgentMesh-RS</span>
-          <h3 data-i18n="after_title">Đúng dữ liệu công ty · Đúng quyền từng nhân viên · Sếp kiểm soát 100%</h3>
+          <span class="badge-chip" data-i18n="after_tag">Dân Kỹ thuật · Developer · CTO</span>
+          <h3 data-i18n="after_title">Đừng tốn 2 tuần code lại lớp Bảo mật, RBAC &amp; MCP Gateway từ đầu</h3>
           <ul class="clean-list">
-            <li data-i18n="a1">Tự đọc dữ liệu từ CRM, Đơn hàng, Kho tài liệu nội bộ và tự che email/SĐT nhạy cảm.</li>
-            <li data-i18n="a2">Mỗi bộ phận chỉ thấy đúng dữ liệu được phép (nhân viên xem không tự sửa dữ liệu).</li>
-            <li data-i18n="a3">Có sẵn Tổng đài Giọng nói AI và kết nối trực tiếp vào Claude, Cursor nếu nhân viên quen dùng.</li>
+            <li data-i18n="a1">Dán URL REST API có sẵn trong REST-to-MCP Studio → tự xuất thành MCP Tool cho Claude/Cursor trong 30 giây.</li>
+            <li data-i18n="a2">Bọc sẵn SSRF Guard chặn IP nội bộ, 3 cấp quyền RBAC, PII Masking trước khi gửi ra OpenAI/Gemini/Ollama, HITL &amp; Audit SHA-256.</li>
+            <li data-i18n="a3">Lưu cấu hình xuống đĩa (--data-dir), đóng gói 1 binary Rust ~9.5MB tốn &lt;2 MB RAM thay vì dựng cả stack Python/Node.</li>
           </ul>
+          <a href="./app?view=mcp" class="btn-subtle" data-i18n="cta_mcp">REST-to-MCP cho Kỹ sư</a>
         </article>
       </div>
     </section>
@@ -200,10 +203,11 @@
           badge_ram: 'An toàn · Luôn có Quản lý bấm Duyệt',
           hero_title: 'Đội ngũ Trợ lý AI hiểu rõ khách hàng, đơn hàng và quy định của riêng công ty bạn',
           hero_lead: 'Thay vì trả lời chung chung, AI tự động tra cứu đơn hàng đang trễ, hồ sơ khách hàng VIP và quy định nội bộ để soạn câu trả lời chuẩn xác trong 3 giây — luôn dừng lại chờ Quản lý bấm Đồng ý trước mọi quyết định tài chính hay sửa dữ liệu.',
-          cta_app: 'Mở Live Demo App →',
-          cta_docs: 'Xem Hướng dẫn từng bước',
-          cta_vid: 'Xem Video 67 giây',
-          vid_label: 'Video giới thiệu sản phẩm (HD 720p · Thuyết minh & Phụ đề Tiếng Việt · ~67 giây)',
+          cta_ws: 'Nạp bảng giá CSV & Mở Chat →',
+          cta_chat: 'Thử Khung Chat Khách (/chat)',
+          cta_mcp: 'REST-to-MCP cho Kỹ sư',
+          cta_docs: 'Hướng dẫn',
+          vid_label: 'Video giới thiệu sản phẩm (HD 720p · Thuyết minh & Phụ đề Tiếng Việt · 70 giây)',
           vid_dl: 'Tải video MP4 ↓',
           story_tag: 'Một tình huống đời thường tại doanh nghiệp',
           story_title: 'Chuyện gì xảy ra khi khách hàng VIP hỏi đơn giao chậm?',
@@ -222,18 +226,18 @@
           bi3_d: 'Tự động che email, số điện thoại khách hàng & lưu nhật ký an toàn',
           bi4_v: 'Tiết kiệm ~70%',
           bi4_d: 'Thời gian nhân viên CSKH và Sales phải mở nhiều phần mềm để tìm dữ liệu',
-          vs_title: 'Khác gì so với việc dùng ChatGPT thông thường?',
-          vs_sub: 'Giải quyết triệt để nỗi lo sai thông tin và rò rỉ dữ liệu khách hàng của công ty.',
-          before_tag: 'Cách cũ · Chatbot rời rạc',
-          before_title: 'Nhân viên copy dữ liệu thủ công, AI dễ đoán sai',
-          b1: 'Phải copy tên, SĐT, đơn hàng dán vào chatbot công cộng dễ làm lộ thông tin khách.',
-          b2: 'AI không xem được đơn hàng đang giao tới đâu hay quy định chiết khấu mới nhất.',
-          b3: 'Sếp không kiểm soát được nhân viên hay AI đã hứa hẹn gì với khách hàng.',
-          after_tag: 'Với AgentMesh-RS',
-          after_title: 'Đúng dữ liệu công ty · Đúng quyền từng nhân viên · Sếp kiểm soát 100%',
-          a1: 'Tự đọc dữ liệu từ CRM, Đơn hàng, Kho tài liệu nội bộ và tự che email/SĐT nhạy cảm.',
-          a2: 'Mỗi bộ phận chỉ thấy đúng dữ liệu được phép (nhân viên xem không tự sửa dữ liệu).',
-          a3: 'Có sẵn Tổng đài Giọng nói AI và kết nối trực tiếp vào Claude, Cursor nếu nhân viên quen dùng.',
+          vs_title: 'Vì sao nên dùng thay vì tự làm hoặc dùng SaaS đóng?',
+          vs_sub: 'Giải quyết bài toán thực tế cho cả Hộ kinh doanh / Shop nhỏ lẫn Đội Kỹ thuật tự code.',
+          before_tag: 'Hộ kinh doanh · Shop nhỏ · BU / BO',
+          before_title: 'Không cần biết code — Nạp CSV là có Khung Chat bán hàng trong 30 giây',
+          b1: 'Up file bảng giá CSV & chính sách đổi trả/freeship: AI trả lời đúng giá Việt Nam đồng từng mặt hàng.',
+          b2: 'Có sẵn link Khung Chat Khách hàng (/chat) & mã nhúng iframe dán thẳng lên web bán hàng.',
+          b3: 'Không mất phí SaaS hàng tháng: chạy trực tiếp trên máy bạn hoặc VPS riêng, tự ẩn SĐT khách & chờ chủ duyệt giảm giá.',
+          after_tag: 'Dân Kỹ thuật · Developer · CTO',
+          after_title: 'Đừng tốn 2 tuần code lại lớp Bảo mật, RBAC & MCP Gateway từ đầu',
+          a1: 'Dán URL REST API có sẵn trong REST-to-MCP Studio → tự xuất thành MCP Tool cho Claude/Cursor trong 30 giây.',
+          a2: 'Bọc sẵn SSRF Guard chặn IP nội bộ, 3 cấp quyền RBAC, PII Masking trước khi gửi ra OpenAI/Gemini/Ollama, HITL & Audit SHA-256.',
+          a3: 'Lưu cấu hình xuống đĩa (--data-dir), đóng gói 1 binary Rust ~9.5MB tốn <2 MB RAM thay vì dựng cả stack Python/Node.',
           who_title: 'Ai trong công ty sẽ dùng được ngay?',
           r1_t: 'Chủ Doanh nghiệp & Ban Giám đốc (BO)',
           r1_d: 'Nắm rõ hiệu quả tiết kiệm giờ làm, kiểm soát mọi đề xuất đền bù / giảm giá chỉ với 1 nút Đồng ý hoặc Từ chối.',
@@ -254,10 +258,11 @@
           badge_ram: 'Safe by default · Human approval on every sensitive action',
           hero_title: 'An AI Assistant Team That Actually Knows Your Customers, Orders & Company Rules',
           hero_lead: 'Instead of guessing, AI checks delayed orders, VIP customer profiles, and internal policies to draft accurate answers in 3 seconds — while automatically pausing for manager sign-off before any financial credit or record change.',
-          cta_app: 'Open Live Demo App →',
-          cta_docs: 'Read Step-by-Step Guide',
-          cta_vid: 'Watch 67s Intro Video',
-          vid_label: 'Product Intro Video (720p HD · Vietnamese Voiceover & Captions · ~67s)',
+          cta_ws: 'Import CSV & Launch Chat →',
+          cta_chat: 'Try Customer Chat (/chat)',
+          cta_mcp: 'REST-to-MCP Studio',
+          cta_docs: 'Step-by-Step Guide',
+          vid_label: 'Product Intro Video (720p HD · Vietnamese Voiceover & Captions · 70s)',
           vid_dl: 'Download MP4 ↓',
           story_tag: 'A real everyday business moment',
           story_title: 'What happens when a VIP customer asks about a delayed order?',
@@ -276,18 +281,18 @@
           bi3_d: 'Automatically masks emails & phone numbers with tamper-evident logs',
           bi4_v: '~70% Saved',
           bi4_d: 'Less manual tab-switching across ERP, CRM, and policy documents',
-          vs_title: 'How is this different from ordinary ChatGPT?',
-          vs_sub: 'Built to stop AI guesswork and protect private company data.',
-          before_tag: 'Before · Ad-hoc AI Chat',
-          before_title: 'Manual copy-pasting & risky AI guesses',
-          b1: 'Staff paste customer names, phones & order details into public AI tools.',
-          b2: 'Generic AI cannot see live shipment delays or your latest discount policy.',
-          b3: 'Managers have no approval gate or audit trail of what AI promised.',
-          after_tag: 'With AgentMesh-RS',
-          after_title: 'Your Real Data · Strict Role Permissions · 100% Manager Control',
-          a1: 'Reads live CRM, ERP orders, and internal docs while masking sensitive PII.',
-          a2: 'Read-only staff cannot trigger write operations; managers approve sensitive items.',
-          a3: 'Includes Voice AI hotline and plugs into Claude Desktop or Cursor cleanly.',
+          vs_title: 'Why use this instead of coding your own or paying SaaS?',
+          vs_sub: 'Concrete value for small businesses / BOs AND engineers who refuse to rebuild plumbing.',
+          before_tag: 'Small Shops · Business Units · Owners',
+          before_title: 'No coding needed — upload CSV price list and launch /chat in 30 seconds',
+          b1: 'Import CSV inventory & Vietnamese/English store policies for instant accurate customer replies.',
+          b2: 'Includes standalone /chat page & copyable <iframe> snippet ready to embed on any site.',
+          b3: 'Zero monthly SaaS lock-in: self-host locally, auto-redact customer phone/emails, approve discounts.',
+          after_tag: 'Engineers · Developers · CTOs',
+          after_title: 'Skip 2 weeks of rebuilding SSRF, RBAC, PII, HITL & Audit plumbing',
+          a1: 'Paste any internal/partner REST API into REST-to-MCP Studio to publish a scoped MCP tool in 30s.',
+          a2: 'Built-in SSRF IP blocklist, 3 RBAC tiers, PII scrubbing before OpenAI/Gemini/Ollama calls, HITL & SHA-256 ledger.',
+          a3: 'Persists state to --data-dir inside a single ~9.5MB Rust binary using <2 MB RAM.',
           who_title: 'Who in your company uses this right away?',
           r1_t: 'Business Owners & Executives (BO)',
           r1_d: 'Track time & value saved while keeping 1-click Approve/Reject control over credits and discounts.',

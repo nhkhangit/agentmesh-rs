@@ -11,7 +11,7 @@ use axum::{
         sse::{Event, KeepAlive, Sse},
         Html, IntoResponse, Redirect, Response,
     },
-    routing::{get, post},
+    routing::{delete, get, post},
     Json, Router,
 };
 use futures_util::stream;
@@ -21,8 +21,15 @@ use tower_http::cors::CorsLayer;
 
 use agentmesh_core::a2a::hitl::TriageState;
 use agentmesh_core::adapters::diff::compute_json_diff;
-use agentmesh_core::mcp::{config_gen::generate_client_configs, policy::ChatbotProfile};
+use agentmesh_core::adapters::rag::KnowledgeDoc;
+use agentmesh_core::governance::pii::redact_pii_and_secrets;
+use agentmesh_core::mcp::{
+    config_gen::generate_client_configs,
+    policy::ChatbotProfile,
+    protocol::{jsonrpc_ok, tool_text_result},
+};
 use agentmesh_core::runtime::AgentMeshRuntime;
+use agentmesh_core::workspace::{ChatReply, CustomHttpTool, LlmConfig};
 
 use crate::metrics::render_prometheus_metrics;
 use crate::ws::{events_ws_handler, voice_ws_handler};
@@ -42,6 +49,7 @@ fn default_role() -> String {
 const EMBEDDED_LANDING_HTML: &str = include_str!("../assets/landing.html");
 const EMBEDDED_INDEX_HTML: &str = include_str!("../assets/index.html");
 const EMBEDDED_DOCS_HTML: &str = include_str!("../assets/docs.html");
+const EMBEDDED_CHAT_HTML: &str = include_str!("../assets/chat.html");
 const EMBEDDED_STYLES_CSS: &str = include_str!("../assets/styles.css");
 const EMBEDDED_APP_JS: &str = include_str!("../assets/app.js");
 const EMBEDDED_INSTALL_PS1: &str = include_str!("../../../scripts/install.ps1");
@@ -58,6 +66,8 @@ pub fn build_app_router_with_ui(rt: Arc<AgentMeshRuntime>, ui_html: &'static str
         .route("/app/", get(|| async { Redirect::permanent("../app") }))
         .route("/docs", get(|| async { Html(EMBEDDED_DOCS_HTML) }))
         .route("/docs/", get(|| async { Redirect::permanent("../docs") }))
+        .route("/chat", get(|| async { Html(EMBEDDED_CHAT_HTML) }))
+        .route("/chat/", get(|| async { Redirect::permanent("../chat") }))
         .route(
             "/assets/styles.css",
             get(|| async {
@@ -133,6 +143,32 @@ pub fn build_app_router_with_ui(rt: Arc<AgentMeshRuntime>, ui_html: &'static str
         .route("/api/v1/voice/turn", post(voice_turn_handler))
         .route("/api/v1/voice/calls", get(voice_calls_handler))
         .route("/api/v1/evals/run", post(eval_run_handler))
+        .route("/api/v1/chat", post(workspace_chat_handler))
+        .route("/api/v1/workspace/catalog", get(list_catalog_handler))
+        .route(
+            "/api/v1/workspace/catalog/import-csv",
+            post(import_csv_handler),
+        )
+        .route(
+            "/api/v1/workspace/catalog/preset",
+            post(load_preset_handler),
+        )
+        .route(
+            "/api/v1/workspace/kb",
+            get(list_kb_handler).post(add_kb_handler),
+        )
+        .route(
+            "/api/v1/custom-tools",
+            get(list_custom_tools_handler).post(register_custom_tool_handler),
+        )
+        .route(
+            "/api/v1/custom-tools/:name",
+            delete(delete_custom_tool_handler),
+        )
+        .route(
+            "/api/v1/llm/config",
+            get(get_llm_config_handler).post(set_llm_config_handler),
+        )
         .layer(CorsLayer::permissive())
         .with_state(rt)
 }
@@ -214,6 +250,130 @@ async fn mcp_http_handler(
         "ops-copilot" => ChatbotProfile::OpsCopilot,
         _ => ChatbotProfile::CtoAdmin,
     };
+
+    if body.get("method").and_then(|v| v.as_str()) == Some("tools/call") {
+        let name = body
+            .pointer("/params/name")
+            .and_then(|v| v.as_str())
+            .unwrap_or("");
+        if let Some(tool) = rt.workspace.get_custom_tool(name) {
+            let t0 = Instant::now();
+            let id = body.get("id").cloned().unwrap_or(json!(1));
+            let args = body
+                .pointer("/params/arguments")
+                .cloned()
+                .unwrap_or_else(|| json!({}));
+
+            if let Err(err) = profile.authorize_tool(&rt.default_tenant, &tool.required_scope) {
+                let dur = t0.elapsed().as_millis().max(1) as u64;
+                rt.mcp.inspector.record(
+                    &format!("{profile:?}"),
+                    "tools/call",
+                    name,
+                    args,
+                    false,
+                    dur,
+                );
+                rt.audit.record(
+                    &rt.default_tenant.tenant_id,
+                    &format!("{profile:?}"),
+                    &tool.required_scope,
+                    "mcp.custom_tool",
+                    name,
+                    "denied",
+                    0,
+                    dur,
+                );
+                return Json(jsonrpc_ok(
+                    id,
+                    tool_text_result(json!({ "error": err.to_string() }), true),
+                ))
+                .into_response();
+            }
+
+            if tool.requires_approval {
+                let item = rt.hitl.submit(
+                    &rt.default_tenant.tenant_id,
+                    &format!("Approve custom REST tool `{}` call", tool.name),
+                    &format!("{profile:?}"),
+                    &tool.name,
+                    "P1",
+                    json!({
+                        "tool": tool.name,
+                        "method": tool.method,
+                        "url_template": tool.url_template,
+                        "arguments": args
+                    }),
+                );
+                let dur = t0.elapsed().as_millis().max(1) as u64;
+                rt.mcp.inspector.record(
+                    &format!("{profile:?}"),
+                    "tools/call",
+                    name,
+                    json!({ "hitl_id": item.item_id }),
+                    true,
+                    dur,
+                );
+                return Json(jsonrpc_ok(
+                    id,
+                    tool_text_result(
+                        json!({
+                            "status": "pending_approval",
+                            "hitl_id": item.item_id,
+                            "message": format!("Tool '{}' paused in Approval Queue ({})", tool.name, item.item_id)
+                        }),
+                        false,
+                    ),
+                ))
+                .into_response();
+            }
+
+            let res = match rt.workspace.execute_custom_tool(&tool, &args).await {
+                Ok(val) => {
+                    let dur = t0.elapsed().as_millis().max(1) as u64;
+                    let raw_text = serde_json::to_string(&val).unwrap_or_default();
+                    let pii = redact_pii_and_secrets(&raw_text);
+                    rt.mcp.inspector.record(
+                        &format!("{profile:?}"),
+                        "tools/call",
+                        name,
+                        args,
+                        true,
+                        dur,
+                    );
+                    rt.audit.record(
+                        &rt.default_tenant.tenant_id,
+                        &format!("{profile:?}"),
+                        &tool.required_scope,
+                        "mcp.custom_tool",
+                        name,
+                        "ok",
+                        pii.redactions,
+                        dur,
+                    );
+                    let clean_val: Value = serde_json::from_str(&pii.sanitized).unwrap_or(val);
+                    jsonrpc_ok(id, tool_text_result(clean_val, false))
+                }
+                Err(err) => {
+                    let dur = t0.elapsed().as_millis().max(1) as u64;
+                    rt.mcp.inspector.record(
+                        &format!("{profile:?}"),
+                        "tools/call",
+                        name,
+                        args,
+                        false,
+                        dur,
+                    );
+                    jsonrpc_ok(
+                        id,
+                        tool_text_result(json!({ "error": err.to_string() }), true),
+                    )
+                }
+            };
+            return Json(res).into_response();
+        }
+    }
+
     match rt.mcp.handle_payload(&rt.default_tenant, profile, body) {
         Some(val) => Json(val).into_response(),
         None => StatusCode::ACCEPTED.into_response(),
@@ -526,6 +686,299 @@ async fn eval_run_handler(Json(body): Json<Value>) -> Json<Value> {
     };
     let rep = agentmesh_core::a2a::evals::evaluate_agent_output(case, output, &kw_refs, 10, 500);
     Json(serde_json::to_value(rep).unwrap_or(Value::Null))
+}
+
+async fn workspace_chat_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    Json(body): Json<Value>,
+) -> Json<Value> {
+    let t0 = Instant::now();
+    let raw_msg = body
+        .get("message")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim();
+    let pii = redact_pii_and_secrets(raw_msg);
+    let clean_msg = &pii.sanitized;
+
+    let mut matched_products = rt.workspace.search_catalog(clean_msg, 3);
+    if matched_products.is_empty() && clean_msg.len() <= 24 {
+        matched_products = rt.workspace.list_catalog().into_iter().take(2).collect();
+    }
+    let rag_hits = rt.rag.query(
+        &rt.default_tenant.tenant_id,
+        "research_analyst",
+        clean_msg,
+        2,
+    );
+    let matched_policies: Vec<String> = rag_hits
+        .iter()
+        .map(|h| format!("{} — {}", h.title, h.snippet))
+        .collect();
+
+    let lower = clean_msg.to_ascii_lowercase();
+    let folded = agentmesh_core::adapters::rag::fold_vietnamese(clean_msg);
+    let needs_approval = [
+        "hoan tien",
+        "giam gia",
+        "chiet khau",
+        "boi thuong",
+        "den bu",
+        "refund",
+        "discount",
+        "credit",
+    ]
+    .iter()
+    .any(|kw| folded.contains(kw) || lower.contains(kw));
+
+    let hitl_created = if needs_approval {
+        let item = rt.hitl.submit(
+            &rt.default_tenant.tenant_id,
+            &format!(
+                "Customer request requires approval: {}",
+                clean_msg.chars().take(64).collect::<String>()
+            ),
+            "ShopAssistant",
+            "workspace.chat",
+            "P1",
+            json!({
+                "customer_message_redacted": clean_msg,
+                "matched_skus": matched_products.iter().map(|p| p.sku.clone()).collect::<Vec<_>>()
+            }),
+        );
+        Some(item.item_id)
+    } else {
+        None
+    };
+
+    let catalog_ctx = if matched_products.is_empty() {
+        "Không có sản phẩm trùng khớp trực tiếp.".into()
+    } else {
+        matched_products
+            .iter()
+            .map(|p| {
+                format!(
+                    "- [{}] {} · Giá: {}đ · Tồn kho: {} · {}",
+                    p.sku, p.name, p.price_vnd, p.stock, p.notes
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    let policy_ctx = if matched_policies.is_empty() {
+        "Chưa có chính sách phù hợp.".into()
+    } else {
+        matched_policies.join("\n")
+    };
+
+    let sys_prompt = "Bạn là Trợ lý CSKH & Bán hàng thông minh của công ty. Chỉ trả lời dựa trên Danh mục sản phẩm và Quy định được cung cấp bên dưới. Nếu yêu cầu có hoàn tiền/giảm giá, nói rõ đã chuyển Quản lý duyệt. Trả lời ngắn gọn, lịch sự bằng tiếng Việt (hoặc theo ngôn ngữ khách hỏi).";
+    let user_prompt = format!(
+        "Câu hỏi khách (đã ẩn PII): {clean_msg}\n\nSản phẩm phù hợp:\n{catalog_ctx}\n\nQuy định/FAQ:\n{policy_ctx}"
+    );
+
+    let (reply, mode) = if let Some((llm_text, llm_mode)) =
+        rt.workspace.call_byok_llm(sys_prompt, &user_prompt).await
+    {
+        (llm_text, llm_mode)
+    } else {
+        let mut parts = Vec::new();
+        if !matched_products.is_empty() {
+            parts.push(format!(
+                "Thông tin sản phẩm phù hợp cho bạn:\n{catalog_ctx}"
+            ));
+        }
+        if !rag_hits.is_empty() {
+            parts.push(format!(
+                "Quy định áp dụng ({}): {}",
+                rag_hits[0].title, rag_hits[0].snippet
+            ));
+        }
+        if let Some(ref hid) = hitl_created {
+            parts.push(format!(
+                "Lưu ý: Yêu cầu giảm giá / hoàn tiền của bạn đã được chuyển sang Hàng đợi Quản lý duyệt ({hid}) để đảm bảo đúng quy trình."
+            ));
+        }
+        if pii.redactions > 0 {
+            parts.push(format!(
+                "Bảo mật: Hệ thống đã tự động ẩn {} thông tin nhạy cảm (SĐT/Email) trước khi lưu nhật ký.",
+                pii.redactions
+            ));
+        }
+        if parts.is_empty() {
+            parts.push("Mình đã tiếp nhận câu hỏi của bạn! Bạn có thể hỏi rõ tên sản phẩm trong bảng giá CSV hoặc chính sách giao hàng/đổi trả nhé.".into());
+        }
+        (parts.join("\n\n"), "builtin-fast".into())
+    };
+
+    let latency_ms = t0.elapsed().as_millis().max(1) as u64;
+    rt.roi.record(
+        &rt.default_tenant.tenant_id,
+        "WorkspaceChat",
+        45.0,
+        0.001,
+        0.4,
+        "customer_chat",
+    );
+    rt.audit.record(
+        &rt.default_tenant.tenant_id,
+        "WorkspaceChat",
+        "customer",
+        "workspace.chat",
+        "catalog+rag",
+        "ok",
+        pii.redactions,
+        latency_ms,
+    );
+
+    let out = ChatReply {
+        reply,
+        mode,
+        pii_redacted: pii.redactions,
+        matched_products,
+        matched_policies,
+        hitl_created,
+        latency_ms,
+    };
+    Json(serde_json::to_value(out).unwrap_or(Value::Null))
+}
+
+async fn list_catalog_handler(State(rt): State<Arc<AgentMeshRuntime>>) -> Json<Value> {
+    let items = rt.workspace.list_catalog();
+    Json(json!({ "items": items, "count": items.len() }))
+}
+
+async fn import_csv_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    Json(body): Json<Value>,
+) -> Response {
+    let csv = body.get("csv").and_then(|v| v.as_str()).unwrap_or("");
+    match rt.workspace.import_csv(csv) {
+        Ok(imported) => {
+            let items = rt.workspace.list_catalog();
+            Json(json!({ "imported": imported, "items": items, "count": items.len() }))
+                .into_response()
+        }
+        Err(e) => (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": e.to_string() })),
+        )
+            .into_response(),
+    }
+}
+
+async fn load_preset_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    Json(body): Json<Value>,
+) -> Json<Value> {
+    let preset = body
+        .get("preset")
+        .and_then(|v| v.as_str())
+        .unwrap_or("fashion_shop");
+    let (items, docs) = rt
+        .workspace
+        .load_preset(preset, &rt.default_tenant.tenant_id);
+    rt.rag
+        .replace_tenant_docs(&rt.default_tenant.tenant_id, docs.clone());
+    Json(json!({
+        "preset": preset,
+        "catalog_count": items.len(),
+        "kb_count": docs.len(),
+        "items": items
+    }))
+}
+
+async fn list_kb_handler(State(rt): State<Arc<AgentMeshRuntime>>) -> Json<Value> {
+    let docs = rt.rag.list_docs(&rt.default_tenant.tenant_id);
+    Json(json!({ "docs": docs, "count": docs.len() }))
+}
+
+async fn add_kb_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    Json(body): Json<Value>,
+) -> Response {
+    let title = body
+        .get("title")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim();
+    let content = body
+        .get("content")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim();
+    if title.is_empty() || content.is_empty() {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "title and content are required" })),
+        )
+            .into_response();
+    }
+    let doc = KnowledgeDoc {
+        doc_id: agentmesh_core::kernel::trace::new_id("KB"),
+        title: title.to_string(),
+        tenant_id: rt.default_tenant.tenant_id.clone(),
+        allowed_roles: vec![
+            "research_analyst".into(),
+            "support_agent".into(),
+            "admin".into(),
+        ],
+        source_uri: "kb://workspace/custom.md".into(),
+        content: content.to_string(),
+    };
+    rt.rag.ingest(doc);
+    let docs = rt.rag.list_docs(&rt.default_tenant.tenant_id);
+    rt.workspace.save_kb_docs(&docs);
+    Json(json!({ "docs": docs, "count": docs.len() })).into_response()
+}
+
+async fn list_custom_tools_handler(State(rt): State<Arc<AgentMeshRuntime>>) -> Json<Value> {
+    let tools = rt.workspace.list_custom_tools();
+    Json(json!({ "tools": tools, "count": tools.len() }))
+}
+
+async fn register_custom_tool_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    Json(tool): Json<CustomHttpTool>,
+) -> Response {
+    match rt.workspace.register_custom_tool(tool) {
+        Ok(saved) => Json(json!({
+            "tool": saved,
+            "total_mcp_tools": rt.mcp.list_tools().len()
+        }))
+        .into_response(),
+        Err(e) => (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": e.to_string() })),
+        )
+            .into_response(),
+    }
+}
+
+async fn delete_custom_tool_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    Path(name): Path<String>,
+) -> Response {
+    if rt.workspace.delete_custom_tool(&name) {
+        Json(json!({ "deleted": name, "total_mcp_tools": rt.mcp.list_tools().len() }))
+            .into_response()
+    } else {
+        (
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": format!("Custom tool '{name}' not found") })),
+        )
+            .into_response()
+    }
+}
+
+async fn get_llm_config_handler(State(rt): State<Arc<AgentMeshRuntime>>) -> Json<Value> {
+    Json(serde_json::to_value(rt.workspace.get_llm_public()).unwrap_or(Value::Null))
+}
+
+async fn set_llm_config_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    Json(cfg): Json<LlmConfig>,
+) -> Json<Value> {
+    Json(serde_json::to_value(rt.workspace.set_llm_config(cfg)).unwrap_or(Value::Null))
 }
 
 pub fn openapi_spec() -> Value {
