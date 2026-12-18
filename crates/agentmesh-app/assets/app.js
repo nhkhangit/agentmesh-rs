@@ -10,9 +10,10 @@
       .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
       .replace(/`([^`]+)`/g, '<code style="color:var(--cyan)">$1</code>');
 
-  const apiGet = (p) => fetch(p).then((r) => r.json());
+  const BASE = window.location.pathname.startsWith('/agentmesh') ? '/agentmesh' : '';
+  const apiGet = (p) => fetch(`${BASE}${p}`).then((r) => r.json());
   const apiPost = (p, body) =>
-    fetch(p, {
+    fetch(`${BASE}${p}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -105,11 +106,37 @@
   }
   document.getElementById('open-mcp-modal-btn').addEventListener('click', openMcpConfigModal);
   document.getElementById('mcp-modal-btn-2').addEventListener('click', openMcpConfigModal);
-  document.getElementById('copy-mcp-cfg-btn').addEventListener('click', () => {
+  const copyBtn = document.getElementById('copy-mcp-cfg-btn');
+  copyBtn.addEventListener('click', () => {
     navigator.clipboard?.writeText(document.getElementById('mcp-config-json').textContent);
-    const btn = document.getElementById('copy-mcp-cfg-btn');
-    btn.textContent = 'Copied!';
-    setTimeout(() => { btn.textContent = 'Copy JSON'; }, 1800);
+    copyBtn.textContent = 'Copied!';
+    setTimeout(() => { copyBtn.textContent = 'Copy JSON'; }, 1800);
+  });
+
+  // Install Local Dialog
+  const installDlg = document.getElementById('install-local-dialog');
+  function openInstallModal() {
+    const baseUrl = `${window.location.origin}${BASE}`;
+    document.getElementById('install-ps-cmd').textContent = `irm ${baseUrl}/install.ps1 | iex`;
+    document.getElementById('install-sh-cmd').textContent = `curl -fsSL ${baseUrl}/install.sh | sh`;
+    const drawer = document.getElementById('mobile-nav');
+    if (drawer && drawer.matches(':popover-open')) drawer.hidePopover();
+    installDlg?.showModal();
+  }
+  document.getElementById('open-install-modal-btn')?.addEventListener('click', openInstallModal);
+  document.getElementById('overview-install-btn')?.addEventListener('click', openInstallModal);
+  document.getElementById('mobile-install-btn')?.addEventListener('click', openInstallModal);
+  document.getElementById('copy-install-ps-btn')?.addEventListener('click', (e) => {
+    navigator.clipboard?.writeText(document.getElementById('install-ps-cmd').textContent);
+    e.currentTarget.textContent = 'Copied!';
+    const btn = e.currentTarget;
+    setTimeout(() => { btn.textContent = 'Copy PowerShell'; }, 1800);
+  });
+  document.getElementById('copy-install-sh-btn')?.addEventListener('click', (e) => {
+    navigator.clipboard?.writeText(document.getElementById('install-sh-cmd').textContent);
+    e.currentTarget.textContent = 'Copied!';
+    const btn = e.currentTarget;
+    setTimeout(() => { btn.textContent = 'Copy Bash'; }, 1800);
   });
 
   // State refreshers

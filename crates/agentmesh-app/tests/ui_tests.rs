@@ -30,8 +30,42 @@ async fn test_embedded_control_plane_ui_and_accessibility() {
         .unwrap();
     assert!(html.contains(r#"<meta name="color-scheme" content="light dark""#));
     assert!(html.contains(r#"<dialog id="cmd-palette""#));
+    assert!(html.contains(r#"<dialog id="install-local-dialog""#));
+    assert!(html.contains(r#"href="./assets/styles.css""#));
     assert!(html.contains(r#"popover="auto""#));
     assert!(html.contains("AgentMesh<span class=\"brand-rs\">-RS</span>"));
+
+    let ps1 = reqwest::get(format!("{base}/install.ps1"))
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(ps1.contains("agentmesh-windows-x86_64.exe"));
+
+    let sh = reqwest::get(format!("{base}/install.sh"))
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(sh.contains("agentmesh-linux-x86_64"));
+
+    let forwarded_cfg: serde_json::Value = reqwest::Client::new()
+        .get(format!("{base}/api/v1/mcp/configs"))
+        .header("X-Forwarded-Proto", "https")
+        .header("Host", "geometal.store")
+        .header("X-Forwarded-Prefix", "/agentmesh")
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(
+        forwarded_cfg["http_cursor_windsurf_antigravity"]["mcpServers"]["agentmesh-rs-http"]["url"],
+        "https://geometal.store/agentmesh/mcp"
+    );
 
     let css = reqwest::get(format!("{base}/assets/styles.css"))
         .await

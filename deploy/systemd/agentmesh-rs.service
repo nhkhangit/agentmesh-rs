@@ -1,0 +1,23 @@
+[Unit]
+Description=AgentMesh-RS Enterprise AI Control Plane Demo & MCP Gateway
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/agentmesh-rs
+Environment=AGENTMESH_HOST=127.0.0.1
+Environment=AGENTMESH_PORT=8090
+Environment=AGENTMESH_DATA_DIR=/opt/agentmesh-rs/data
+Environment=AGENTMESH_DEMO=1
+Environment=RUST_LOG=info
+ExecStart=/opt/agentmesh-rs/agentmesh serve --host 127.0.0.1 --port 8090 --data-dir /opt/agentmesh-rs/data --demo
+Restart=always
+RestartSec=3
+MemoryMax=128M
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

@@ -42,6 +42,8 @@ fn default_role() -> String {
 const EMBEDDED_INDEX_HTML: &str = include_str!("../assets/index.html");
 const EMBEDDED_STYLES_CSS: &str = include_str!("../assets/styles.css");
 const EMBEDDED_APP_JS: &str = include_str!("../assets/app.js");
+const EMBEDDED_INSTALL_PS1: &str = include_str!("../../../scripts/install.ps1");
+const EMBEDDED_INSTALL_SH: &str = include_str!("../../../scripts/install.sh");
 
 pub fn build_app_router(rt: Arc<AgentMeshRuntime>) -> Router {
     build_app_router_with_ui(rt, EMBEDDED_INDEX_HTML)
@@ -68,6 +70,24 @@ pub fn build_app_router_with_ui(rt: Arc<AgentMeshRuntime>, ui_html: &'static str
                         "application/javascript; charset=utf-8",
                     )],
                     EMBEDDED_APP_JS,
+                )
+            }),
+        )
+        .route(
+            "/install.ps1",
+            get(|| async {
+                (
+                    [(header::CONTENT_TYPE, "text/plain; charset=utf-8")],
+                    EMBEDDED_INSTALL_PS1,
+                )
+            }),
+        )
+        .route(
+            "/install.sh",
+            get(|| async {
+                (
+                    [(header::CONTENT_TYPE, "text/x-shellscript; charset=utf-8")],
+                    EMBEDDED_INSTALL_SH,
                 )
             }),
         )
@@ -132,15 +152,28 @@ async fn openapi_handler() -> Json<Value> {
     Json(openapi_spec())
 }
 
-async fn agent_card_handler(
-    State(rt): State<Arc<AgentMeshRuntime>>,
-    headers: HeaderMap,
-) -> Json<Value> {
+fn public_base_url(headers: &HeaderMap) -> String {
+    let proto = headers
+        .get("x-forwarded-proto")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("http");
     let host = headers
         .get("host")
         .and_then(|v| v.to_str().ok())
         .unwrap_or("127.0.0.1:8090");
-    let card = rt.a2a.agent_card(&format!("http://{host}"));
+    let prefix = headers
+        .get("x-forwarded-prefix")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .trim_end_matches('/');
+    format!("{proto}://{host}{prefix}")
+}
+
+async fn agent_card_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    headers: HeaderMap,
+) -> Json<Value> {
+    let card = rt.a2a.agent_card(&public_base_url(&headers));
     Json(serde_json::to_value(card).unwrap_or(Value::Null))
 }
 
@@ -423,12 +456,8 @@ async fn mcp_inspector_handler(State(rt): State<Arc<AgentMeshRuntime>>) -> Json<
 }
 
 async fn mcp_configs_handler(headers: HeaderMap) -> Json<Value> {
-    let host = headers
-        .get("host")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("127.0.0.1:8090");
     Json(generate_client_configs(
-        &format!("http://{host}"),
+        &public_base_url(&headers),
         "agentmesh",
     ))
 }

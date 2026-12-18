@@ -25,6 +25,7 @@ pub async fn run_cli_from_args(args: &[String]) -> Result<(), String> {
 
     let cmd = args.get(1).map(String::as_str).unwrap_or("serve");
     let demo = args.iter().any(|a| a == "--demo") || cmd == "demo";
+    let open_browser = args.iter().any(|a| a == "--open");
     let port = parse_u16_flag(args, "--port").unwrap_or(8090);
     let host = parse_str_flag(args, "--host").unwrap_or_else(|| "127.0.0.1".into());
     let data_dir = parse_str_flag(args, "--data-dir");
@@ -51,6 +52,10 @@ pub async fn run_cli_from_args(args: &[String]) -> Result<(), String> {
                 agentmesh_core::VERSION,
                 rt.config.get().demo_mode
             );
+            if open_browser {
+                let url = format!("http://127.0.0.1:{port}");
+                let _ = open_in_browser(&url);
+            }
             let app = build_app_router(rt);
             axum::serve(listener, app)
                 .await
@@ -175,4 +180,22 @@ fn parse_u16_flag(args: &[String], flag: &str) -> Option<u16> {
 
 fn parse_str_flag(args: &[String], flag: &str) -> Option<String> {
     args.windows(2).find(|w| w[0] == flag).map(|w| w[1].clone())
+}
+
+fn open_in_browser(url: &str) -> std::io::Result<()> {
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("cmd")
+            .args(["/C", "start", "", url])
+            .spawn()?;
+    }
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open").arg(url).spawn()?;
+    }
+    #[cfg(target_os = "linux")]
+    {
+        std::process::Command::new("xdg-open").arg(url).spawn()?;
+    }
+    Ok(())
 }
