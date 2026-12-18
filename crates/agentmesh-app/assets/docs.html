@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="dark">
+<html lang="vi" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -53,6 +53,22 @@
           <a href="./app" class="btn-primary" data-i18n="nav_open_app">Mở Live Demo App →</a>
         </div>
       </div>
+
+      <!-- Friendly Role Path Chooser (BU/BO vs IT) -->
+      <section class="persona-path-grid" aria-label="Choose your reading path">
+        <article class="panel" style="border-color: color-mix(in srgb, var(--cyan) 30%, var(--border));">
+          <span class="badge-chip badge-green" data-i18n="path_bu_tag">Dành cho Quản lý / Kinh doanh (BU · BO) · 2 phút</span>
+          <strong style="font-size:15px;" data-i18n="path_bu_t">Không cần biết kỹ thuật hay gõ dòng lệnh</strong>
+          <p class="row-meta" data-i18n="path_bu_d">Bạn chỉ cần xem Mục 0 (hiểu khái niệm bằng tiếng Việt dễ hiểu) và Bước 1 để bấm chạy thử trực tiếp trên Web.</p>
+          <a href="#step-1" class="btn-primary" data-i18n="path_bu_btn">Xem Bước 1 (Dành cho BU / BO) →</a>
+        </article>
+        <article class="panel">
+          <span class="badge-chip" data-i18n="path_it_tag">Dành cho Kỹ thuật / IT · Developer · 5 phút</span>
+          <strong style="font-size:15px;" data-i18n="path_it_t">Cài về máy, cắm Claude/Cursor &amp; tự Host VPS</strong>
+          <p class="row-meta" data-i18n="path_it_d">Xem Bước 2 đến Bước 6 để tải 1 file nhị phân chạy local, tích hợp Rust SDK/HTTP hoặc deploy lên server riêng.</p>
+          <a href="#step-2" class="btn-subtle" data-i18n="path_it_btn">Đi tới Bước 2–6 (Dành cho IT) →</a>
+        </article>
+      </section>
 
       <!-- STEP 0 -->
       <article class="panel doc-card" id="step-0">
@@ -193,9 +209,19 @@ sudo nginx -t &amp;&amp; sudo systemctl reload nginx</pre>
   <script>
     (function () {
       const BASE = window.location.pathname.startsWith('/agentmesh') ? '/agentmesh' : '';
+      const qs = new URLSearchParams(window.location.search);
+      function applyTheme(t) {
+        const next = t === 'dark' ? 'dark' : 'light';
+        document.documentElement.dataset.theme = next;
+        try { localStorage.setItem('am_theme', next); } catch (_) {}
+      }
+      let savedTheme = 'light';
+      try { savedTheme = localStorage.getItem('am_theme') || 'light'; } catch (_) {}
+      const qTheme = qs.get('theme');
+      applyTheme(qTheme === 'dark' || qTheme === 'light' ? qTheme : savedTheme);
+
       document.getElementById('theme-toggle-btn')?.addEventListener('click', () => {
-        const html = document.documentElement;
-        html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark';
+        applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
       });
       document.querySelectorAll('.copy-mini-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -229,6 +255,14 @@ sudo nginx -t &amp;&amp; sudo systemctl reload nginx</pre>
           toc_6: 'Bước 6 · Tự Host lên VPS',
           doc_title: 'Hướng dẫn Từng Bước Sử dụng & Triển khai AgentMesh-RS',
           doc_sub: 'Đi từ người mới (chạy thử bằng 1 cú bấm trên trình duyệt) đến cài đặt local, cắm vào chatbot và tự host production lên VPS riêng.',
+          path_bu_tag: 'Dành cho Quản lý / Kinh doanh (BU · BO) · 2 phút',
+          path_bu_t: 'Không cần biết kỹ thuật hay gõ dòng lệnh',
+          path_bu_d: 'Bạn chỉ cần xem Mục 0 (hiểu khái niệm bằng tiếng Việt dễ hiểu) và Bước 1 để bấm chạy thử trực tiếp trên Web.',
+          path_bu_btn: 'Xem Bước 1 (Dành cho BU / BO) →',
+          path_it_tag: 'Dành cho Kỹ thuật / IT · Developer · 5 phút',
+          path_it_t: 'Cài về máy, cắm Claude/Cursor & tự Host VPS',
+          path_it_d: 'Xem Bước 2 đến Bước 6 để tải 1 file nhị phân chạy local, tích hợp Rust SDK/HTTP hoặc deploy lên server riêng.',
+          path_it_btn: 'Đi tới Bước 2–6 (Dành cho IT) →',
           s0_badge: 'Bắt đầu · Không cần biết kỹ thuật',
           s0_title: '0. Giải thích dễ hiểu các thành phần trong sản phẩm',
           g_a2a: 'Thay vì 1 AI làm hết, 4 AI chuyên gia (CSKH, Nghiên cứu, Sales, Tuân thủ) tự phối hợp kiểm tra đơn hàng và trả lời chính xác.',
@@ -258,6 +292,14 @@ sudo nginx -t &amp;&amp; sudo systemctl reload nginx</pre>
           toc_6: 'Step 6 · Self-Host on VPS',
           doc_title: 'Step-by-Step User & Deployment Guide for AgentMesh-RS',
           doc_sub: 'Start with a 1-click browser demo, install locally on Windows/Linux, wire into Claude or Cursor, and deploy to your own VPS.',
+          path_bu_tag: 'For Business Owners & Department Managers (BU · BO) · 2 min',
+          path_bu_t: 'Zero coding or terminal commands needed',
+          path_bu_d: 'Read Section 0 (plain-English overview) and Step 1 to run real scenarios right inside your browser.',
+          path_bu_btn: 'Jump to Step 1 (For BU / BO) →',
+          path_it_tag: 'For IT & Software Engineers · 5 min',
+          path_it_t: 'Install Locally, Connect Claude/Cursor & Self-Host',
+          path_it_d: 'Follow Steps 2–6 to install the single binary, use the Rust SDK/HTTP APIs, or deploy on a Linux VPS.',
+          path_it_btn: 'Jump to Steps 2–6 (For IT) →',
           s0_badge: 'Getting Started · Zero Jargon',
           s0_title: '0. Plain-Language Overview of What Each Module Does',
           g_a2a: 'Four specialist agents (Customer Care, Research, Sales, Compliance) collaborate automatically and cite real company records.',
@@ -293,7 +335,6 @@ sudo nginx -t &amp;&amp; sudo systemctl reload nginx</pre>
         setLang(lang === 'vi' ? 'en' : 'vi');
       });
 
-      const qs = new URLSearchParams(window.location.search);
       const qLang = qs.get('lang');
       let saved = 'vi';
       try { saved = localStorage.getItem('am_lang') || 'vi'; } catch (_) {}

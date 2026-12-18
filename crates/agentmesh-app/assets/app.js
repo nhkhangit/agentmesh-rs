@@ -106,11 +106,15 @@
     btn.addEventListener('click', () => switchView(btn.dataset.jump));
   });
 
-  // Theme Toggle (Obsidian <-> Daylight)
+  // Theme Toggle (Daylight <-> Obsidian) with persistence
+  function applyAppTheme(t) {
+    const next = t === 'dark' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('am_theme', next); } catch (_) {}
+  }
   const themeBtn = document.getElementById('theme-toggle-btn');
   themeBtn.addEventListener('click', () => {
-    const html = document.documentElement;
-    html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark';
+    applyAppTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
   });
 
   // Command Palette (<dialog>)
@@ -242,7 +246,9 @@
         apiGet('/api/v1/features'),
       ]);
 
-    document.getElementById('status-pill-text').textContent = `${health.features_enabled}/50 Features · ${health.mcp_tools} MCP`;
+    document.getElementById('status-pill-text').textContent = currentLang === 'vi'
+      ? `Hoạt động tốt · ${health.features_enabled}/50 tính năng`
+      : `Live Ready · ${health.features_enabled}/50 features`;
 
     const roiPct = Number(roi.net_roi_percent || 0);
     const valUsd = Number(roi.total_value_usd || 0);
@@ -651,18 +657,19 @@ let tools = client.list_mcp_tools().await?;`;
       top_cmd: 'Tìm nhanh',
       top_mcp: 'Cắm Chatbot (MCP)',
       top_install: 'Cài về máy',
-      rail_title: 'MENU CHỨC NĂNG',
-      nav_overview: 'Trang chủ & Demo',
-      nav_a2a: 'Trợ lý AI Đa nhiệm',
-      nav_workflows: 'Quy trình & Duyệt',
-      nav_traces: 'Nhật ký AI chạy',
-      nav_mcp: 'Cắm Chatbot (MCP)',
-      nav_adapters: 'Dữ liệu Công ty',
+      rail_biz: 'CHO QUẢN LÝ & KINH DOANH',
+      rail_it: 'CHO KỸ THUẬT & IT',
+      nav_overview: 'Bắt đầu nhanh',
+      nav_a2a: 'Hỏi Trợ lý AI',
+      nav_workflows: 'Chờ bạn duyệt',
+      nav_traces: 'Lịch sử AI xử lý',
+      nav_mcp: 'Cắm Claude / Cursor',
+      nav_adapters: 'Dữ liệu đang nối',
       nav_voice: 'Tổng đài Giọng nói',
       nav_governance: 'Bảo mật & SDK',
-      hero_badge: 'Bản Demo Tương Tác · Dữ liệu công ty mẫu (Acme Enterprise)',
-      hero_zero_deps: '100% Pure Rust · An toàn & Kiểm soát được',
-      hero_title: 'Cầu nối giúp AI làm việc trực tiếp với Dữ liệu & Hệ thống Doanh nghiệp',
+      hero_badge: 'Đang chạy Dữ liệu Công ty Mẫu · Trải nghiệm An toàn',
+      hero_zero_deps: 'Luôn có Quản lý Duyệt · Tự ẩn Email/SĐT',
+      hero_title: 'Đội ngũ Trợ lý AI hiểu rõ khách hàng, đơn hàng và quy định của riêng công ty bạn',
       hero_desc: 'Thay vì AI chỉ trả lời lý thuyết chung chung, hệ thống này nối AI vào Đơn hàng, Hồ sơ Khách hàng (CRM) và Tài liệu nội bộ để tự động chăm sóc khách, tư vấn bán hàng & nghe tổng đài — luôn có sếp duyệt trước khi thực hiện lệnh quan trọng.',
       hero_cta_try: 'Chạy thử 1 tình huống ngay (10 giây)',
       hero_cta_install: 'Tải về chạy trên máy riêng',
@@ -734,14 +741,15 @@ let tools = client.list_mcp_tools().await?;`;
       top_cmd: 'Command Palette',
       top_mcp: 'MCP Config',
       top_install: 'Install Local',
-      rail_title: 'CONTROL PLANE',
-      nav_overview: 'Home & Live Demo',
-      nav_a2a: 'Multi-Agent AI',
-      nav_workflows: 'Workflows & Approvals',
-      nav_traces: 'Execution Traces',
-      nav_mcp: 'Chatbot Hub (MCP)',
+      rail_biz: 'BUSINESS & OPERATIONS',
+      rail_it: 'IT & DEVELOPERS',
+      nav_overview: 'Quick Start',
+      nav_a2a: 'Ask AI Team',
+      nav_workflows: 'Approvals Queue',
+      nav_traces: 'Activity History',
+      nav_mcp: 'Connect Chatbots',
       nav_adapters: 'Company Data',
-      nav_voice: 'Voice AI Studio',
+      nav_voice: 'Voice AI Hotline',
       nav_governance: 'Security & SDK',
       hero_badge: 'Interactive Sandbox · Sample Company Data (Acme Enterprise)',
       hero_zero_deps: '100% Pure Rust · Audited & Human-Approved',
@@ -894,8 +902,14 @@ let tools = client.list_mcp_tools().await?;`;
         const task = res.result || {};
         const reply = task.history?.[1]?.parts?.[0]?.text || JSON.stringify(res);
         const hops = task.metadata?.delegationTrace || [];
+        const friendlyAgent = {
+          CustomerCareAgent: currentLang === 'vi' ? 'Chuyên viên CSKH & Đơn hàng' : 'Customer Care Specialist',
+          DeepResearchAgent: currentLang === 'vi' ? 'Chuyên viên Tra cứu Quy định' : 'Policy Research Specialist',
+          SalesAdvisorAgent: currentLang === 'vi' ? 'Chuyên viên Tư vấn Khách hàng' : 'Sales Advisory Specialist',
+          OpsComplianceAgent: currentLang === 'vi' ? 'Chuyên viên Kiểm soát An toàn' : 'Compliance Specialist',
+        };
         const hopsHtml = hops.map((h) =>
-          `<span class="badge-chip badge-green">${esc(h.toAgent)} · ${h.latencyMs}ms (${esc((h.mcpToolsUsed || []).join(', '))})</span>`
+          `<span class="badge-chip badge-green">${esc(friendlyAgent[h.toAgent] || h.toAgent)} · ${h.latencyMs}ms</span>`
         ).join('');
         const badge = currentLang === 'vi'
           ? `Hoàn tất · ${hops.length} AI phối hợp`
@@ -923,9 +937,9 @@ let tools = client.list_mcp_tools().await?;`;
   // URL ?view=, ?theme=, and ?lang= deep-link & initial load
   const qs = new URLSearchParams(window.location.search);
   const initialTheme = qs.get('theme');
-  if (initialTheme === 'light' || initialTheme === 'dark') {
-    document.documentElement.dataset.theme = initialTheme;
-  }
+  let storedTheme = 'light';
+  try { storedTheme = localStorage.getItem('am_theme') || 'light'; } catch (_) {}
+  applyAppTheme(initialTheme === 'light' || initialTheme === 'dark' ? initialTheme : storedTheme);
   const qsLang = qs.get('lang');
   let storedLang = 'vi';
   try { storedLang = localStorage.getItem('am_lang') || 'vi'; } catch (_) {}
