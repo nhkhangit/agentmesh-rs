@@ -734,17 +734,17 @@ AO-SO-MI,Áo Sơ Mi Oxford Trắng Chống Nhăn,349000,25,Áo Nam,Đủ size S-
         <article class="panel" id="ws-step-2">
           <div class="panel-head">
             <div>
-              <h2>Bước 2 · Bạn muốn gắn Bot này lên đâu? (Zalo · WordPress · Haravan)</h2>
-              <p class="sub">Không có website vẫn bán hàng tự động được qua Zalo cá nhân / Zalo OA, hoặc cài Plugin WordPress 1-click chỉ với 3 bước.</p>
+              <h2>Bước 2 · Gắn Bot lên Zalo · Facebook Messenger · Telegram · Web</h2>
+              <p class="sub">Không có website vẫn bán hàng tự động trên cả 3 ứng dụng chat phổ biến nhất, hoặc cài 1-click lên WordPress / Web.</p>
             </div>
           </div>
 
           <div class="embed-tablist" role="tablist" aria-label="Chọn kênh nhúng Chatbot">
-            <button type="button" role="tab" id="tab-embed-social" data-embed-tab="embed-social" aria-selected="true">1. Zalo (Cá nhân &amp; Zalo OA)</button>
-            <button type="button" role="tab" id="tab-embed-wp" data-embed-tab="embed-wp" aria-selected="false">2. WordPress / WooCommerce (.zip)</button>
-            <button type="button" role="tab" id="tab-embed-web" data-embed-tab="embed-web" aria-selected="false">3. Haravan · Sapo · Shopify · Web</button>
-            <button type="button" role="tab" id="tab-embed-iframe" data-embed-tab="embed-iframe" aria-selected="false">4. Facebook · TikTok · Google Sites</button>
-            <button type="button" role="tab" id="tab-embed-mcp" data-embed-tab="embed-mcp" aria-selected="false">5. Claude / Cursor (IT)</button>
+            <button type="button" role="tab" id="tab-embed-social" data-embed-tab="embed-social" aria-selected="true">1. Zalo (Cá nhân &amp; OA)</button>
+            <button type="button" role="tab" id="tab-embed-messenger" data-embed-tab="embed-messenger" aria-selected="false">2. Facebook Messenger</button>
+            <button type="button" role="tab" id="tab-embed-telegram" data-embed-tab="embed-telegram" aria-selected="false">3. Telegram Bot</button>
+            <button type="button" role="tab" id="tab-embed-wp" data-embed-tab="embed-wp" aria-selected="false">4. WordPress (.zip)</button>
+            <button type="button" role="tab" id="tab-embed-web" data-embed-tab="embed-web" aria-selected="false">5. Haravan · Web · MCP</button>
           </div>
 
           <!-- TAB 1: ZALO (CA NHAN + ZALO OA WEBHOOK) -->
@@ -804,7 +804,82 @@ AO-SO-MI,Áo Sơ Mi Oxford Trắng Chống Nhăn,349000,25,Áo Nam,Đủ size S-
             </div>
           </div>
 
-          <!-- TAB 2: WORDPRESS / WOOCOMMERCE 1-CLICK .ZIP PLUGIN -->
+          <!-- TAB 2: FACEBOOK MESSENGER (FANPAGE WEBHOOK v21.0) -->
+          <div id="panel-embed-messenger" role="tabpanel" aria-labelledby="tab-embed-messenger" class="embed-panel-body" hidden>
+            <div class="split-2">
+              <div class="stack-list">
+                <div class="subhead">Gắn vào Fanpage Facebook Messenger (Webhook Graph API v21.0)</div>
+                <div class="action-row">
+                  <pre id="ws-fb-webhook-url" class="code-surface mono" style="flex:1;">https://geometal.store/agentmesh/api/v1/webhooks/facebook</pre>
+                  <button type="button" class="btn-subtle" id="ws-copy-fb-hook-btn">Copy Webhook</button>
+                </div>
+                <div class="action-row">
+                  <pre id="ws-fb-verify-token" class="code-surface mono" style="flex:1;">agentmesh-fb-verify</pre>
+                  <button type="button" class="btn-subtle" id="ws-copy-fb-token-btn">Copy Verify Token</button>
+                </div>
+                <ul class="clean-list">
+                  <li><strong>Bước 1:</strong> Mở <em>developers.facebook.com → App → Messenger → Webhooks</em>.</li>
+                  <li><strong>Bước 2:</strong> Dán <strong>Webhook URL</strong> &amp; <strong>Verify Token</strong> ở trên → bấm <em>Verify and Save</em> và bật quyền <code>messages</code>.</li>
+                  <li><strong>Bước 3:</strong> Mở mục cài đặt bên dưới dán <strong>Page Access Token</strong> → Khách inbox Fanpage là Bot đáp ngay!</li>
+                </ul>
+              </div>
+              <div class="stack-list">
+                <div class="subhead">Chạy thử tin nhắn Messenger giả lập &amp; Kết nối Fanpage</div>
+                <div class="action-row">
+                  <button type="button" class="btn-primary" id="ws-fb-sim-btn">Bấm thử 1 tin nhắn Messenger giả lập ngay →</button>
+                  <span class="badge-chip" id="ws-fb-status">Chưa gắn Page Token (Đang bật giả lập)</span>
+                </div>
+                <pre id="ws-fb-sim-out" class="code-surface" style="white-space:pre-wrap;min-height:90px;">Bấm nút xanh để giả lập khách inbox Fanpage hỏi "Áo polo giá bao nhiêu?".</pre>
+                <details class="disclosure-box">
+                  <summary>⚙️ Điền Page Access Token &amp; App Secret (Fanpage thật)</summary>
+                  <div class="disclosure-inner">
+                    <div class="action-row">
+                      <input type="text" id="ws-fb-page-id" placeholder="Facebook Page ID" aria-label="Facebook Page ID" style="flex:1;" />
+                      <input type="password" id="ws-fb-token" placeholder="Page Access Token" aria-label="Facebook Page Token" style="flex:2;" />
+                    </div>
+                    <div class="action-row">
+                      <input type="password" id="ws-fb-secret" placeholder="App Secret (tùy chọn kiểm tra X-Hub-Signature-256)" aria-label="Facebook App Secret" style="flex:1;" />
+                      <button type="button" class="btn-subtle" id="ws-fb-save-btn">Lưu cấu hình Messenger</button>
+                    </div>
+                  </div>
+                </details>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: TELEGRAM BOT (@BOTFATHER AUTO SETWEBHOOK) -->
+          <div id="panel-embed-telegram" role="tabpanel" aria-labelledby="tab-embed-telegram" class="embed-panel-body" hidden>
+            <div class="split-2">
+              <div class="stack-list">
+                <div class="subhead">Kết nối Telegram Bot trong 30 giây (Tự động gắn Webhook)</div>
+                <div class="action-row">
+                  <input type="password" id="ws-tg-token" placeholder="Dán Bot Token từ @BotFather (vd: 74123:AAF...)" aria-label="Telegram Bot Token" style="flex:1;" />
+                  <button type="button" class="btn-primary" id="ws-tg-save-btn">Lưu &amp; Tự gắn Webhook →</button>
+                </div>
+                <div class="action-row">
+                  <span class="badge-chip" id="ws-tg-status">Chưa gắn Bot Token (Đang bật giả lập)</span>
+                </div>
+                <div class="action-row">
+                  <pre id="ws-tg-webhook-url" class="code-surface mono" style="flex:1;">https://geometal.store/agentmesh/api/v1/webhooks/telegram</pre>
+                  <button type="button" class="btn-subtle" id="ws-copy-tg-hook-btn">Copy URL</button>
+                </div>
+                <ul class="clean-list">
+                  <li><strong>Bước 1:</strong> Mở <code>@BotFather</code> trên Telegram, gõ <code>/newbot</code> và làm theo 2 câu hỏi để lấy Token.</li>
+                  <li><strong>Bước 2:</strong> Dán Token vào ô trên và bấm <strong>Lưu &amp; Tự gắn Webhook</strong> — hệ thống tự gọi Telegram <code>setWebhook</code> giúp bạn!</li>
+                  <li><strong>Bước 3:</strong> Khách mở bot gõ <code>/start</code> hoặc hỏi giá sản phẩm là nhận phản hồi tức thì.</li>
+                </ul>
+              </div>
+              <div class="stack-list">
+                <div class="subhead">Thử tin nhắn Telegram giả lập ngay tại đây</div>
+                <div class="action-row">
+                  <button type="button" class="btn-primary" id="ws-tg-sim-btn">Bấm thử 1 tin nhắn Telegram giả lập ngay →</button>
+                </div>
+                <pre id="ws-tg-sim-out" class="code-surface" style="white-space:pre-wrap;min-height:110px;">Bấm nút xanh để giả lập khách nhắn Bot Telegram ("Áo polo giá bao nhiêu?").</pre>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 4: WORDPRESS / WOOCOMMERCE 1-CLICK .ZIP PLUGIN -->
           <div id="panel-embed-wp" role="tabpanel" aria-labelledby="tab-embed-wp" class="embed-panel-body" hidden>
             <div class="action-row">
               <a href="./downloads/agentmesh-wordpress-plugin.zip" download="agentmesh-chat-wordpress.zip" class="btn-primary" id="ws-wp-dl-btn">Tải Plugin WordPress (.zip) ↓</a>
@@ -823,42 +898,30 @@ AO-SO-MI,Áo Sơ Mi Oxford Trắng Chống Nhăn,349000,25,Áo Nam,Đủ size S-
             </details>
           </div>
 
-          <!-- TAB 3: OTHER WEBSITES (HARAVAN / SAPO / SHOPIFY / LADIPAGE) -->
+          <!-- TAB 5: HARAVAN / SAPO / SHOPIFY / IFRAME / CLAUDE MCP -->
           <div id="panel-embed-web" role="tabpanel" aria-labelledby="tab-embed-web" class="embed-panel-body" hidden>
             <div class="action-row">
               <button type="button" class="btn-primary" id="ws-preview-widget-btn">Xem thử Bong bóng Chat ngay góc phải ↘</button>
-              <button type="button" class="btn-subtle" id="ws-copy-widget-btn">Copy 1 dòng mã nhúng</button>
+              <button type="button" class="btn-subtle" id="ws-copy-widget-btn">Copy 1 dòng mã gắn Web</button>
+              <button type="button" class="btn-subtle eng-only" data-jump="mcp">REST-to-MCP Studio</button>
+              <button type="button" class="btn-subtle eng-only" id="ws-open-mcp-cfg-btn">JSON Claude / Cursor</button>
             </div>
             <div class="code-block-wrap">
               <pre id="ws-widget-code" class="code-surface mono">&lt;script src="https://geometal.store/agentmesh/widget.js" data-label="Chat với Shop" defer&gt;&lt;/script&gt;</pre>
             </div>
             <ul class="clean-list">
               <li><strong>Haravan / Sapo / Shopify:</strong> Vào <em>Giao diện → Sửa code (theme.liquid)</em>, kéo xuống cuối dán trước thẻ <code>&lt;/body&gt;</code> và bấm Lưu.</li>
-              <li><strong>Ladipage / Web HTML tĩnh:</strong> Vào mục <em>Mã chuyển đổi / HTML tùy chỉnh → Trước thẻ đóng &lt;/body&gt;</em> rồi Xuất bản lại.</li>
+              <li><strong>Ladipage / Web tĩnh:</strong> Vào mục <em>Mã chuyển đổi / HTML tùy chỉnh → Trước thẻ đóng &lt;/body&gt;</em> rồi Xuất bản lại.</li>
             </ul>
-          </div>
-
-          <!-- TAB 4: FACEBOOK / TIKTOK / GOOGLE SITES / NOTION -->
-          <div id="panel-embed-iframe" role="tabpanel" aria-labelledby="tab-embed-iframe" class="embed-panel-body" hidden>
-            <p class="sub">Dán link vào Bio TikTok / tin nhắn chào Fanpage Facebook, hoặc nhúng khung cố định lên Google Sites / Notion:</p>
-            <div class="code-block-wrap">
-              <pre id="ws-iframe-code" class="code-surface mono">&lt;iframe src="https://geometal.store/agentmesh/chat?embed=1" width="100%" height="560" style="border:0;border-radius:14px;"&gt;&lt;/iframe&gt;</pre>
-              <button type="button" class="btn-subtle copy-mini-btn" id="ws-copy-iframe-btn">Copy</button>
-            </div>
-            <ul class="clean-list">
-              <li><strong>Fanpage Facebook / TikTok Bio:</strong> Dán link <code>/chat</code> ở Tab 1 vào phần <em>Trang web / Bio</em> hoặc câu chào Messenger tự động.</li>
-              <li><strong>Google Sites:</strong> Chọn <em>Chèn (Insert) → Nhúng (Embed) → Mã nhúng (Embed code)</em> và dán đoạn iframe trên.</li>
-              <li><strong>Notion:</strong> Gõ <code>/embed</code> rồi dán link trang chat trực tiếp để nhân viên nội bộ dùng tra cứu.</li>
-            </ul>
-          </div>
-
-          <!-- TAB 5: CLAUDE / CURSOR / MCP -->
-          <div id="panel-embed-mcp" role="tabpanel" aria-labelledby="tab-embed-mcp" class="embed-panel-body" hidden>
-            <p class="sub">Nếu đội Kỹ thuật của bạn muốn nối Chatbot nội bộ (Claude Desktop, Cursor, Windsurf, ChatGPT) với REST API công ty qua chuẩn MCP 2025-03-26:</p>
-            <div class="action-row">
-              <button type="button" class="btn-primary" data-jump="mcp">Mở REST-to-MCP Tool Studio →</button>
-              <button type="button" class="btn-subtle" id="ws-open-mcp-cfg-btn">Lấy JSON cấu hình Claude / Cursor</button>
-            </div>
+            <details class="disclosure-box">
+              <summary>Nhúng khung &lt;iframe&gt; cố định vào Google Sites / Notion</summary>
+              <div class="disclosure-inner">
+                <div class="code-block-wrap">
+                  <pre id="ws-iframe-code" class="code-surface mono">&lt;iframe src="https://geometal.store/agentmesh/chat?embed=1" width="100%" height="560" style="border:0;border-radius:14px;"&gt;&lt;/iframe&gt;</pre>
+                  <button type="button" class="btn-subtle copy-mini-btn" id="ws-copy-iframe-btn">Copy</button>
+                </div>
+              </div>
+            </details>
           </div>
         </article>
       </section>

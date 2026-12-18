@@ -6,7 +6,8 @@ use serde_json::json;
 use agentmesh_core::adapters::rag::{fold_vietnamese, HybridRagAdapter};
 use agentmesh_core::workspace::{
     answer_guide_question, build_wordpress_plugin_zip, format_vnd, validate_public_http_url,
-    CatalogItem, ChatLogEntry, CustomHttpTool, ShopProfile, WorkspaceStore, ZaloConfig,
+    CatalogItem, ChatLogEntry, CustomHttpTool, FacebookConfig, ShopProfile, TelegramConfig,
+    WorkspaceStore, ZaloConfig,
 };
 
 fn temp_dir(name: &str) -> PathBuf {
@@ -179,6 +180,41 @@ fn test_vietnamese_rag_csv_persistence_and_ssrf_guard() {
     assert!(zpub.has_access_token);
     assert!(zpub.has_secret_key);
     assert!(!ws3.verify_zalo_signature("app1", "{}", "100", Some("mac=badhex")));
+
+    // Verify Telegram Bot & Facebook Messenger configs, webhook tokens, and HMAC-SHA256 signatures
+    let tg_pub = ws3.set_telegram_config(TelegramConfig {
+        bot_token: Some("74000000:AAF_SECRET".into()),
+        bot_username: "@shop_bot".into(),
+        secret_token: "my-tg-sec".into(),
+        auto_reply: true,
+    });
+    assert!(tg_pub.has_bot_token);
+    assert_eq!(tg_pub.bot_username, "shop_bot");
+    assert!(ws3.verify_telegram_secret(Some("my-tg-sec")));
+    assert!(!ws3.verify_telegram_secret(Some("wrong")));
+
+    let fb_pub = ws3.set_facebook_config(FacebookConfig {
+        page_id: "100200300".into(),
+        page_access_token: Some("EAAG_TOKEN_123456".into()),
+        app_secret: Some("fb-app-secret".into()),
+        verify_token: "agentmesh-fb-verify".into(),
+        auto_reply: true,
+    });
+    assert!(fb_pub.has_page_token);
+    assert!(ws3.verify_facebook_hub_token("agentmesh-fb-verify"));
+    assert!(!ws3.verify_facebook_hub_token("wrong"));
+    assert!(!ws3.verify_facebook_signature("{}", Some("sha256=deadbeef")));
+
+    let guide_tg = answer_guide_question(
+        "Gắn lên Telegram thì sao?",
+        "https://geometal.store/agentmesh",
+    );
+    assert!(guide_tg["reply"].as_str().unwrap().contains("@BotFather"));
+    let guide_fb = answer_guide_question(
+        "Gắn lên Facebook Messenger sao?",
+        "https://geometal.store/agentmesh",
+    );
+    assert!(guide_fb["reply"].as_str().unwrap().contains("Messenger"));
 
     let _ = fs::remove_dir_all(&dir);
 }

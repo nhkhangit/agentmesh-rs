@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.110.0] - 2026-12-18
+- Add native Telegram Bot (@BotFather auto-setWebhook + sendMessage) and Facebook Messenger (Meta Graph v21.0 verify + X-Hub-Signature-256 + Send API) alongside Zalo OA (`feature/omnichannel-telegram-facebook-messenger-zalo-hub`)
+
 ## [v0.109.0] - 2026-12-18
 - Add Zalo Personal + Zalo OA Webhook v3 simulator/connector and 1-click installable WordPress Plugin (.zip) generator (`feature/zalo-oa-webhook-and-wordpress-plugin-zip`)
 
