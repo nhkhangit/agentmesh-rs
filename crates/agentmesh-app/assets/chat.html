@@ -21,8 +21,11 @@
     .chat-compose { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px; box-shadow: var(--card-shadow); display: flex; flex-direction: column; gap: 10px; }
     .chat-input-row { display: flex; gap: 8px; align-items: center; }
     .chat-input-row input { flex: 1; }
+    body.embed-mode { overflow: hidden; }
     body.embed-mode .topbar { display: none; }
-    body.embed-mode .chat-wrap { margin: 8px auto; min-height: calc(100vh - 20px); }
+    body.embed-mode .chat-wrap { margin: 0; padding: 10px; height: 100vh; min-height: 0; gap: 10px; }
+    body.embed-mode .chat-feed { min-height: 0; max-height: none; flex: 1; padding: 12px; }
+    body.embed-mode .chat-compose { padding: 10px; gap: 8px; }
     @media (max-width: 640px) { .msg-row { max-width: 96%; } }
   </style>
 </head>
