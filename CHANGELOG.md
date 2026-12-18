@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.101.2] - 2026-12-18
+- Build Linux release binary on ubuntu-22.04 for broad GLIBC compatibility and add --version CLI flag (`feature/ubuntu22-glibc-and-cli-version`)
+
 ## [v0.101.1] - 2026-12-18
 - Copy scripts directory into Docker builder image so embedded installers compile cleanly in CI (`feature/docker-copy-scripts`)
 
