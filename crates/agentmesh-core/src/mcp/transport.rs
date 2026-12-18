@@ -17,6 +17,7 @@ use crate::mcp::{
     tools_ctrl::{control_tool_definitions, execute_control_tool, ControlToolsContext},
     tools_data::{data_tool_definitions, execute_data_tool, DataToolsContext},
 };
+use crate::workspace::WorkspaceStore;
 
 #[derive(Debug, Clone)]
 pub struct McpServer {
@@ -24,12 +25,16 @@ pub struct McpServer {
     pub ctrl_ctx: ControlToolsContext,
     pub inspector: Arc<McpInspector>,
     pub subscriptions: Arc<SubscriptionRegistry>,
+    pub workspace: Option<Arc<WorkspaceStore>>,
 }
 
 impl McpServer {
     pub fn list_tools(&self) -> Vec<McpToolDef> {
         let mut all = data_tool_definitions();
         all.extend(control_tool_definitions());
+        if let Some(ref ws) = self.workspace {
+            all.extend(ws.custom_mcp_definitions());
+        }
         all
     }
 

@@ -40,6 +40,13 @@
     return data;
   }
 
+  async function apiDelete(p) {
+    const r = await fetch(`${BASE}${p}`, { method: 'DELETE' });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
+    return data;
+  }
+
   const MCP_SAMPLE_ARGS = {
     crm_lookup_account: { account_id: 'ACC-901' },
     crm_search_accounts: { query: 'Nova' },
@@ -158,7 +165,7 @@
       renderCmdList();
       cmdDialog.showModal();
     } else if (!e.ctrlKey && !e.metaKey && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') {
-      const map = { '1': 'overview', '2': 'a2a', '3': 'workflows', '4': 'traces', '5': 'mcp', '6': 'adapters', '7': 'voice', '8': 'governance' };
+      const map = { '1': 'overview', '2': 'a2a', '3': 'workflows', '4': 'traces', '5': 'mcp', '6': 'adapters', '7': 'voice', '8': 'governance', '9': 'workspace' };
       if (map[e.key]) switchView(map[e.key]);
     }
   });
@@ -231,7 +238,7 @@
   }
 
   async function refreshAll() {
-    const [health, roi, hitl, mcpInsp, audit, traces, wfs, tools, adapters, calls, feats] =
+    const [health, roi, hitl, mcpInsp, audit, traces, wfs, tools, adapters, calls, feats, catalogRes, kbRes, ctRes, llmRes] =
       await Promise.all([
         apiGet('/health'),
         apiGet('/api/v1/roi/summary'),
@@ -244,6 +251,10 @@
         apiGet('/api/v1/adapters'),
         apiGet('/api/v1/voice/calls'),
         apiGet('/api/v1/features'),
+        apiGet('/api/v1/workspace/catalog'),
+        apiGet('/api/v1/workspace/kb'),
+        apiGet('/api/v1/custom-tools'),
+        apiGet('/api/v1/llm/config'),
       ]);
 
     document.getElementById('status-pill-text').textContent = currentLang === 'vi'
@@ -365,17 +376,78 @@ let tools = client.list_mcp_tools().await?;`;
 
     // MCP Tools
     allMcpTools = tools.tools || [];
+    const cntLbl = document.getElementById('mcp-tools-count-label');
+    if (cntLbl) cntLbl.textContent = allMcpTools.length;
     const sel = document.getElementById('mcp-tool-select');
-    if (sel.options.length === 0) {
-      sel.innerHTML = allMcpTools.map((t) => `<option value="${esc(t.name)}">${esc(t.name)}</option>`).join('');
-      if (allMcpTools.some((t) => t.name === 'erp_lookup_order')) selectedMcpTool = 'erp_lookup_order';
-      else if (allMcpTools[0]) selectedMcpTool = allMcpTools[0].name;
-      syncMcpSelection(selectedMcpTool, false);
+    const prevSel = sel.value || selectedMcpTool;
+    sel.innerHTML = allMcpTools.map((t) => `<option value="${esc(t.name)}">${esc(t.name)}</option>`).join('');
+    if (allMcpTools.some((t) => t.name === prevSel)) {
+      syncMcpSelection(prevSel, false);
+    } else if (allMcpTools.some((t) => t.name === 'erp_lookup_order')) {
+      syncMcpSelection('erp_lookup_order', false);
+    } else if (allMcpTools[0]) {
+      syncMcpSelection(allMcpTools[0].name, false);
     }
     renderMcpTools(document.getElementById('mcp-search-input').value);
     document.getElementById('mcp-feed-box').innerHTML = mcpCalls.slice(0, 8).map((c) =>
       `<div class="row-card"><div class="row-top"><code>${esc(c.tool_or_uri)}</code><span class="badge-chip ${c.ok ? 'badge-green' : 'badge-red'}">${c.ok ? 'ok' : 'denied'} · ${c.duration_ms}ms</span></div><div class="row-meta">${esc(c.client_profile)}</div></div>`
     ).join('');
+
+    // Workspace Catalog, KB, Custom REST Tools & BYOK LLM
+    const pubBase = `${window.location.origin}${BASE}`;
+    const chatUrlEl = document.getElementById('ws-chat-url');
+    const iframeEl = document.getElementById('ws-iframe-code');
+    if (chatUrlEl) chatUrlEl.textContent = `${pubBase}/chat`;
+    if (iframeEl) iframeEl.textContent = `<iframe src="${pubBase}/chat?embed=1" width="100%" height="560" style="border:0;border-radius:14px;"></iframe>`;
+
+    const catBody = document.getElementById('ws-catalog-body');
+    if (catBody) {
+      catBody.innerHTML = (catalogRes.items || []).map((p) =>
+        `<tr><td class="mono">${esc(p.sku)}</td><td>${esc(p.name)}</td><td class="mono">${Number(p.price_vnd).toLocaleString('vi-VN')}</td><td>${p.stock}</td></tr>`
+      ).join('');
+    }
+    const kbList = document.getElementById('ws-kb-list');
+    if (kbList) {
+      kbList.innerHTML = (kbRes.docs || []).slice(0, 5).map((d) =>
+        `<div class="row-card"><div class="row-top"><strong>${esc(d.title)}</strong><span class="badge-chip">${esc(d.doc_id)}</span></div><div class="row-meta">${esc(d.content)}</div></div>`
+      ).join('');
+    }
+    const llmStatus = document.getElementById('ws-llm-status');
+    if (llmStatus && llmRes) {
+      llmStatus.textContent = llmRes.has_api_key ? `${llmRes.provider} (${llmRes.api_key_hint})` : `${llmRes.provider} (Free)`;
+    }
+    const ctList = document.getElementById('ct-list');
+    const ctCount = document.getElementById('ct-count-label');
+    const customTools = ctRes.tools || [];
+    if (ctCount) ctCount.textContent = customTools.length;
+    if (ctList) {
+      ctList.innerHTML = customTools.map((t) => `
+        <div class="row-card">
+          <div class="row-top">
+            <strong>${esc(t.name)} (${esc(t.method)})</strong>
+            <div class="action-row">
+              <span class="badge-chip">${esc(t.required_scope)}</span>
+              <button type="button" class="btn-subtle ct-test-btn" data-tool="${esc(t.name)}">Test</button>
+              <button type="button" class="btn-warn ct-del-btn" data-tool="${esc(t.name)}">Xóa</button>
+            </div>
+          </div>
+          <div class="row-meta mono">${esc(t.url_template)}</div>
+        </div>
+      `).join('') || '<div class="row-meta">Chưa có REST API riêng nào. Dán URL bên trái để tạo MCP Tool ngay!</div>';
+      ctList.querySelectorAll('.ct-test-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          syncMcpSelection(b.dataset.tool, true);
+          document.getElementById('mcp-exec-btn')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+      });
+      ctList.querySelectorAll('.ct-del-btn').forEach((b) => {
+        b.addEventListener('click', async () => {
+          await apiDelete(`/api/v1/custom-tools/${encodeURIComponent(b.dataset.tool)}`);
+          showToast(`Deleted MCP tool ${b.dataset.tool}`, 'ok');
+          await refreshAll();
+        });
+      });
+    }
 
     // Adapters
     const telMap = {};
@@ -660,6 +732,7 @@ let tools = client.list_mcp_tools().await?;`;
       rail_biz: 'CHO QUẢN LÝ & KINH DOANH',
       rail_it: 'CHO KỸ THUẬT & IT',
       nav_overview: 'Bắt đầu nhanh',
+      nav_workspace: 'Dữ liệu Shop & CSV',
       nav_a2a: 'Hỏi Trợ lý AI',
       nav_workflows: 'Chờ bạn duyệt',
       nav_traces: 'Lịch sử AI xử lý',
@@ -672,6 +745,8 @@ let tools = client.list_mcp_tools().await?;`;
       hero_title: 'Đội ngũ Trợ lý AI hiểu rõ khách hàng, đơn hàng và quy định của riêng công ty bạn',
       hero_desc: 'Thay vì AI chỉ trả lời lý thuyết chung chung, hệ thống này nối AI vào Đơn hàng, Hồ sơ Khách hàng (CRM) và Tài liệu nội bộ để tự động chăm sóc khách, tư vấn bán hàng & nghe tổng đài — luôn có sếp duyệt trước khi thực hiện lệnh quan trọng.',
       hero_cta_try: 'Chạy thử 1 tình huống ngay (10 giây)',
+      hero_cta_ws: 'Nạp CSV Bảng giá & Mở Chat →',
+      hero_cta_chat: 'Mở Khung Chat Khách (/chat)',
       hero_cta_install: 'Tải về chạy trên máy riêng',
       hero_cta_mcp: 'Cách cắm vào Claude / Cursor',
       pil1_title: '1. Nối vào dữ liệu thật của công ty',
@@ -744,6 +819,7 @@ let tools = client.list_mcp_tools().await?;`;
       rail_biz: 'BUSINESS & OPERATIONS',
       rail_it: 'IT & DEVELOPERS',
       nav_overview: 'Quick Start',
+      nav_workspace: 'Shop CSV & Chat Setup',
       nav_a2a: 'Ask AI Team',
       nav_workflows: 'Approvals Queue',
       nav_traces: 'Activity History',
@@ -756,6 +832,8 @@ let tools = client.list_mcp_tools().await?;`;
       hero_title: 'Connect AI Directly to Your Company Data & Operations',
       hero_desc: 'Instead of generic answers, AgentMesh-RS wires AI directly into ERP orders, CRM customer profiles, and internal policies to automate support, sales advisory, and voice calls — with human approval gates before sensitive actions.',
       hero_cta_try: 'Try a Live Scenario (10 sec)',
+      hero_cta_ws: 'Import CSV & Launch Chat →',
+      hero_cta_chat: 'Open Customer Chat (/chat)',
       hero_cta_install: 'Install & Run Locally',
       hero_cta_mcp: 'Connect Claude / Cursor (MCP)',
       pil1_title: '1. Real Company Data',
@@ -933,6 +1011,95 @@ let tools = client.list_mcp_tools().await?;`;
     runQuickScenario('support', e.currentTarget);
   });
   document.getElementById('hero-mcp-btn')?.addEventListener('click', openMcpConfigModal);
+
+  // Workspace CSV, Presets, KB, BYOK LLM & Dynamic REST-to-MCP Studio Handlers
+  document.querySelectorAll('.ws-preset-btn').forEach((b) => {
+    b.addEventListener('click', async () => {
+      try {
+        const res = await apiPost('/api/v1/workspace/catalog/preset', { preset: b.dataset.presetId });
+        showToast(`Đã nạp mẫu ${res.preset} (${res.catalog_count} SP, ${res.kb_count} quy định)`, 'ok');
+        await refreshAll();
+      } catch (err) {
+        showToast(err.message, 'err');
+      }
+    });
+  });
+
+  document.getElementById('ws-csv-file')?.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const box = document.getElementById('ws-csv-input');
+      if (box) box.value = String(reader.result || '');
+      showToast(`Đã đọc file ${file.name} — bấm "Nạp vào Bảng giá"`, 'ok');
+    };
+    reader.readAsText(file);
+  });
+
+  document.getElementById('ws-csv-btn')?.addEventListener('click', async () => {
+    try {
+      const csv = document.getElementById('ws-csv-input')?.value || '';
+      const res = await apiPost('/api/v1/workspace/catalog/import-csv', { csv });
+      showToast(`Đã nạp thành công ${res.imported} sản phẩm CSV`, 'ok');
+      await refreshAll();
+    } catch (err) {
+      showToast(err.message, 'err');
+    }
+  });
+
+  document.getElementById('ws-kb-btn')?.addEventListener('click', async () => {
+    try {
+      const title = document.getElementById('ws-kb-title')?.value || '';
+      const content = document.getElementById('ws-kb-content')?.value || '';
+      await apiPost('/api/v1/workspace/kb', { title, content });
+      document.getElementById('ws-kb-title').value = '';
+      document.getElementById('ws-kb-content').value = '';
+      showToast('Đã lưu quy định vào bộ nhớ AI', 'ok');
+      await refreshAll();
+    } catch (err) {
+      showToast(err.message, 'err');
+    }
+  });
+
+  document.getElementById('ws-llm-save-btn')?.addEventListener('click', async () => {
+    try {
+      const res = await apiPost('/api/v1/llm/config', {
+        provider: document.getElementById('ws-llm-provider')?.value || 'builtin-fast',
+        model: document.getElementById('ws-llm-model')?.value || '',
+        base_url: document.getElementById('ws-llm-base')?.value || '',
+        api_key: document.getElementById('ws-llm-key')?.value || null,
+      });
+      showToast(`Đã lưu AI Provider: ${res.provider}`, 'ok');
+      await refreshAll();
+    } catch (err) {
+      showToast(err.message, 'err');
+    }
+  });
+
+  document.getElementById('ws-copy-iframe-btn')?.addEventListener('click', () => {
+    navigator.clipboard?.writeText(document.getElementById('ws-iframe-code')?.textContent || '');
+    showToast('Đã copy mã nhúng iframe', 'ok');
+  });
+
+  document.getElementById('ct-add-btn')?.addEventListener('click', async () => {
+    try {
+      const payload = {
+        name: document.getElementById('ct-name')?.value || '',
+        description: document.getElementById('ct-desc')?.value || 'Custom Enterprise REST API',
+        method: document.getElementById('ct-method')?.value || 'GET',
+        url_template: document.getElementById('ct-url')?.value || '',
+        required_scope: document.getElementById('ct-scope')?.value || 'read:*',
+        requires_approval: Boolean(document.getElementById('ct-approval')?.checked),
+        sample_args: {},
+      };
+      const res = await apiPost('/api/v1/custom-tools', payload);
+      showToast(`Đã biến API thành MCP Tool: ${res.tool.name}`, 'ok');
+      await refreshAll();
+    } catch (err) {
+      showToast(`Không thể đăng ký MCP tool: ${err.message}`, 'err');
+    }
+  });
 
   // URL ?view=, ?theme=, and ?lang= deep-link & initial load
   const qs = new URLSearchParams(window.location.search);

@@ -77,6 +77,21 @@ impl HybridRagAdapter {
         self.docs.write().push(doc);
     }
 
+    pub fn list_docs(&self, tenant_id: &str) -> Vec<KnowledgeDoc> {
+        self.docs
+            .read()
+            .iter()
+            .filter(|d| d.tenant_id == tenant_id)
+            .cloned()
+            .collect()
+    }
+
+    pub fn replace_tenant_docs(&self, tenant_id: &str, new_docs: Vec<KnowledgeDoc>) {
+        let mut guard = self.docs.write();
+        guard.retain(|d| d.tenant_id != tenant_id);
+        guard.extend(new_docs);
+    }
+
     pub fn query(&self, tenant_id: &str, role: &str, query: &str, top_k: usize) -> Vec<RagHit> {
         let guard = self.docs.read();
         let accessible: Vec<&KnowledgeDoc> = guard
@@ -93,7 +108,7 @@ impl HybridRagAdapter {
         }
 
         let q_terms: HashSet<String> = tokenize(query);
-        let q_trigrams = trigrams(&query.to_ascii_lowercase());
+        let q_trigrams = trigrams(&fold_vietnamese(query));
 
         let mut lexical: Vec<(usize, f64)> = accessible
             .iter()
@@ -110,7 +125,7 @@ impl HybridRagAdapter {
             .iter()
             .enumerate()
             .map(|(i, d)| {
-                let d_tri = trigrams(&format!("{} {}", d.title, d.content).to_ascii_lowercase());
+                let d_tri = trigrams(&fold_vietnamese(&format!("{} {}", d.title, d.content)));
                 (i, cosine_map(&q_trigrams, &d_tri))
             })
             .collect();
@@ -187,8 +202,32 @@ impl EnterpriseAdapter for HybridRagAdapter {
     }
 }
 
+pub fn fold_vietnamese(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    for ch in input.chars().flat_map(char::to_lowercase) {
+        let mapped = match ch {
+            'á' | 'à' | 'ả' | 'ã' | 'ạ' | 'ă' | 'ắ' | 'ằ' | 'ẳ' | 'ẵ' | 'ặ' | 'â' | 'ấ' | 'ầ'
+            | 'ẩ' | 'ẫ' | 'ậ' => 'a',
+            'é' | 'è' | 'ẻ' | 'ẽ' | 'ẹ' | 'ê' | 'ế' | 'ề' | 'ể' | 'ễ' | 'ệ' => {
+                'e'
+            }
+            'í' | 'ì' | 'ỉ' | 'ĩ' | 'ị' => 'i',
+            'ó' | 'ò' | 'ỏ' | 'õ' | 'ọ' | 'ô' | 'ố' | 'ồ' | 'ổ' | 'ỗ' | 'ộ' | 'ơ' | 'ớ' | 'ờ'
+            | 'ở' | 'ỡ' | 'ợ' => 'o',
+            'ú' | 'ù' | 'ủ' | 'ũ' | 'ụ' | 'ư' | 'ứ' | 'ừ' | 'ử' | 'ữ' | 'ự' => {
+                'u'
+            }
+            'ý' | 'ỳ' | 'ỷ' | 'ỹ' | 'ỵ' => 'y',
+            'đ' => 'd',
+            other => other,
+        };
+        out.push(mapped);
+    }
+    out
+}
+
 fn tokenize(text: &str) -> HashSet<String> {
-    text.to_ascii_lowercase()
+    fold_vietnamese(text)
         .split(|c: char| !c.is_ascii_alphanumeric())
         .filter(|s| s.len() >= 2)
         .map(ToString::to_string)
