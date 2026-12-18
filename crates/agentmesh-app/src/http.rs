@@ -31,7 +31,7 @@ use agentmesh_core::mcp::{
 use agentmesh_core::runtime::AgentMeshRuntime;
 use agentmesh_core::workspace::{
     answer_guide_question, build_wordpress_plugin_zip, format_vnd, CatalogItem, ChatLogEntry,
-    ChatReply, CustomHttpTool, LlmConfig, ShopProfile, ZaloConfig,
+    ChatReply, CustomHttpTool, FacebookConfig, LlmConfig, ShopProfile, TelegramConfig, ZaloConfig,
 };
 
 use crate::metrics::render_prometheus_metrics;
@@ -190,6 +190,22 @@ pub fn build_app_router_with_ui(rt: Arc<AgentMeshRuntime>, ui_html: &'static str
         .route(
             "/api/v1/webhooks/zalo",
             get(zalo_webhook_verify_handler).post(zalo_webhook_event_handler),
+        )
+        .route(
+            "/api/v1/integrations/telegram",
+            get(get_telegram_config_handler).post(set_telegram_config_handler),
+        )
+        .route(
+            "/api/v1/webhooks/telegram",
+            get(telegram_webhook_verify_handler).post(telegram_webhook_event_handler),
+        )
+        .route(
+            "/api/v1/integrations/facebook",
+            get(get_facebook_config_handler).post(set_facebook_config_handler),
+        )
+        .route(
+            "/api/v1/webhooks/facebook",
+            get(facebook_webhook_verify_handler).post(facebook_webhook_event_handler),
         )
         .route(
             "/api/v1/workspace/profile",
@@ -1410,6 +1426,211 @@ async fn zalo_webhook_event_handler(
         "hitl_created": chat_reply.hitl_created,
         "pii_redacted": chat_reply.pii_redacted,
         "zalo_delivery": delivery
+    }))
+    .into_response()
+}
+
+async fn get_telegram_config_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    headers: HeaderMap,
+) -> Json<Value> {
+    let base = public_base_url(&headers);
+    Json(json!({
+        "config": rt.workspace.get_telegram_public(),
+        "webhook_url": format!("{base}/api/v1/webhooks/telegram"),
+    }))
+}
+
+async fn set_telegram_config_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    headers: HeaderMap,
+    Json(cfg): Json<TelegramConfig>,
+) -> Json<Value> {
+    let has_new_tok = cfg
+        .bot_token
+        .as_deref()
+        .map(|s| !s.trim().is_empty())
+        .unwrap_or(false);
+    let pub_cfg = rt.workspace.set_telegram_config(cfg);
+    let base = public_base_url(&headers);
+    let webhook_url = format!("{base}/api/v1/webhooks/telegram");
+    let webhook_reg = if has_new_tok {
+        rt.workspace
+            .register_telegram_webhook(&webhook_url)
+            .await
+            .unwrap_or_else(|e| json!({ "registered": false, "error": e }))
+    } else {
+        json!({ "registered": false, "mode": "skipped" })
+    };
+    Json(json!({
+        "config": pub_cfg,
+        "webhook_url": webhook_url,
+        "webhook_registration": webhook_reg,
+    }))
+}
+
+async fn telegram_webhook_verify_handler(headers: HeaderMap) -> Json<Value> {
+    let base = public_base_url(&headers);
+    Json(json!({
+        "status": "ok",
+        "channel": "telegram",
+        "webhook_url": format!("{base}/api/v1/webhooks/telegram"),
+    }))
+}
+
+async fn telegram_webhook_event_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    headers: HeaderMap,
+    Json(payload): Json<Value>,
+) -> Response {
+    let sec_hdr = headers
+        .get("x-telegram-bot-api-secret-token")
+        .and_then(|v| v.to_str().ok());
+    if !rt.workspace.verify_telegram_secret(sec_hdr) {
+        return (
+            StatusCode::FORBIDDEN,
+            Json(json!({ "error": "Invalid X-Telegram-Bot-Api-Secret-Token" })),
+        )
+            .into_response();
+    }
+
+    let msg = payload
+        .get("message")
+        .or_else(|| payload.get("edited_message"))
+        .cloned()
+        .unwrap_or(Value::Null);
+    let chat_id = msg["chat"]["id"].as_i64().unwrap_or(0);
+    let text = msg["text"].as_str().unwrap_or("").trim();
+    if text.is_empty() {
+        return Json(json!({ "ok": true, "ignored": "no_text" })).into_response();
+    }
+
+    let query_text = if text == "/start" { "menu" } else { text };
+    let chat_reply = run_workspace_chat(&rt, query_text, "telegram").await;
+    let delivery = rt
+        .workspace
+        .send_telegram_reply(chat_id, &chat_reply.reply)
+        .await
+        .unwrap_or_else(|e| json!({ "delivered": false, "error": e }));
+
+    Json(json!({
+        "ok": true,
+        "chat_id": chat_id,
+        "reply": chat_reply.reply,
+        "matched_products": chat_reply.matched_products,
+        "hitl_created": chat_reply.hitl_created,
+        "pii_redacted": chat_reply.pii_redacted,
+        "telegram_delivery": delivery,
+    }))
+    .into_response()
+}
+
+async fn get_facebook_config_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    headers: HeaderMap,
+) -> Json<Value> {
+    let base = public_base_url(&headers);
+    Json(json!({
+        "config": rt.workspace.get_facebook_public(),
+        "webhook_url": format!("{base}/api/v1/webhooks/facebook"),
+    }))
+}
+
+async fn set_facebook_config_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    headers: HeaderMap,
+    Json(cfg): Json<FacebookConfig>,
+) -> Json<Value> {
+    let pub_cfg = rt.workspace.set_facebook_config(cfg);
+    let base = public_base_url(&headers);
+    Json(json!({
+        "config": pub_cfg,
+        "webhook_url": format!("{base}/api/v1/webhooks/facebook"),
+    }))
+}
+
+async fn facebook_webhook_verify_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    headers: HeaderMap,
+    Query(q): Query<std::collections::HashMap<String, String>>,
+) -> Response {
+    if let Some(mode) = q.get("hub.mode") {
+        let token = q.get("hub.verify_token").map(String::as_str).unwrap_or("");
+        let challenge = q.get("hub.challenge").map(String::as_str).unwrap_or("");
+        if mode == "subscribe" && rt.workspace.verify_facebook_hub_token(token) {
+            return (
+                StatusCode::OK,
+                [(header::CONTENT_TYPE, "text/plain; charset=utf-8")],
+                challenge.to_string(),
+            )
+                .into_response();
+        }
+        return (StatusCode::FORBIDDEN, "Invalid hub.verify_token").into_response();
+    }
+    let base = public_base_url(&headers);
+    Json(json!({
+        "status": "ok",
+        "channel": "facebook_messenger",
+        "webhook_url": format!("{base}/api/v1/webhooks/facebook"),
+    }))
+    .into_response()
+}
+
+async fn facebook_webhook_event_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    headers: HeaderMap,
+    raw_body: String,
+) -> Response {
+    let sig_hdr = headers
+        .get("x-hub-signature-256")
+        .and_then(|v| v.to_str().ok());
+    if !rt.workspace.verify_facebook_signature(&raw_body, sig_hdr) {
+        return (
+            StatusCode::FORBIDDEN,
+            Json(json!({ "error": "Invalid X-Hub-Signature-256" })),
+        )
+            .into_response();
+    }
+
+    let payload: Value = match serde_json::from_str(&raw_body) {
+        Ok(v) => v,
+        Err(e) => {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(json!({ "error": format!("Invalid Messenger webhook JSON: {e}") })),
+            )
+                .into_response()
+        }
+    };
+
+    let event = &payload["entry"][0]["messaging"][0];
+    let is_echo = event["message"]["is_echo"].as_bool().unwrap_or(false);
+    let psid = event["sender"]["id"].as_str().unwrap_or("");
+    let text = event["message"]["text"]
+        .as_str()
+        .or_else(|| payload["text"].as_str())
+        .unwrap_or("")
+        .trim();
+
+    if is_echo || text.is_empty() {
+        return Json(json!({ "ok": true, "ignored": "echo_or_empty" })).into_response();
+    }
+
+    let chat_reply = run_workspace_chat(&rt, text, "facebook_messenger").await;
+    let delivery = rt
+        .workspace
+        .send_facebook_reply(psid, &chat_reply.reply)
+        .await
+        .unwrap_or_else(|e| json!({ "delivered": false, "error": e }));
+
+    Json(json!({
+        "ok": true,
+        "sender_psid": psid,
+        "reply": chat_reply.reply,
+        "matched_products": chat_reply.matched_products,
+        "hitl_created": chat_reply.hitl_created,
+        "pii_redacted": chat_reply.pii_redacted,
+        "facebook_delivery": delivery,
     }))
     .into_response()
 }

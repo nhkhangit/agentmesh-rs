@@ -420,6 +420,70 @@ async fn test_embedded_control_plane_ui_and_accessibility() {
 
     assert!(html.contains(r#"id="tab-embed-wp""#));
     assert!(html.contains(r#"id="ws-zalo-sim-btn""#));
+    assert!(html.contains(r#"id="tab-embed-messenger""#));
+    assert!(html.contains(r#"id="tab-embed-telegram""#));
+
+    // Verify v0.110.0 Facebook Messenger Meta Handshake & POST event + Telegram Bot Webhook
+    let fb_chal = reqwest::get(format!(
+        "{base}/api/v1/webhooks/facebook?hub.mode=subscribe&hub.verify_token=agentmesh-fb-verify&hub.challenge=CHAL_999"
+    ))
+    .await
+    .unwrap();
+    assert_eq!(fb_chal.status(), reqwest::StatusCode::OK);
+    assert_eq!(fb_chal.text().await.unwrap(), "CHAL_999");
+
+    let fb_bad = reqwest::get(format!(
+        "{base}/api/v1/webhooks/facebook?hub.mode=subscribe&hub.verify_token=wrong&hub.challenge=NO"
+    ))
+    .await
+    .unwrap();
+    assert_eq!(fb_bad.status(), reqwest::StatusCode::FORBIDDEN);
+
+    let fb_evt: serde_json::Value = client
+        .post(format!("{base}/api/v1/webhooks/facebook"))
+        .json(&serde_json::json!({
+            "object": "page",
+            "entry": [{
+                "messaging": [{
+                    "sender": { "id": "fb-psid-1" },
+                    "message": { "text": "Áo polo giá bao nhiêu?" }
+                }]
+            }]
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(fb_evt["ok"], true);
+    assert!(fb_evt["matched_products"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|p| p["sku"] == "POLO-01"));
+
+    let tg_evt: serde_json::Value = client
+        .post(format!("{base}/api/v1/webhooks/telegram"))
+        .json(&serde_json::json!({
+            "update_id": 1001,
+            "message": {
+                "chat": { "id": 778899 },
+                "text": "Áo polo giá bao nhiêu?"
+            }
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(tg_evt["ok"], true);
+    assert!(tg_evt["matched_products"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|p| p["sku"] == "POLO-01"));
 
     server.abort();
 }

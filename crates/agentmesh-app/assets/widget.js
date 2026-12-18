@@ -341,10 +341,10 @@
         actions: [],
         quick_replies: [
           'Không có website dùng Zalo sao?',
+          'Gắn lên Facebook Messenger sao?',
+          'Gắn lên Telegram thì sao?',
           'Nhúng lên WordPress thì sao?',
           'Cách thêm sản phẩm không cần gõ?',
-          'Bảo mật SĐT và duyệt giảm giá sao?',
-          'Kỹ sư nối API / MCP dùng ra sao?',
         ],
       });
       guideBooted = true;
