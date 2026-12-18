@@ -111,6 +111,9 @@
     tabs.forEach((t) => {
       const active = t.dataset.embedTab === tabKey;
       t.setAttribute('aria-selected', active ? 'true' : 'false');
+      if (active) {
+        try { t.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (_) {}
+      }
       const panel = document.getElementById(`panel-${t.dataset.embedTab}`);
       if (panel) panel.hidden = !active;
     });
@@ -501,7 +504,7 @@ let tools = client.list_mcp_tools().await?;`;
     const catBody = document.getElementById('ws-catalog-body');
     if (catBody) {
       catBody.innerHTML = (catalogRes.items || []).map((p) =>
-        `<tr><td class="mono">${esc(p.sku)}</td><td>${esc(p.name)}</td><td class="mono">${Number(p.price_vnd).toLocaleString('vi-VN')}đ</td><td>${p.stock}</td><td><button type="button" class="btn-xs-del ws-del-item" data-sku="${esc(p.sku)}" aria-label="Xóa ${esc(p.name)}">Xóa</button></td></tr>`
+        `<tr><td class="mono">${esc(p.sku)}</td><td><strong>${esc(p.name)}</strong></td><td class="mono tabular accent-cyan"><strong>${Number(p.price_vnd).toLocaleString('vi-VN')}đ</strong></td><td class="tabular">${p.stock}</td><td><button type="button" class="btn-xs-del ws-del-item" data-sku="${esc(p.sku)}" aria-label="Xóa ${esc(p.name)}">Xóa</button></td></tr>`
       ).join('');
       catBody.querySelectorAll('.ws-del-item').forEach((b) => {
         b.addEventListener('click', async () => {

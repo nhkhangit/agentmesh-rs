@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
   <title>AgentMesh-RS — Trợ lý AI &amp; Bảng điều khiển Doanh nghiệp</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./assets/styles.css" />
 </head>
 <body data-app-mode="business">
@@ -110,7 +113,12 @@
         </div>
       </div>
       <div class="rail-footer">
-        <div class="rail-meta">Công ty mẫu: <code id="tenant-code">acme-enterprise</code></div>
+        <div class="rail-cta-box">
+          <strong>Xem như khách thật</strong>
+          <span>Bấm mở khung chat thử hỏi giá &amp; đặt hàng ngay.</span>
+          <a href="./chat?preview=1" target="_blank" rel="noopener" class="btn-subtle" style="min-height:34px;font-size:12px;">Mở Khung Chat →</a>
+        </div>
+        <div class="rail-meta">Không gian: <code id="tenant-code">acme-enterprise</code></div>
       </div>
     </aside>
 
@@ -627,23 +635,47 @@ let tools = client.list_mcp_tools().await?;</pre>
         <!-- STEP 1: ZERO-TYPING INDUSTRY PRESETS & LIVE PREVIEW -->
         <article class="panel" id="ws-step-1">
           <div class="panel-head">
-            <h2>Bước 1 · Chọn mẫu ngành hàng của bạn (1 Click — dữ liệu mẫu tự nạp ngay)</h2>
+            <h2><span class="step-badge">1</span> Chọn mẫu ngành hàng của bạn (1 Click — tự nạp bảng giá &amp; quy định)</h2>
             <span class="badge-chip badge-green">Không cần gõ tay</span>
           </div>
           <div class="preset-grid" role="group" aria-label="Industry presets">
             <button type="button" class="preset-card ws-preset-btn is-selected" data-preset-id="fashion_shop">
+              <div class="preset-top">
+                <span class="preset-icon" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23Z"/></svg>
+                </span>
+                <span class="preset-check" aria-hidden="true">✓</span>
+              </div>
               <strong>1. Shop Thời Trang</strong>
               <span>Áo Polo, Quần Jean, Váy Linen + Đổi trả 7 ngày</span>
             </button>
             <button type="button" class="preset-card ws-preset-btn" data-preset-id="coffee_shop">
+              <div class="preset-top">
+                <span class="preset-icon" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
+                </span>
+                <span class="preset-check" aria-hidden="true">✓</span>
+              </div>
               <strong>2. Quán Cà Phê / F&amp;B</strong>
               <span>Cà Phê Muối, Trà Sữa Ô Long + Đơn nhóm VP</span>
             </button>
             <button type="button" class="preset-card ws-preset-btn" data-preset-id="spa_clinic">
+              <div class="preset-top">
+                <span class="preset-icon" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+                </span>
+                <span class="preset-check" aria-hidden="true">✓</span>
+              </div>
               <strong>3. Spa &amp; Thẩm mỹ</strong>
               <span>Chăm sóc Da, Massage + Đặt lịch trước 4h</span>
             </button>
             <button type="button" class="preset-card ws-preset-btn" data-preset-id="b2b_enterprise">
+              <div class="preset-top">
+                <span class="preset-icon" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/></svg>
+                </span>
+                <span class="preset-check" aria-hidden="true">✓</span>
+              </div>
               <strong>4. Doanh nghiệp B2B</strong>
               <span>Gói SME, Enterprise + SLA 10% duyệt Sếp</span>
             </button>
@@ -734,17 +766,27 @@ AO-SO-MI,Áo Sơ Mi Oxford Trắng Chống Nhăn,349000,25,Áo Nam,Đủ size S-
         <article class="panel" id="ws-step-2">
           <div class="panel-head">
             <div>
-              <h2>Bước 2 · Gắn Bot lên Zalo · Facebook Messenger · Telegram · Web</h2>
+              <h2><span class="step-badge">2</span> Gắn Bot lên Zalo · Facebook Messenger · Telegram · Web</h2>
               <p class="sub">Không có website vẫn bán hàng tự động trên cả 3 ứng dụng chat phổ biến nhất, hoặc cài 1-click lên WordPress / Web.</p>
             </div>
           </div>
 
           <div class="embed-tablist" role="tablist" aria-label="Chọn kênh nhúng Chatbot">
-            <button type="button" role="tab" id="tab-embed-social" data-embed-tab="embed-social" aria-selected="true">1. Zalo (Cá nhân &amp; OA)</button>
-            <button type="button" role="tab" id="tab-embed-messenger" data-embed-tab="embed-messenger" aria-selected="false">2. Facebook Messenger</button>
-            <button type="button" role="tab" id="tab-embed-telegram" data-embed-tab="embed-telegram" aria-selected="false">3. Telegram Bot</button>
-            <button type="button" role="tab" id="tab-embed-wp" data-embed-tab="embed-wp" aria-selected="false">4. WordPress (.zip)</button>
-            <button type="button" role="tab" id="tab-embed-web" data-embed-tab="embed-web" aria-selected="false">5. Haravan · Web · MCP</button>
+            <button type="button" role="tab" id="tab-embed-social" data-embed-tab="embed-social" aria-selected="true">
+              <span class="channel-dot" style="background:#0068FF;"></span>1. Zalo (Cá nhân &amp; OA)
+            </button>
+            <button type="button" role="tab" id="tab-embed-messenger" data-embed-tab="embed-messenger" aria-selected="false">
+              <span class="channel-dot" style="background:#0084FF;"></span>2. Facebook Messenger
+            </button>
+            <button type="button" role="tab" id="tab-embed-telegram" data-embed-tab="embed-telegram" aria-selected="false">
+              <span class="channel-dot" style="background:#229ED9;"></span>3. Telegram Bot
+            </button>
+            <button type="button" role="tab" id="tab-embed-wp" data-embed-tab="embed-wp" aria-selected="false">
+              <span class="channel-dot" style="background:#21759B;"></span>4. WordPress (.zip)
+            </button>
+            <button type="button" role="tab" id="tab-embed-web" data-embed-tab="embed-web" aria-selected="false">
+              <span class="channel-dot" style="background:#6366F1;"></span>5. Haravan · Web · MCP
+            </button>
           </div>
 
           <!-- TAB 1: ZALO (CA NHAN + ZALO OA WEBHOOK) -->
@@ -752,19 +794,19 @@ AO-SO-MI,Áo Sơ Mi Oxford Trắng Chống Nhăn,349000,25,Áo Nam,Đủ size S-
             <div class="split-2">
               <div class="stack-list">
                 <div class="subhead">Cách A · Dùng cho Zalo Cá nhân (10 giây — Không cần giấy phép OA)</div>
-                <div class="action-row">
-                  <pre id="ws-chat-url" class="code-surface mono" style="flex:1;">https://geometal.store/agentmesh/chat</pre>
-                  <button type="button" class="btn-primary" id="ws-copy-chat-url-btn">Copy Link</button>
-                  <a href="./chat" target="_blank" rel="noopener" class="btn-subtle">Mở thử →</a>
+                <div class="copy-url-bar">
+                  <pre id="ws-chat-url" class="mono">https://agentmesh.geometal.store/chat</pre>
+                  <button type="button" class="btn-primary" style="min-height:34px;padding:0 12px;" id="ws-copy-chat-url-btn">Copy Link</button>
+                  <a href="./chat" target="_blank" rel="noopener" class="btn-subtle" style="min-height:34px;padding:0 11px;">Mở →</a>
                 </div>
-                <div class="subhead">Mẫu câu dán vào mục "Tin nhắn nhanh" hoặc trả lời khách trên Zalo</div>
+                <div class="subhead">Mẫu câu dán vào mục "Tin nhắn nhanh" trên Zalo</div>
                 <pre id="ws-zalo-quick-reply" class="code-surface" style="white-space:pre-wrap;"></pre>
                 <div class="action-row">
                   <button type="button" class="btn-subtle" id="ws-copy-zalo-msg-btn">Copy Mẫu Tin Nhắn Zalo</button>
                 </div>
                 <div class="qr-row">
                   <div class="qr-box">
-                    <img id="ws-qr-img" src="./api/v1/workspace/qr.svg" width="128" height="128" alt="Mã QR quét để mở Trợ lý Chat của Shop" />
+                    <img id="ws-qr-img" src="./api/v1/workspace/qr.svg" width="124" height="124" alt="Mã QR quét để mở Trợ lý Chat của Shop" />
                   </div>
                   <div class="stack-list" style="flex:1;min-width:190px;">
                     <strong>Gửi ảnh QR qua Zalo hoặc dán tại quầy</strong>
@@ -776,15 +818,15 @@ AO-SO-MI,Áo Sơ Mi Oxford Trắng Chống Nhăn,349000,25,Áo Nam,Đủ size S-
 
               <div class="stack-list">
                 <div class="subhead">Cách B · Zalo OA tự động trả lời ngay trong hộp chat Zalo (Webhook v3)</div>
-                <div class="action-row">
-                  <pre id="ws-zalo-webhook-url" class="code-surface mono" style="flex:1;">https://geometal.store/agentmesh/api/v1/webhooks/zalo</pre>
-                  <button type="button" class="btn-subtle" id="ws-copy-zalo-hook-btn">Copy Webhook</button>
+                <div class="copy-url-bar">
+                  <pre id="ws-zalo-webhook-url" class="mono">https://agentmesh.geometal.store/api/v1/webhooks/zalo</pre>
+                  <button type="button" class="btn-subtle" style="min-height:34px;" id="ws-copy-zalo-hook-btn">Copy Webhook</button>
                 </div>
                 <div class="action-row">
                   <button type="button" class="btn-primary" id="ws-zalo-sim-btn">Bấm thử 1 tin nhắn Zalo giả lập ngay →</button>
                   <span class="badge-chip" id="ws-zalo-status">Chưa gắn Token OA (Đang bật giả lập)</span>
                 </div>
-                <pre id="ws-zalo-sim-out" class="code-surface" style="white-space:pre-wrap;min-height:90px;">Bấm nút xanh ở trên để xem Bot nhận webhook Zalo ("Áo polo giá bao nhiêu?") và trả lời khách ra sao.</pre>
+                <pre id="ws-zalo-sim-out" class="sim-preview">Bấm nút xanh ở trên để xem Bot nhận webhook Zalo ("Áo polo giá bao nhiêu?") và trả lời khách ra sao.</pre>
 
                 <details class="disclosure-box">
                   <summary>⚙️ Kết nối Zalo OA thật (Điền OA Access Token từ developers.zalo.me)</summary>
@@ -809,13 +851,13 @@ AO-SO-MI,Áo Sơ Mi Oxford Trắng Chống Nhăn,349000,25,Áo Nam,Đủ size S-
             <div class="split-2">
               <div class="stack-list">
                 <div class="subhead">Gắn vào Fanpage Facebook Messenger (Webhook Graph API v21.0)</div>
-                <div class="action-row">
-                  <pre id="ws-fb-webhook-url" class="code-surface mono" style="flex:1;">https://geometal.store/agentmesh/api/v1/webhooks/facebook</pre>
-                  <button type="button" class="btn-subtle" id="ws-copy-fb-hook-btn">Copy Webhook</button>
+                <div class="copy-url-bar">
+                  <pre id="ws-fb-webhook-url" class="mono">https://agentmesh.geometal.store/api/v1/webhooks/facebook</pre>
+                  <button type="button" class="btn-subtle" style="min-height:34px;" id="ws-copy-fb-hook-btn">Copy Webhook</button>
                 </div>
-                <div class="action-row">
-                  <pre id="ws-fb-verify-token" class="code-surface mono" style="flex:1;">agentmesh-fb-verify</pre>
-                  <button type="button" class="btn-subtle" id="ws-copy-fb-token-btn">Copy Verify Token</button>
+                <div class="copy-url-bar">
+                  <pre id="ws-fb-verify-token" class="mono">agentmesh-fb-verify</pre>
+                  <button type="button" class="btn-subtle" style="min-height:34px;" id="ws-copy-fb-token-btn">Copy Verify Token</button>
                 </div>
                 <ul class="clean-list">
                   <li><strong>Bước 1:</strong> Mở <em>developers.facebook.com → App → Messenger → Webhooks</em>.</li>
@@ -829,7 +871,7 @@ AO-SO-MI,Áo Sơ Mi Oxford Trắng Chống Nhăn,349000,25,Áo Nam,Đủ size S-
                   <button type="button" class="btn-primary" id="ws-fb-sim-btn">Bấm thử 1 tin nhắn Messenger giả lập ngay →</button>
                   <span class="badge-chip" id="ws-fb-status">Chưa gắn Page Token (Đang bật giả lập)</span>
                 </div>
-                <pre id="ws-fb-sim-out" class="code-surface" style="white-space:pre-wrap;min-height:90px;">Bấm nút xanh để giả lập khách inbox Fanpage hỏi "Áo polo giá bao nhiêu?".</pre>
+                <pre id="ws-fb-sim-out" class="sim-preview">Bấm nút xanh để giả lập khách inbox Fanpage hỏi "Áo polo giá bao nhiêu?".</pre>
                 <details class="disclosure-box">
                   <summary>⚙️ Điền Page Access Token &amp; App Secret (Fanpage thật)</summary>
                   <div class="disclosure-inner">
@@ -859,9 +901,9 @@ AO-SO-MI,Áo Sơ Mi Oxford Trắng Chống Nhăn,349000,25,Áo Nam,Đủ size S-
                 <div class="action-row">
                   <span class="badge-chip" id="ws-tg-status">Chưa gắn Bot Token (Đang bật giả lập)</span>
                 </div>
-                <div class="action-row">
-                  <pre id="ws-tg-webhook-url" class="code-surface mono" style="flex:1;">https://geometal.store/agentmesh/api/v1/webhooks/telegram</pre>
-                  <button type="button" class="btn-subtle" id="ws-copy-tg-hook-btn">Copy URL</button>
+                <div class="copy-url-bar">
+                  <pre id="ws-tg-webhook-url" class="mono">https://agentmesh.geometal.store/api/v1/webhooks/telegram</pre>
+                  <button type="button" class="btn-subtle" style="min-height:34px;" id="ws-copy-tg-hook-btn">Copy URL</button>
                 </div>
                 <ul class="clean-list">
                   <li><strong>Bước 1:</strong> Mở <code>@BotFather</code> trên Telegram, gõ <code>/newbot</code> và làm theo 2 câu hỏi để lấy Token.</li>
@@ -874,7 +916,7 @@ AO-SO-MI,Áo Sơ Mi Oxford Trắng Chống Nhăn,349000,25,Áo Nam,Đủ size S-
                 <div class="action-row">
                   <button type="button" class="btn-primary" id="ws-tg-sim-btn">Bấm thử 1 tin nhắn Telegram giả lập ngay →</button>
                 </div>
-                <pre id="ws-tg-sim-out" class="code-surface" style="white-space:pre-wrap;min-height:110px;">Bấm nút xanh để giả lập khách nhắn Bot Telegram ("Áo polo giá bao nhiêu?").</pre>
+                <pre id="ws-tg-sim-out" class="sim-preview">Bấm nút xanh để giả lập khách nhắn Bot Telegram ("Áo polo giá bao nhiêu?").</pre>
               </div>
             </div>
           </div>
@@ -893,7 +935,7 @@ AO-SO-MI,Áo Sơ Mi Oxford Trắng Chống Nhăn,349000,25,Áo Nam,Đủ size S-
             <details class="disclosure-box">
               <summary>Hoặc nếu bạn đang dùng plugin WPCode / Chèn Footer bằng tay</summary>
               <div class="disclosure-inner">
-                <pre id="ws-wp-snippet" class="code-surface mono">&lt;script src="https://geometal.store/agentmesh/widget.js" data-label="Chat với Shop" defer&gt;&lt;/script&gt;</pre>
+                <pre id="ws-wp-snippet" class="code-surface mono">&lt;script src="https://agentmesh.geometal.store/widget.js" data-label="Chat với Shop" defer&gt;&lt;/script&gt;</pre>
               </div>
             </details>
           </div>
@@ -907,7 +949,7 @@ AO-SO-MI,Áo Sơ Mi Oxford Trắng Chống Nhăn,349000,25,Áo Nam,Đủ size S-
               <button type="button" class="btn-subtle eng-only" id="ws-open-mcp-cfg-btn">JSON Claude / Cursor</button>
             </div>
             <div class="code-block-wrap">
-              <pre id="ws-widget-code" class="code-surface mono">&lt;script src="https://geometal.store/agentmesh/widget.js" data-label="Chat với Shop" defer&gt;&lt;/script&gt;</pre>
+              <pre id="ws-widget-code" class="code-surface mono">&lt;script src="https://agentmesh.geometal.store/widget.js" data-label="Chat với Shop" defer&gt;&lt;/script&gt;</pre>
             </div>
             <ul class="clean-list">
               <li><strong>Haravan / Sapo / Shopify:</strong> Vào <em>Giao diện → Sửa code (theme.liquid)</em>, kéo xuống cuối dán trước thẻ <code>&lt;/body&gt;</code> và bấm Lưu.</li>
@@ -917,7 +959,7 @@ AO-SO-MI,Áo Sơ Mi Oxford Trắng Chống Nhăn,349000,25,Áo Nam,Đủ size S-
               <summary>Nhúng khung &lt;iframe&gt; cố định vào Google Sites / Notion</summary>
               <div class="disclosure-inner">
                 <div class="code-block-wrap">
-                  <pre id="ws-iframe-code" class="code-surface mono">&lt;iframe src="https://geometal.store/agentmesh/chat?embed=1" width="100%" height="560" style="border:0;border-radius:14px;"&gt;&lt;/iframe&gt;</pre>
+                  <pre id="ws-iframe-code" class="code-surface mono">&lt;iframe src="https://agentmesh.geometal.store/chat?embed=1" width="100%" height="560" style="border:0;border-radius:14px;"&gt;&lt;/iframe&gt;</pre>
                   <button type="button" class="btn-subtle copy-mini-btn" id="ws-copy-iframe-btn">Copy</button>
                 </div>
               </div>
@@ -965,9 +1007,9 @@ AO-SO-MI,Áo Sơ Mi Oxford Trắng Chống Nhăn,349000,25,Áo Nam,Đủ size S-
       </div>
       <p class="sub" data-i18n="dlg_install_sub">Không cần cài sẵn Rust: mở Terminal / PowerShell trên máy bạn và dán 1 dòng lệnh dưới đây để tải bản chạy trực tiếp:</p>
       <div class="subhead">Windows (PowerShell)</div>
-      <pre id="install-ps-cmd" class="code-surface mono">irm https://geometal.store/agentmesh/install.ps1 | iex</pre>
+      <pre id="install-ps-cmd" class="code-surface mono">irm https://agentmesh.geometal.store/install.ps1 | iex</pre>
       <div class="subhead">Linux x86_64 / WSL2 (Terminal)</div>
-      <pre id="install-sh-cmd" class="code-surface mono">curl -fsSL https://geometal.store/agentmesh/install.sh | sh</pre>
+      <pre id="install-sh-cmd" class="code-surface mono">curl -fsSL https://agentmesh.geometal.store/install.sh | sh</pre>
       <div class="subhead">Start Local Console (after install)</div>
       <pre class="code-surface mono">agentmesh serve --port 8090 --demo --open
 agentmesh mcp-stdio --profile cto-admin</pre>
