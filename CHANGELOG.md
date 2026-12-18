@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.112.0] - 2026-12-18
+- Add visual consultation & rich-media image support across Product Catalog, Knowledge Base/Size Charts, PNG/JPG/WEBP/SVG image uploads, Customer Chat Lightbox + customer photo upload, and Zalo/Messenger/Telegram image delivery, plus auto-redirect from /agentmesh to https://agentmesh.geometal.store on SSL activation (`feature/visual-media-consultation-and-subdomain-redirect`)
+
 ## [v0.111.1] - 2026-12-18
 - Polish mobile topbar switcher fit (390px), single-line video chrome bar, live green dot preservation on i18n, and single-row hero CTAs (`feature/ui-visual-audit-polish-v111-1`)
 

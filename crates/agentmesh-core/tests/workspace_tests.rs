@@ -5,9 +5,9 @@ use serde_json::json;
 
 use agentmesh_core::adapters::rag::{fold_vietnamese, HybridRagAdapter};
 use agentmesh_core::workspace::{
-    answer_guide_question, build_wordpress_plugin_zip, format_vnd, validate_public_http_url,
-    CatalogItem, ChatLogEntry, CustomHttpTool, FacebookConfig, ShopProfile, TelegramConfig,
-    WorkspaceStore, ZaloConfig,
+    answer_guide_question, build_wordpress_plugin_zip, format_vnd, render_preset_visual_svg,
+    validate_public_http_url, CatalogItem, ChatLogEntry, CustomHttpTool, FacebookConfig,
+    ShopProfile, TelegramConfig, WorkspaceStore, ZaloConfig,
 };
 
 fn temp_dir(name: &str) -> PathBuf {
@@ -92,6 +92,7 @@ fn test_vietnamese_rag_csv_persistence_and_ssrf_guard() {
         stock: 15,
         category: String::new(),
         notes: String::new(),
+        image_url: String::new(),
     });
     assert!(added.sku.starts_with("SP-"));
     assert_eq!(added.category, "Sản phẩm");
@@ -215,6 +216,39 @@ fn test_vietnamese_rag_csv_persistence_and_ssrf_guard() {
         "https://geometal.store/agentmesh",
     );
     assert!(guide_fb["reply"].as_str().unwrap().contains("Messenger"));
+
+    // Verify Rich-Media Visual Catalog, Preset SVG, Upload & Security Guards (v0.112.0)
+    assert!(render_preset_visual_svg("polo-01.svg").is_some());
+    assert!(render_preset_visual_svg("size-chart.svg").is_some());
+
+    let csv_img = ws3
+        .import_csv("sku,name,price_vnd,stock,category,notes,image_url\nTEST-IMG,Mẫu Test Ảnh,199000,12,Áo,Có ảnh minh họa,/api/v1/media/preset/polo-01.svg\n")
+        .unwrap();
+    assert_eq!(csv_img, 1);
+    let img_hit = ws3.search_catalog("Mẫu Test Ảnh", 2);
+    assert_eq!(img_hit[0].image_url, "/api/v1/media/preset/polo-01.svg");
+
+    let png_b64 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+    let (fid, mime, sz) = ws3
+        .save_uploaded_media_base64("sample.png", "image/png", png_b64)
+        .unwrap();
+    assert_eq!(mime, "image/png");
+    assert!(sz > 20);
+    assert!(fid.ends_with(".png"));
+    assert!(ws3.get_uploaded_media(&fid).is_some());
+    assert!(ws3.get_uploaded_media("../etc/passwd").is_none());
+    assert!(ws3
+        .save_uploaded_media_base64(
+            "bad.svg",
+            "image/svg+xml",
+            "PHN2Zz48c2NyaXB0PmFsZXJ0KDEpPC9zY3JpcHQ+PC9zdmc+"
+        )
+        .is_err());
+
+    let updated = ws3
+        .update_catalog_item_image("TEST-IMG", &format!("/uploads/{fid}"))
+        .unwrap();
+    assert_eq!(updated.image_url, format!("/uploads/{fid}"));
 
     let _ = fs::remove_dir_all(&dir);
 }
