@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.104.0] - 2026-12-18
+- Add dedicated Product Landing Page (/), Step-by-Step Docs Portal (/docs), /app Control Plane route, Vietnamese/English guides, and Nginx video media proxy (`feature/landing-page-docs-and-video`)
+
 ## [v0.103.0] - 2026-12-18
 - Add plain-language VI/EN onboarding hero, 3 guided 1-click scenarios, in-place results, and plain nav labels (`feature/first-time-user-onboarding-vi-en`)
 
