@@ -119,7 +119,7 @@
   window.agentmeshJumpView = function (viewName, trigger) {
     switchView(viewName);
     if (viewName === 'workspace' && trigger) {
-      if (trigger === 'embed-web' || trigger === 'embed-wp' || trigger === 'embed-social' || trigger === 'embed-iframe' || trigger === 'embed-mcp') {
+      if (['embed-web', 'embed-wp', 'embed-social', 'embed-messenger', 'embed-telegram', 'embed-iframe', 'embed-mcp'].includes(trigger)) {
         activateEmbedTab(trigger);
         document.getElementById('ws-step-2')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       } else {
@@ -260,7 +260,7 @@
   }
 
   async function refreshAll() {
-    const [health, roi, hitl, mcpInsp, audit, traces, wfs, tools, adapters, calls, feats, catalogRes, kbRes, ctRes, llmRes, profileRes, ordersRes, logsRes, zaloRes] =
+    const [health, roi, hitl, mcpInsp, audit, traces, wfs, tools, adapters, calls, feats, catalogRes, kbRes, ctRes, llmRes, profileRes, ordersRes, logsRes, zaloRes, tgRes, fbRes] =
       await Promise.all([
         apiGet('/health'),
         apiGet('/api/v1/roi/summary'),
@@ -281,6 +281,8 @@
         apiGet('/api/v1/workspace/orders'),
         apiGet('/api/v1/workspace/chat-logs'),
         apiGet('/api/v1/integrations/zalo'),
+        apiGet('/api/v1/integrations/telegram'),
+        apiGet('/api/v1/integrations/facebook'),
       ]);
 
     document.getElementById('status-pill-text').textContent = currentLang === 'vi'
@@ -461,6 +463,33 @@ let tools = client.list_mcp_tools().await?;`;
       if (zaloOaIn && document.activeElement !== zaloOaIn && zaloRes.config.oa_id) {
         zaloOaIn.value = zaloRes.config.oa_id;
       }
+    }
+
+    // Facebook Messenger & Telegram Configs
+    const fbHook = document.getElementById('ws-fb-webhook-url');
+    const fbVer = document.getElementById('ws-fb-verify-token');
+    const fbStat = document.getElementById('ws-fb-status');
+    const fbPid = document.getElementById('ws-fb-page-id');
+    if (fbHook) fbHook.textContent = `${pubBase}/api/v1/webhooks/facebook`;
+    if (fbVer && fbRes && fbRes.config) fbVer.textContent = fbRes.config.verify_token || 'agentmesh-fb-verify';
+    if (fbStat && fbRes && fbRes.config) {
+      fbStat.textContent = fbRes.config.has_page_token
+        ? `Messenger Live (${fbRes.config.token_hint})`
+        : 'Chưa gắn Page Token (Đang bật giả lập)';
+      fbStat.className = `badge-chip ${fbRes.config.has_page_token ? 'badge-green' : ''}`;
+      if (fbPid && document.activeElement !== fbPid && fbRes.config.page_id) {
+        fbPid.value = fbRes.config.page_id;
+      }
+    }
+
+    const tgHook = document.getElementById('ws-tg-webhook-url');
+    const tgStat = document.getElementById('ws-tg-status');
+    if (tgHook) tgHook.textContent = `${pubBase}/api/v1/webhooks/telegram`;
+    if (tgStat && tgRes && tgRes.config) {
+      tgStat.textContent = tgRes.config.has_bot_token
+        ? `Telegram Live (${tgRes.config.token_hint})`
+        : 'Chưa gắn Bot Token (Đang bật giả lập)';
+      tgStat.className = `badge-chip ${tgRes.config.has_bot_token ? 'badge-green' : ''}`;
     }
 
     // Shop Profile, Catalog (with delete), KB (with delete), Orders & Chat Logs Inbox
@@ -1372,6 +1401,99 @@ let tools = client.list_mcp_tools().await?;`;
       window.AgentMeshWidget.openCustomerPreview();
     } else {
       window.open(`${BASE}/chat`, '_blank', 'noopener');
+    }
+  });
+
+  // Facebook Messenger & Telegram Handlers
+  document.getElementById('ws-copy-fb-hook-btn')?.addEventListener('click', () => {
+    navigator.clipboard?.writeText(document.getElementById('ws-fb-webhook-url')?.textContent || '');
+    showToast('Đã copy Webhook Facebook Messenger!', 'ok');
+  });
+  document.getElementById('ws-copy-fb-token-btn')?.addEventListener('click', () => {
+    navigator.clipboard?.writeText(document.getElementById('ws-fb-verify-token')?.textContent || '');
+    showToast('Đã copy Verify Token!', 'ok');
+  });
+  document.getElementById('ws-fb-save-btn')?.addEventListener('click', async () => {
+    try {
+      const res = await apiPost('/api/v1/integrations/facebook', {
+        page_id: document.getElementById('ws-fb-page-id')?.value || '',
+        page_access_token: document.getElementById('ws-fb-token')?.value || null,
+        app_secret: document.getElementById('ws-fb-secret')?.value || null,
+        verify_token: document.getElementById('ws-fb-verify-token')?.textContent || 'agentmesh-fb-verify',
+        auto_reply: true,
+      });
+      showToast(res.config?.has_page_token ? `Đã kết nối Fanpage (${res.config.token_hint})` : 'Đã lưu cấu hình Messenger', 'ok');
+      await refreshAll();
+    } catch (err) {
+      showToast(err.message, 'err');
+    }
+  });
+  document.getElementById('ws-fb-sim-btn')?.addEventListener('click', async () => {
+    const out = document.getElementById('ws-fb-sim-out');
+    if (out) out.textContent = 'Đang gửi sự kiện Messenger giả lập...';
+    try {
+      const res = await apiPost('/api/v1/webhooks/facebook', {
+        object: 'page',
+        entry: [{
+          messaging: [{
+            sender: { id: 'fb-psid-9901' },
+            message: { text: 'Áo polo giá bao nhiêu?' },
+          }],
+        }],
+      });
+      if (out) {
+        out.textContent = `📥 Khách Messenger inbox: "Áo polo giá bao nhiêu?"\n📤 Bot tự động trả lời Fanpage:\n\n${res.reply}\n\n[Trạng thái gửi Meta API: ${res.facebook_delivery?.mode || (res.facebook_delivery?.delivered ? 'Đã gửi thật' : 'Dry-run')}]`;
+      }
+      showToast('Bot đã xử lý tin nhắn Facebook Messenger!', 'ok');
+      await refreshAll();
+    } catch (err) {
+      if (out) out.textContent = `Lỗi: ${err.message}`;
+      showToast(err.message, 'err');
+    }
+  });
+
+  document.getElementById('ws-copy-tg-hook-btn')?.addEventListener('click', () => {
+    navigator.clipboard?.writeText(document.getElementById('ws-tg-webhook-url')?.textContent || '');
+    showToast('Đã copy Webhook Telegram!', 'ok');
+  });
+  document.getElementById('ws-tg-save-btn')?.addEventListener('click', async () => {
+    try {
+      const res = await apiPost('/api/v1/integrations/telegram', {
+        bot_token: document.getElementById('ws-tg-token')?.value || null,
+        bot_username: '',
+        secret_token: 'agentmesh-tg-secret',
+        auto_reply: true,
+      });
+      const regOk = res.webhook_registration?.registered;
+      showToast(
+        regOk ? 'Đã lưu Bot Token & Tự gắn Webhook Telegram thành công!' : `Đã lưu Bot Token (${res.config?.token_hint || 'ok'})`,
+        'ok'
+      );
+      await refreshAll();
+    } catch (err) {
+      showToast(err.message, 'err');
+    }
+  });
+  document.getElementById('ws-tg-sim-btn')?.addEventListener('click', async () => {
+    const out = document.getElementById('ws-tg-sim-out');
+    if (out) out.textContent = 'Đang gửi sự kiện Telegram giả lập...';
+    try {
+      const res = await apiPost('/api/v1/webhooks/telegram', {
+        update_id: Date.now(),
+        message: {
+          chat: { id: 88001122 },
+          from: { first_name: 'Khách Telegram' },
+          text: 'Áo polo giá bao nhiêu?',
+        },
+      });
+      if (out) {
+        out.textContent = `📥 Khách nhắn trên Telegram: "Áo polo giá bao nhiêu?"\n📤 Bot tự động trả lời Telegram:\n\n${res.reply}\n\n[Trạng thái Telegram sendMessage: ${res.telegram_delivery?.mode || (res.telegram_delivery?.delivered ? 'Đã gửi thật' : 'Dry-run')}]`;
+      }
+      showToast('Bot đã xử lý tin nhắn Telegram!', 'ok');
+      await refreshAll();
+    } catch (err) {
+      if (out) out.textContent = `Lỗi: ${err.message}`;
+      showToast(err.message, 'err');
     }
   });
 

@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use chrono::Utc;
+use hmac::{Hmac, Mac};
 use parking_lot::RwLock;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -152,6 +153,82 @@ pub struct ZaloConfigPublic {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TelegramConfig {
+    #[serde(default)]
+    pub bot_token: Option<String>,
+    #[serde(default)]
+    pub bot_username: String,
+    #[serde(default = "default_tg_secret")]
+    pub secret_token: String,
+    #[serde(default = "default_true")]
+    pub auto_reply: bool,
+}
+
+fn default_tg_secret() -> String {
+    "agentmesh-tg-secret".into()
+}
+
+impl Default for TelegramConfig {
+    fn default() -> Self {
+        Self {
+            bot_token: None,
+            bot_username: String::new(),
+            secret_token: default_tg_secret(),
+            auto_reply: true,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TelegramConfigPublic {
+    pub bot_username: String,
+    pub has_bot_token: bool,
+    pub token_hint: String,
+    pub secret_token: String,
+    pub auto_reply: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FacebookConfig {
+    #[serde(default)]
+    pub page_id: String,
+    #[serde(default)]
+    pub page_access_token: Option<String>,
+    #[serde(default)]
+    pub app_secret: Option<String>,
+    #[serde(default = "default_fb_verify")]
+    pub verify_token: String,
+    #[serde(default = "default_true")]
+    pub auto_reply: bool,
+}
+
+fn default_fb_verify() -> String {
+    "agentmesh-fb-verify".into()
+}
+
+impl Default for FacebookConfig {
+    fn default() -> Self {
+        Self {
+            page_id: String::new(),
+            page_access_token: None,
+            app_secret: None,
+            verify_token: default_fb_verify(),
+            auto_reply: true,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FacebookConfigPublic {
+    pub page_id: String,
+    pub has_page_token: bool,
+    pub token_hint: String,
+    pub has_app_secret: bool,
+    pub verify_token: String,
+    pub auto_reply: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ChatReply {
     pub reply: String,
     pub mode: String,
@@ -172,6 +249,8 @@ pub struct WorkspaceStore {
     orders: RwLock<Vec<CustomerOrder>>,
     chat_logs: RwLock<Vec<ChatLogEntry>>,
     zalo_config: RwLock<ZaloConfig>,
+    telegram_config: RwLock<TelegramConfig>,
+    facebook_config: RwLock<FacebookConfig>,
     http: reqwest::Client,
 }
 
@@ -217,6 +296,16 @@ impl WorkspaceStore {
             .and_then(|d| load_json::<ZaloConfig>(&d.join("zalo_config.json")))
             .unwrap_or_default();
 
+        let telegram_config = dir
+            .as_ref()
+            .and_then(|d| load_json::<TelegramConfig>(&d.join("telegram_config.json")))
+            .unwrap_or_default();
+
+        let facebook_config = dir
+            .as_ref()
+            .and_then(|d| load_json::<FacebookConfig>(&d.join("facebook_config.json")))
+            .unwrap_or_default();
+
         let http = reqwest::Client::builder()
             .timeout(Duration::from_secs(10))
             .build()
@@ -231,6 +320,8 @@ impl WorkspaceStore {
             orders: RwLock::new(orders),
             chat_logs: RwLock::new(chat_logs),
             zalo_config: RwLock::new(zalo_config),
+            telegram_config: RwLock::new(telegram_config),
+            facebook_config: RwLock::new(facebook_config),
             http,
         }
     }
@@ -852,6 +943,206 @@ impl WorkspaceStore {
         }))
     }
 
+    pub fn get_telegram_public(&self) -> TelegramConfigPublic {
+        let cfg = self.telegram_config.read();
+        let tok = cfg.bot_token.as_deref().unwrap_or("");
+        let hint = mask_secret_hint(tok);
+        TelegramConfigPublic {
+            bot_username: cfg.bot_username.clone(),
+            has_bot_token: !tok.is_empty(),
+            token_hint: hint,
+            secret_token: cfg.secret_token.clone(),
+            auto_reply: cfg.auto_reply,
+        }
+    }
+
+    pub fn set_telegram_config(&self, incoming: TelegramConfig) -> TelegramConfigPublic {
+        let mut guard = self.telegram_config.write();
+        guard.bot_username = incoming
+            .bot_username
+            .trim()
+            .trim_start_matches('@')
+            .to_string();
+        if !incoming.secret_token.trim().is_empty() {
+            guard.secret_token = incoming.secret_token.trim().to_string();
+        }
+        guard.auto_reply = incoming.auto_reply;
+        if let Some(t) = incoming.bot_token {
+            let trimmed = t.trim().to_string();
+            if !trimmed.is_empty() {
+                guard.bot_token = Some(trimmed);
+            }
+        }
+        self.persist_json("telegram_config.json", &*guard);
+        drop(guard);
+        self.get_telegram_public()
+    }
+
+    pub fn verify_telegram_secret(&self, header: Option<&str>) -> bool {
+        let cfg = self.telegram_config.read();
+        let has_token = cfg
+            .bot_token
+            .as_deref()
+            .map(|s| !s.trim().is_empty())
+            .unwrap_or(false);
+        if !has_token {
+            return true;
+        }
+        match header {
+            Some(h) => h.trim() == cfg.secret_token.trim(),
+            None => false,
+        }
+    }
+
+    pub async fn register_telegram_webhook(&self, webhook_url: &str) -> Result<Value, String> {
+        let cfg = self.telegram_config.read().clone();
+        let Some(token) = cfg.bot_token.filter(|t| !t.trim().is_empty()) else {
+            return Ok(json!({ "registered": false, "mode": "dry_run_no_token" }));
+        };
+        let url = format!("https://api.telegram.org/bot{token}/setWebhook");
+        let resp = self
+            .http
+            .post(url)
+            .json(&json!({
+                "url": webhook_url,
+                "secret_token": cfg.secret_token,
+            }))
+            .send()
+            .await
+            .map_err(|e| format!("Telegram setWebhook failed: {e}"))?;
+        let status = resp.status().as_u16();
+        let body: Value = resp.json().await.unwrap_or_else(|_| json!({}));
+        Ok(json!({
+            "registered": body["ok"].as_bool().unwrap_or((200..300).contains(&status)),
+            "http_status": status,
+            "telegram_response": body
+        }))
+    }
+
+    pub async fn send_telegram_reply(&self, chat_id: i64, text: &str) -> Result<Value, String> {
+        let cfg = self.telegram_config.read().clone();
+        let Some(token) = cfg.bot_token.filter(|t| !t.trim().is_empty()) else {
+            return Ok(json!({ "delivered": false, "mode": "dry_run_no_token" }));
+        };
+        if !cfg.auto_reply || chat_id == 0 {
+            return Ok(json!({ "delivered": false, "mode": "auto_reply_disabled" }));
+        }
+        let url = format!("https://api.telegram.org/bot{token}/sendMessage");
+        let resp = self
+            .http
+            .post(url)
+            .json(&json!({
+                "chat_id": chat_id,
+                "text": text,
+            }))
+            .send()
+            .await
+            .map_err(|e| format!("Telegram sendMessage failed: {e}"))?;
+        let status = resp.status().as_u16();
+        let body: Value = resp.json().await.unwrap_or_else(|_| json!({}));
+        Ok(json!({
+            "delivered": body["ok"].as_bool().unwrap_or((200..300).contains(&status)),
+            "http_status": status,
+            "telegram_response": body
+        }))
+    }
+
+    pub fn get_facebook_public(&self) -> FacebookConfigPublic {
+        let cfg = self.facebook_config.read();
+        let tok = cfg.page_access_token.as_deref().unwrap_or("");
+        FacebookConfigPublic {
+            page_id: cfg.page_id.clone(),
+            has_page_token: !tok.is_empty(),
+            token_hint: mask_secret_hint(tok),
+            has_app_secret: cfg
+                .app_secret
+                .as_deref()
+                .map(|s| !s.trim().is_empty())
+                .unwrap_or(false),
+            verify_token: cfg.verify_token.clone(),
+            auto_reply: cfg.auto_reply,
+        }
+    }
+
+    pub fn set_facebook_config(&self, incoming: FacebookConfig) -> FacebookConfigPublic {
+        let mut guard = self.facebook_config.write();
+        guard.page_id = incoming.page_id.trim().to_string();
+        if !incoming.verify_token.trim().is_empty() {
+            guard.verify_token = incoming.verify_token.trim().to_string();
+        }
+        guard.auto_reply = incoming.auto_reply;
+        if let Some(t) = incoming.page_access_token {
+            let trimmed = t.trim().to_string();
+            if !trimmed.is_empty() {
+                guard.page_access_token = Some(trimmed);
+            }
+        }
+        if let Some(s) = incoming.app_secret {
+            let trimmed = s.trim().to_string();
+            if !trimmed.is_empty() {
+                guard.app_secret = Some(trimmed);
+            }
+        }
+        self.persist_json("facebook_config.json", &*guard);
+        drop(guard);
+        self.get_facebook_public()
+    }
+
+    pub fn verify_facebook_hub_token(&self, provided: &str) -> bool {
+        let cfg = self.facebook_config.read();
+        !provided.trim().is_empty() && provided.trim() == cfg.verify_token.trim()
+    }
+
+    /// Verify Meta Messenger `X-Hub-Signature-256: sha256=<hex>` when app_secret is configured.
+    pub fn verify_facebook_signature(&self, raw_body: &str, sig_header: Option<&str>) -> bool {
+        let cfg = self.facebook_config.read();
+        let Some(ref secret) = cfg.app_secret else {
+            return true;
+        };
+        if secret.trim().is_empty() {
+            return true;
+        }
+        let Some(hdr) = sig_header else {
+            return false;
+        };
+        let provided = hdr.trim().strip_prefix("sha256=").unwrap_or(hdr.trim());
+        let Ok(mut mac) = Hmac::<Sha256>::new_from_slice(secret.trim().as_bytes()) else {
+            return false;
+        };
+        mac.update(raw_body.as_bytes());
+        let expected = hex::encode(mac.finalize().into_bytes());
+        expected.eq_ignore_ascii_case(provided)
+    }
+
+    pub async fn send_facebook_reply(&self, psid: &str, text: &str) -> Result<Value, String> {
+        let cfg = self.facebook_config.read().clone();
+        let Some(token) = cfg.page_access_token.filter(|t| !t.trim().is_empty()) else {
+            return Ok(json!({ "delivered": false, "mode": "dry_run_no_token" }));
+        };
+        if !cfg.auto_reply || psid.trim().is_empty() {
+            return Ok(json!({ "delivered": false, "mode": "auto_reply_disabled" }));
+        }
+        let url = format!("https://graph.facebook.com/v21.0/me/messages?access_token={token}");
+        let resp = self
+            .http
+            .post(url)
+            .json(&json!({
+                "messaging_type": "RESPONSE",
+                "recipient": { "id": psid },
+                "message": { "text": text }
+            }))
+            .send()
+            .await
+            .map_err(|e| format!("Meta Send API failed: {e}"))?;
+        let status = resp.status().as_u16();
+        let body: Value = resp.json().await.unwrap_or_else(|_| json!({}));
+        Ok(json!({
+            "delivered": (200..300).contains(&status),
+            "http_status": status,
+            "facebook_response": body
+        }))
+    }
+
     pub async fn call_byok_llm(
         &self,
         system_prompt: &str,
@@ -1245,13 +1536,57 @@ pub fn answer_guide_question(question: &str, base_url: &str) -> Value {
         });
     }
 
-    if q.contains("zalo")
+    if q.contains("telegram") || q.contains("botfather") {
+        return json!({
+            "reply": format!(
+                "Gắn Bot lên Telegram cực nhanh trong 30 giây:\n\n1. Mở @BotFather trên Telegram, gõ /newbot để lấy mã Bot Token.\n2. Mở Tab 3 (Telegram Bot) bên dưới và dán Token vào → bấm \"Lưu & Tự gắn Webhook Telegram\".\n3. Khách nhắn trên Telegram là Bot tự động tra giá, tồn kho, che SĐT và gửi về Hộp thư của bạn ngay!\nWebhook: {base}/api/v1/webhooks/telegram"
+            ),
+            "actions": [
+                {
+                    "label": "Mở Tab 3: Kết nối Telegram ngay",
+                    "href": format!("{base}/app?view=workspace"),
+                    "view": "workspace",
+                    "trigger": "embed-telegram"
+                }
+            ],
+            "quick_replies": [
+                "Gắn lên Facebook Messenger sao?",
+                "Không có website dùng Zalo sao?",
+                "Nhúng lên WordPress thì sao?"
+            ]
+        });
+    }
+
+    if q.contains("messenger")
         || q.contains("facebook")
+        || q.contains("fanpage")
+        || q.contains("meta")
+    {
+        return json!({
+            "reply": format!(
+                "Kết nối thẳng vào Facebook Messenger (Fanpage) qua 3 bước:\n\n1. Mở Tab 2 (Facebook Messenger), copy Webhook URL ({base}/api/v1/webhooks/facebook) và Verify Token (agentmesh-fb-verify).\n2. Dán vào Meta Developers → Messenger → Webhooks (bấm Verify and Save).\n3. Điền Page Access Token vào mục Cài đặt Fanpage → Khách nhắn Fanpage là Bot trả lời tự động ngay trong Messenger!"
+            ),
+            "actions": [
+                {
+                    "label": "Mở Tab 2: Facebook Messenger",
+                    "href": format!("{base}/app?view=workspace"),
+                    "view": "workspace",
+                    "trigger": "embed-messenger"
+                }
+            ],
+            "quick_replies": [
+                "Gắn lên Telegram thì sao?",
+                "Không có website dùng Zalo sao?",
+                "Nhúng lên WordPress thì sao?"
+            ]
+        });
+    }
+
+    if q.contains("zalo")
         || q.contains("tiktok")
         || q.contains("khong co web")
         || q.contains("qr")
         || q.contains("quay")
-        || q.contains("fanpage")
         || q.contains("bio")
     {
         return json!({
@@ -1518,6 +1853,16 @@ function agentmesh_chat_settings_page() {{
         ("agentmesh-chat/agentmesh-chat.php", plugin_php.as_bytes()),
         ("agentmesh-chat/readme.txt", readme_txt.as_bytes()),
     ])
+}
+
+fn mask_secret_hint(tok: &str) -> String {
+    if tok.len() >= 8 {
+        format!("{}...{}", &tok[..4], &tok[tok.len() - 4..])
+    } else if tok.is_empty() {
+        String::new()
+    } else {
+        "****".into()
+    }
 }
 
 fn crc32_ieee(data: &[u8]) -> u32 {
