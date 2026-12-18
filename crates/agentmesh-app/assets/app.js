@@ -644,12 +644,288 @@ let tools = client.list_mcp_tools().await?;`;
     setTimeout(() => { btn.textContent = 'Copy Rust SDK'; }, 1800);
   });
 
-  // URL ?view= and ?theme= deep-link & initial load
+  const I18N = {
+    vi: {
+      top_cmd: 'Tìm nhanh',
+      top_mcp: 'Cắm Chatbot (MCP)',
+      top_install: 'Cài về máy',
+      rail_title: 'MENU CHỨC NĂNG',
+      nav_overview: 'Trang chủ & Demo',
+      nav_a2a: 'Trợ lý AI Đa nhiệm',
+      nav_workflows: 'Quy trình & Duyệt',
+      nav_traces: 'Nhật ký AI chạy',
+      nav_mcp: 'Cắm Chatbot (MCP)',
+      nav_adapters: 'Dữ liệu Công ty',
+      nav_voice: 'Tổng đài Giọng nói',
+      nav_governance: 'Bảo mật & SDK',
+      hero_badge: 'Bản Demo Tương Tác · Dữ liệu công ty mẫu (Acme Enterprise)',
+      hero_zero_deps: '100% Pure Rust · An toàn & Kiểm soát được',
+      hero_title: 'Cầu nối giúp AI làm việc trực tiếp với Dữ liệu & Hệ thống Doanh nghiệp',
+      hero_desc: 'Thay vì AI chỉ trả lời lý thuyết chung chung, hệ thống này nối AI vào Đơn hàng, Hồ sơ Khách hàng (CRM) và Tài liệu nội bộ để tự động chăm sóc khách, tư vấn bán hàng & nghe tổng đài — luôn có sếp duyệt trước khi thực hiện lệnh quan trọng.',
+      hero_cta_try: 'Chạy thử 1 tình huống ngay (10 giây)',
+      hero_cta_install: 'Tải về chạy trên máy riêng',
+      hero_cta_mcp: 'Cách cắm vào Claude / Cursor',
+      pil1_title: '1. Nối vào dữ liệu thật của công ty',
+      pil1_desc: 'Đọc trạng thái đơn hàng, thông tin khách hàng CRM và quy định nội bộ (không đoán mò).',
+      pil2_title: '2. Phục vụ đa kênh tức thì',
+      pil2_desc: 'AI tự phối hợp trả lời khách, nghe gọi tổng đài giọng nói, hoặc cắm vào chatbot sẵn có.',
+      pil3_title: '3. Có người duyệt & Chống lộ thông tin',
+      pil3_desc: 'Việc nhạy cảm (bù tiền SLA, giảm giá) dừng chờ duyệt; tự ẩn email/SĐT & khóa lịch sử.',
+      scen_heading: 'Chọn 1 tình huống thực tế bên dưới để bấm thử ngay (không cần biết kỹ thuật)',
+      scen_sub: 'Mỗi nút dưới đây chạy trực tiếp lên server thật trên VPS và hiện kết quả từng bước ngay bên dưới.',
+      scen1_tag: 'Tình huống 1 · Chăm sóc khách',
+      scen1_title: 'Khách hỏi đơn hàng bị giao trễ',
+      scen1_desc: 'AI tự tra mã đơn ORD-1001, kiểm tra chính sách đền bù SLA, đề xuất hướng xử lý và gói nâng cấp phù hợp.',
+      scen1_btn: 'Thử tình huống này →',
+      scen2_tag: 'Tình huống 2 · Bán hàng',
+      scen2_title: 'Rà soát khách sắp rời bỏ & tuân thủ',
+      scen2_desc: 'AI quét hồ sơ Meridian Logistics, đối chiếu nhật ký an toàn và đề xuất phương án giữ chân khách VIP.',
+      scen2_btn: 'Thử tình huống này →',
+      scen3_tag: 'Tình huống 3 · Tổng đài Voice AI',
+      scen3_title: 'Khách gọi điện thoại trực tiếp',
+      scen3_desc: 'Mô phỏng luồng âm thanh WebSocket thật: nhận giọng nói → hỏi dữ liệu công ty → trả lời trong vài mili-giây.',
+      scen3_btn: 'Thử cuộc gọi Voice AI →',
+      demo_res_title: 'Kết quả thực tế khi chạy thử sẽ hiện tại đây',
+      demo_res_idle: 'Chưa chạy tình huống nào',
+      demo_res_hint: 'Hãy bấm một nút "Thử tình huống này →" ở trên để xem AI tra cứu dữ liệu mẫu (Acme Enterprise) và trả lời ra sao.',
+      demo_step1: '1. Câu hỏi của khách hàng:',
+      demo_step2: '2. Hệ thống nội bộ AI vừa tự động kiểm tra:',
+      demo_step3: '3. Câu trả lời hoàn chỉnh AI gửi lại:',
+      demo_jump_hitl: 'Xem hàng chờ sếp duyệt →',
+      demo_jump_trace: 'Xem chi tiết tốc độ chạy →',
+      demo_jump_mcp: 'Thử gọi từng công cụ MCP →',
+      kpi_val_lbl: 'Giá trị xử lý ước tính',
+      kpi_val_hint: 'Tổng giá trị đơn/cơ hội AI đã hỗ trợ',
+      kpi_roi_lbl: 'Hiệu suất hoàn vốn (ROI)',
+      kpi_roi_hint: 'So với chi phí token AI tiêu tốn',
+      kpi_hrs_lbl: 'Số giờ nhân viên tiết kiệm',
+      kpi_hrs_hint: 'Thời gian tra cứu & soạn phản hồi tự động',
+      kpi_cost_lbl: 'Chi phí mô hình AI',
+      kpi_cost_hint: 'Chi phí tính theo lượng dữ liệu đã chạy',
+      eng_heading: 'Bảng theo dõi chi tiết hệ thống (Dành cho Kỹ sư / CTO)',
+      eng_sub: 'Kiến trúc luồng xử lý đa Agent, hàng đợi duyệt lệnh, log chatbot MCP và chuỗi nhật ký chống sửa đổi.',
+      eng_btn_a2a: 'Mở phòng thí nghiệm AI',
+      eng_btn_sync: 'Làm mới số liệu',
+      v2_title: 'Trợ lý AI Đa nhiệm (Giao tiếp nhiều AI cùng lúc)',
+      v2_sub: 'Nhập câu hỏi bất kỳ — hệ thống tự phân công chuyên gia Chăm sóc khách, Bán hàng & Pháp chế cùng kiểm tra dữ liệu và tổng hợp câu trả lời.',
+      v3_title: 'Quy trình tự động & Hàng chờ Sếp duyệt (HITL)',
+      v3_sub: 'Khi AI muốn thực hiện việc nhạy cảm (như đền bù tiền cho khách), hệ thống tự tạm dừng chờ bạn bấm Duyệt (Approve) hoặc Từ chối (Reject).',
+      v3_btn: 'Tạo 1 quy trình mẫu tạm dừng',
+      v4_title: 'Nhật ký chi tiết từng bước AI đã chạy',
+      v4_sub: 'Giống bảng soi X-quang: giúp bạn biết AI mất bao nhiêu mili-giây ở bước nào và tiêu hết bao nhiêu token.',
+      v5_title: 'Cổng kết nối Chatbot ngoài qua chuẩn MCP',
+      v5_sub: 'Biến hệ thống thành "bộ đồ nghề" 26 công cụ để Claude Desktop, Cursor, Windsurf hay ChatGPT tự tra cứu dữ liệu công ty bạn theo đúng quyền hạn.',
+      v5_btn: 'Lấy file cấu hình cho Chatbot',
+      v6_title: 'Kho dữ liệu Doanh nghiệp đang kết nối',
+      v6_sub: 'Dữ liệu mẫu bên trong gồm CRM Khách hàng, Đơn hàng ERP và Kho tài liệu quy định công ty (RAG). Hãy thử gõ tên công ty để tìm thử.',
+      v7_title: 'Tổng đài Giọng nói AI (Hỗ trợ ngắt lời giữa chừng)',
+      v7_sub: 'Mô phỏng khách hàng gọi điện nói chuyện trực tiếp với AI qua WebSocket: nhận diện giọng nói, cho phép khách nói xen vào (Barge-In) và lưu lại lịch sử cuộc gọi.',
+      v8_title: 'Sổ cái Bảo mật, 50 Tính năng & Code tích hợp',
+      v8_sub: 'Mọi hành động của AI đều được khóa bằng chữ ký SHA-256 chống giả mạo. Kỹ sư có thể bật/tắt 50 tính năng bên dưới hoặc nhúng thẳng bằng Rust SDK.',
+      v8_btn: 'Kiểm tra chữ ký SHA-256',
+      dlg_install_title: 'Tải & Chạy AgentMesh-RS ngay trên máy của bạn',
+      dlg_install_sub: 'Không cần cài sẵn Rust: mở Terminal / PowerShell trên máy bạn và dán 1 dòng lệnh dưới đây để tải bản chạy trực tiếp:',
+    },
+    en: {
+      top_cmd: 'Command Palette',
+      top_mcp: 'MCP Config',
+      top_install: 'Install Local',
+      rail_title: 'CONTROL PLANE',
+      nav_overview: 'Home & Live Demo',
+      nav_a2a: 'Multi-Agent AI',
+      nav_workflows: 'Workflows & Approvals',
+      nav_traces: 'Execution Traces',
+      nav_mcp: 'Chatbot Hub (MCP)',
+      nav_adapters: 'Company Data',
+      nav_voice: 'Voice AI Studio',
+      nav_governance: 'Security & SDK',
+      hero_badge: 'Interactive Sandbox · Sample Company Data (Acme Enterprise)',
+      hero_zero_deps: '100% Pure Rust · Audited & Human-Approved',
+      hero_title: 'Connect AI Directly to Your Company Data & Operations',
+      hero_desc: 'Instead of generic answers, AgentMesh-RS wires AI directly into ERP orders, CRM customer profiles, and internal policies to automate support, sales advisory, and voice calls — with human approval gates before sensitive actions.',
+      hero_cta_try: 'Try a Live Scenario (10 sec)',
+      hero_cta_install: 'Install & Run Locally',
+      hero_cta_mcp: 'Connect Claude / Cursor (MCP)',
+      pil1_title: '1. Real Company Data',
+      pil1_desc: 'Reads live ERP orders, CRM customer records, and policy docs instead of guessing.',
+      pil2_title: '2. Omnichannel Automation',
+      pil2_desc: 'Runs specialist AI agents, full-duplex Voice AI, and external MCP chatbots from one core.',
+      pil3_title: '3. Human Approval & Security',
+      pil3_desc: 'High-impact actions pause for sign-off; PII is redacted and every hop is SHA-256 audited.',
+      scen_heading: 'Pick a real-world business scenario to test right now (zero setup required)',
+      scen_sub: 'Each button triggers the live Pure-Rust backend on this VPS and shows the step-by-step output below.',
+      scen1_tag: 'Scenario 1 · Customer Care',
+      scen1_title: 'Delayed Order & SLA Inquiry',
+      scen1_desc: 'AI inspects order ORD-1001, checks SLA credit rules, drafts support action, and recommends an Enterprise upgrade.',
+      scen1_btn: 'Run This Scenario →',
+      scen2_tag: 'Scenario 2 · Sales & Compliance',
+      scen2_title: 'VIP Churn Risk & Audit Check',
+      scen2_desc: 'AI scans Meridian Logistics CRM profile, verifies compliance ledger, and prepares an executive save plan.',
+      scen2_btn: 'Run This Scenario →',
+      scen3_tag: 'Scenario 3 · Voice AI Hotline',
+      scen3_title: 'Live Customer Phone Call',
+      scen3_desc: 'Streams real WebSocket audio frames: speech recognition → company data lookup → sub-second voice reply.',
+      scen3_btn: 'Stream Voice Call →',
+      demo_res_title: 'Live Scenario Result',
+      demo_res_idle: 'Ready to run',
+      demo_res_hint: 'Click any "Run This Scenario →" button above to see AI query sample company systems and answer.',
+      demo_step1: '1. Customer Request:',
+      demo_step2: '2. Internal Systems AI Checked Automatically:',
+      demo_step3: '3. Final Synthesized Response:',
+      demo_jump_hitl: 'Inspect Approval Queue →',
+      demo_jump_trace: 'Inspect Trace Timings →',
+      demo_jump_mcp: 'Try 26 MCP Tools →',
+      kpi_val_lbl: 'Business Value Attributed',
+      kpi_val_hint: 'Estimated order/upsell value handled by AI',
+      kpi_roi_lbl: 'Net ROI Multiple',
+      kpi_roi_hint: 'Value generated relative to LLM token spend',
+      kpi_hrs_lbl: 'Operator Hours Saved',
+      kpi_hrs_hint: 'Automated lookup & drafting time saved',
+      kpi_cost_lbl: 'LLM Token Spend',
+      kpi_cost_hint: 'Simulated model token cost across runs',
+      eng_heading: 'Engineering & CTO Telemetry Deck',
+      eng_sub: 'Multi-agent delegation topology, human-in-the-loop queue, MCP feed, and SHA-256 audit log.',
+      eng_btn_a2a: 'Open Multi-Agent Lab',
+      eng_btn_sync: 'Sync State',
+      v2_title: 'A2A v1.0 Multi-Agent Studio',
+      v2_sub: 'Ask any cross-functional question — Supervisor delegates safely across CustomerCare, Research, Sales & Compliance.',
+      v3_title: 'Durable Workflows & Human Approvals (HITL)',
+      v3_sub: 'High-impact mutations pause automatically for a human operator to Approve, Reject, or Steer.',
+      v3_btn: 'Start Checkpointed Run (Pause Step 3)',
+      v4_title: 'Nested Execution Trace Waterfall',
+      v4_sub: 'Inspect exact millisecond latency per hop, W3C trace IDs, and token attribution.',
+      v5_title: 'MCP 2025-03-26 Chatbot Intervention Hub',
+      v5_sub: 'Expose 26 scoped enterprise tools over Streamable HTTP (POST /mcp) or agentmesh mcp-stdio.',
+      v5_btn: 'Copy Chatbot Configs',
+      v6_title: 'Connected Enterprise Data Adapters',
+      v6_sub: 'Includes sample CRM accounts, ERP orders, Hybrid RAG docs, and SQL sandbox.',
+      v7_title: 'Full-Duplex Voice AI Studio',
+      v7_sub: 'Simulate live phone calls over WebSocket with RMS VAD, barge-in interruption, and call archive.',
+      v8_title: 'Governance Ledger, 50 Features & Rust SDK',
+      v8_sub: 'Tamper-evident SHA-256 audit log, live toggleable capabilities, and Rust SDK integration.',
+      v8_btn: 'Verify SHA-256 Chain',
+      dlg_install_title: 'Install & Run AgentMesh-RS Locally',
+      dlg_install_sub: 'No Rust toolchain required — paste one command in your terminal to download and run locally:',
+    },
+  };
+
+  let currentLang = 'vi';
+  function applyLanguage(lang) {
+    currentLang = lang === 'en' ? 'en' : 'vi';
+    const dict = I18N[currentLang];
+    document.documentElement.lang = currentLang;
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      const k = el.getAttribute('data-i18n');
+      if (dict[k]) el.textContent = dict[k];
+    });
+    const langBtn = document.getElementById('lang-toggle-btn');
+    if (langBtn) langBtn.textContent = currentLang === 'vi' ? 'EN' : 'VI';
+    try { localStorage.setItem('am_lang', currentLang); } catch (_) {}
+  }
+
+  document.getElementById('lang-toggle-btn')?.addEventListener('click', () => {
+    applyLanguage(currentLang === 'vi' ? 'en' : 'vi');
+    showToast(currentLang === 'vi' ? 'Đã chuyển sang Tiếng Việt' : 'Switched to English', 'ok');
+  });
+
+  function renderScenarioOutput(badgeText, promptText, hopsHtml, replyText) {
+    document.getElementById('demo-res-badge').textContent = badgeText;
+    document.getElementById('demo-res-badge').className = 'badge-chip badge-green';
+    document.getElementById('demo-res-empty').hidden = true;
+    document.getElementById('demo-res-body').hidden = false;
+    document.getElementById('demo-res-prompt').textContent = promptText;
+    document.getElementById('demo-res-hops').innerHTML = hopsHtml;
+    document.getElementById('demo-res-answer').innerHTML = md(replyText);
+  }
+
+  async function runQuickScenario(kind, btn) {
+    document.querySelectorAll('.scenario-card').forEach((c) => {
+      c.classList.toggle('active-scenario', c.dataset.scenarioCard === kind);
+    });
+    if (btn) btn.disabled = true;
+    try {
+      if (kind === 'voice') {
+        const prompt = 'Hello, check order ORD-1001 SLA breach and Nova Retail Enterprise upgrade.';
+        const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsUrl = `${wsProto}//${window.location.host}${BASE}/ws/voice/demo-quickstart`;
+        const turn = await new Promise((resolve, reject) => {
+          const sock = new WebSocket(wsUrl);
+          const timer = setTimeout(() => { sock.close(); reject(new Error('WebSocket timeout')); }, 5000);
+          sock.addEventListener('open', () => {
+            sock.send(JSON.stringify({ type: 'audio_frame', data: 'pcm16-demo-frame' }));
+            sock.send(JSON.stringify({ type: 'end_of_turn', transcript: prompt }));
+          });
+          sock.addEventListener('message', (ev) => {
+            const msg = JSON.parse(ev.data);
+            if (msg.type === 'voice_turn_result' && msg.turn) {
+              clearTimeout(timer);
+              sock.close();
+              resolve(msg.turn);
+            }
+          });
+          sock.addEventListener('error', () => {
+            clearTimeout(timer);
+            reject(new Error('WebSocket fallback'));
+          });
+        }).catch(() => apiPost('/api/v1/voice/turn', { sessionId: 'demo-quickstart', transcript: prompt, bargeInAfterChunks: null }));
+
+        const m = turn.metrics || {};
+        const hopsHtml = `
+          <span class="badge-chip badge-green">WS Voice VAD → STT (${m.sttLatencyMs ?? 1}ms)</span>
+          <span class="badge-chip">A2A + ERP/CRM (${m.agentLatencyMs ?? 2}ms)</span>
+          <span class="badge-chip">TTS Audio Chunks: ${m.audioChunksEmitted ?? 2}</span>`;
+        const badge = currentLang === 'vi' ? 'Hoàn tất · Tổng đài Voice AI' : 'Completed · Voice AI Hotline';
+        renderScenarioOutput(badge, prompt, hopsHtml, turn.reply || JSON.stringify(turn));
+        showToast(currentLang === 'vi' ? 'Đã mô phỏng xong cuộc gọi Voice AI!' : 'Live Voice AI call completed!', 'ok');
+      } else {
+        const prompt = kind === 'sales'
+          ? 'Investigate Meridian Logistics churn risk and verify audit compliance'
+          : 'Check order ORD-1001 status, research SLA policy, and recommend Nova Retail Enterprise upgrade';
+        const res = await apiPost('/a2a/jsonrpc', {
+          jsonrpc: '2.0',
+          id: Date.now(),
+          method: 'message/send',
+          params: { message: { role: 'ROLE_USER', parts: [{ text: prompt }] } },
+        });
+        const task = res.result || {};
+        const reply = task.history?.[1]?.parts?.[0]?.text || JSON.stringify(res);
+        const hops = task.metadata?.delegationTrace || [];
+        const hopsHtml = hops.map((h) =>
+          `<span class="badge-chip badge-green">${esc(h.toAgent)} · ${h.latencyMs}ms (${esc((h.mcpToolsUsed || []).join(', '))})</span>`
+        ).join('');
+        const badge = currentLang === 'vi'
+          ? `Hoàn tất · ${hops.length} AI phối hợp`
+          : `Completed · ${hops.length} AI agents`;
+        renderScenarioOutput(badge, prompt, hopsHtml, reply);
+        showToast(currentLang === 'vi' ? 'Đã chạy xong tình huống thực tế!' : 'Scenario completed live!', 'ok');
+      }
+      document.getElementById('demo-result-panel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      await refreshAll();
+    } catch (err) {
+      showToast(`Demo error: ${err.message}`, 'err');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  document.querySelectorAll('[data-demo-scenario]').forEach((b) => {
+    b.addEventListener('click', () => runQuickScenario(b.dataset.demoScenario, b));
+  });
+  document.getElementById('hero-try-btn')?.addEventListener('click', (e) => {
+    runQuickScenario('support', e.currentTarget);
+  });
+  document.getElementById('hero-mcp-btn')?.addEventListener('click', openMcpConfigModal);
+
+  // URL ?view=, ?theme=, and ?lang= deep-link & initial load
   const qs = new URLSearchParams(window.location.search);
   const initialTheme = qs.get('theme');
   if (initialTheme === 'light' || initialTheme === 'dark') {
     document.documentElement.dataset.theme = initialTheme;
   }
+  const qsLang = qs.get('lang');
+  let storedLang = 'vi';
+  try { storedLang = localStorage.getItem('am_lang') || 'vi'; } catch (_) {}
+  applyLanguage(qsLang === 'en' || qsLang === 'vi' ? qsLang : storedLang);
   const initialView = qs.get('view');
   if (initialView) switchView(initialView);
   refreshAll();

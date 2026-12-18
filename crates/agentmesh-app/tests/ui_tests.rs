@@ -32,6 +32,9 @@ async fn test_embedded_control_plane_ui_and_accessibility() {
     assert!(html.contains(r#"<dialog id="cmd-palette""#));
     assert!(html.contains(r#"<dialog id="install-local-dialog""#));
     assert!(html.contains(r#"id="mcp-profile-select""#));
+    assert!(html.contains(r#"id="lang-toggle-btn""#));
+    assert!(html.contains(r#"id="demo-result-panel""#));
+    assert!(html.contains(r#"data-demo-scenario="support""#));
     assert!(html.contains(r#"id="voice-ws-btn""#));
     assert!(html.contains(r#"id="toast-region""#));
     assert!(!html.contains("MCP `2025-03-26`"));
