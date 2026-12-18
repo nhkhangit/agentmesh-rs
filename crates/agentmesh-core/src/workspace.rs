@@ -1,12 +1,13 @@
 //! Real Business Workspace Store: Persistent CSV Catalog, Vietnamese Presets,
 //! Dynamic REST-to-MCP Tool Studio (SSRF-guarded), and BYOK LLM Gateway.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use base64::Engine as _;
 use chrono::Utc;
 use hmac::{Hmac, Mac};
 use parking_lot::RwLock;
@@ -27,6 +28,8 @@ pub struct CatalogItem {
     pub stock: u32,
     pub category: String,
     pub notes: String,
+    #[serde(default)]
+    pub image_url: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -229,6 +232,14 @@ pub struct FacebookConfigPublic {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MediaAttachment {
+    pub title: String,
+    pub url: String,
+    pub caption: String,
+    pub kind: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ChatReply {
     pub reply: String,
     pub mode: String,
@@ -237,6 +248,8 @@ pub struct ChatReply {
     pub matched_policies: Vec<String>,
     pub hitl_created: Option<String>,
     pub latency_ms: u64,
+    #[serde(default)]
+    pub attachments: Vec<MediaAttachment>,
 }
 
 #[derive(Debug)]
@@ -251,6 +264,7 @@ pub struct WorkspaceStore {
     zalo_config: RwLock<ZaloConfig>,
     telegram_config: RwLock<TelegramConfig>,
     facebook_config: RwLock<FacebookConfig>,
+    media_cache: RwLock<HashMap<String, (String, Vec<u8>)>>,
     http: reqwest::Client,
 }
 
@@ -259,12 +273,20 @@ impl WorkspaceStore {
         let dir = data_dir.map(PathBuf::from);
         if let Some(ref d) = dir {
             let _ = fs::create_dir_all(d);
+            let _ = fs::create_dir_all(d.join("uploads"));
         }
 
-        let catalog = dir
+        let mut catalog = dir
             .as_ref()
             .and_then(|d| load_json::<Vec<CatalogItem>>(&d.join("catalog.json")))
             .unwrap_or_else(default_fashion_catalog);
+        for item in &mut catalog {
+            if item.image_url.trim().is_empty() {
+                if let Some(slug) = default_preset_slug_for_sku(&item.sku) {
+                    item.image_url = format!("/api/v1/media/preset/{slug}.svg");
+                }
+            }
+        }
 
         let custom_tools = dir
             .as_ref()
@@ -322,6 +344,7 @@ impl WorkspaceStore {
             zalo_config: RwLock::new(zalo_config),
             telegram_config: RwLock::new(telegram_config),
             facebook_config: RwLock::new(facebook_config),
+            media_cache: RwLock::new(HashMap::new()),
             http,
         }
     }
@@ -363,10 +386,18 @@ impl WorkspaceStore {
                 .copied()
                 .unwrap_or("Chung")
                 .to_string();
-            let notes = cols
-                .get(5..)
-                .map(|rest| rest.join(", "))
-                .unwrap_or_default();
+            let rest_cols = cols.get(5..).unwrap_or(&[]);
+            let (notes, image_url) = if let Some(last) = rest_cols.last() {
+                let t = last.trim();
+                if t.starts_with("http://") || t.starts_with("https://") || t.starts_with('/') {
+                    let note_slice = &rest_cols[..rest_cols.len().saturating_sub(1)];
+                    (note_slice.join(", "), t.to_string())
+                } else {
+                    (rest_cols.join(", "), String::new())
+                }
+            } else {
+                (String::new(), String::new())
+            };
             parsed.push(CatalogItem {
                 sku: cols[0].to_string(),
                 name: cols[1].to_string(),
@@ -374,6 +405,7 @@ impl WorkspaceStore {
                 stock,
                 category,
                 notes,
+                image_url,
             });
         }
         if parsed.is_empty() {
@@ -411,6 +443,7 @@ impl WorkspaceStore {
             item.category = item.category.trim().to_string();
         }
         item.notes = item.notes.trim().to_string();
+        item.image_url = item.image_url.trim().to_string();
         if let Some(existing) = guard
             .iter_mut()
             .find(|c| c.sku.eq_ignore_ascii_case(&item.sku))
@@ -459,6 +492,95 @@ impl WorkspaceStore {
         } else {
             false
         }
+    }
+
+    pub fn update_catalog_item_image(&self, sku: &str, image_url: &str) -> Option<CatalogItem> {
+        let mut guard = self.catalog.write();
+        let found = guard.iter_mut().find(|c| c.sku.eq_ignore_ascii_case(sku))?;
+        found.image_url = image_url.trim().to_string();
+        let cloned = found.clone();
+        self.persist_json("catalog.json", &*guard);
+        Some(cloned)
+    }
+
+    pub fn save_uploaded_media(
+        &self,
+        filename: &str,
+        content_type: &str,
+        bytes: &[u8],
+    ) -> MeshResult<(String, String)> {
+        if bytes.is_empty() {
+            return Err(MeshError::Validation("Uploaded image file is empty".into()));
+        }
+        if bytes.len() > 3 * 1024 * 1024 {
+            return Err(MeshError::Validation(
+                "Uploaded image exceeds 3 MB limit".into(),
+            ));
+        }
+
+        let (ext, norm_mime) =
+            detect_safe_image_type(bytes, filename, content_type).ok_or_else(|| {
+                MeshError::Validation(
+                    "Unsupported or unsafe image format (allowed: PNG, JPG, WEBP, GIF, clean SVG)"
+                        .into(),
+                )
+            })?;
+
+        let mut hasher = Sha256::new();
+        hasher.update(bytes);
+        hasher.update(Utc::now().timestamp_nanos_opt().unwrap_or(0).to_le_bytes());
+        let hash_hex = hex::encode(hasher.finalize());
+        let file_id = format!("img-{}.{}", &hash_hex[..16], ext);
+
+        self.media_cache
+            .write()
+            .insert(file_id.clone(), (norm_mime.clone(), bytes.to_vec()));
+
+        if let Some(ref d) = self.data_dir {
+            let uploads = d.join("uploads");
+            let _ = fs::create_dir_all(&uploads);
+            let _ = fs::write(uploads.join(&file_id), bytes);
+        }
+
+        Ok((file_id, norm_mime))
+    }
+
+    pub fn save_uploaded_media_base64(
+        &self,
+        filename: &str,
+        content_type: &str,
+        data_base64: &str,
+    ) -> MeshResult<(String, String, usize)> {
+        let trimmed = data_base64.trim();
+        let raw_b64 = trimmed
+            .split_once(";base64,")
+            .map(|(_, b)| b.trim())
+            .unwrap_or(trimmed);
+        let decoded = base64::engine::general_purpose::STANDARD
+            .decode(raw_b64)
+            .map_err(|e| MeshError::Validation(format!("Invalid base64 image data: {e}")))?;
+        let len = decoded.len();
+        let (file_id, norm_mime) = self.save_uploaded_media(filename, content_type, &decoded)?;
+        Ok((file_id, norm_mime, len))
+    }
+
+    pub fn get_uploaded_media(&self, file_id: &str) -> Option<(String, Vec<u8>)> {
+        let valid = !file_id.is_empty()
+            && file_id.len() <= 80
+            && !file_id.contains("..")
+            && file_id
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '_');
+        if !valid {
+            return None;
+        }
+        if let Some(hit) = self.media_cache.read().get(file_id).cloned() {
+            return Some(hit);
+        }
+        let d = self.data_dir.as_ref()?;
+        let bytes = fs::read(d.join("uploads").join(file_id)).ok()?;
+        let (_, mime) = detect_safe_image_type(&bytes, file_id, "")?;
+        Some((mime, bytes))
     }
 
     pub fn create_order(
@@ -673,9 +795,35 @@ impl WorkspaceStore {
     }
 
     pub fn load_persisted_kb_docs(&self) -> Option<Vec<KnowledgeDoc>> {
-        self.data_dir
+        let mut docs = self
+            .data_dir
             .as_ref()
-            .and_then(|d| load_json::<Vec<KnowledgeDoc>>(&d.join("kb_docs.json")))
+            .and_then(|d| load_json::<Vec<KnowledgeDoc>>(&d.join("kb_docs.json")))?;
+        for doc in &mut docs {
+            if doc.image_url.trim().is_empty() {
+                let slug = match doc.doc_id.as_str() {
+                    "SHOP-SIZE-03" => Some("size-chart"),
+                    "CAFE-DELIV-01" => Some("cafe-menu"),
+                    "SPA-BOOK-01" => Some("spa-guide"),
+                    "B2B-SLA-01" => Some("b2b-arch"),
+                    _ => None,
+                };
+                if let Some(s) = slug {
+                    doc.image_url = format!("/api/v1/media/preset/{s}.svg");
+                }
+            }
+        }
+        if docs.iter().any(|d| d.doc_id == "SHOP-SHIP-01")
+            && !docs.iter().any(|d| d.doc_id == "SHOP-SIZE-03")
+        {
+            if let Some(size_doc) = fashion_docs("acme-enterprise")
+                .into_iter()
+                .find(|d| d.doc_id == "SHOP-SIZE-03")
+            {
+                docs.push(size_doc);
+            }
+        }
+        Some(docs)
     }
 
     pub fn register_custom_tool(&self, mut tool: CustomHttpTool) -> MeshResult<CustomHttpTool> {
@@ -912,21 +1060,52 @@ impl WorkspaceStore {
         expected.eq_ignore_ascii_case(provided)
     }
 
-    pub async fn send_zalo_oa_reply(&self, user_id: &str, text: &str) -> Result<Value, String> {
+    pub async fn send_zalo_oa_reply(
+        &self,
+        user_id: &str,
+        text: &str,
+        image_url: Option<&str>,
+    ) -> Result<Value, String> {
         let cfg = self.zalo_config.read().clone();
+        let clean_img = image_url.filter(|u| !u.trim().is_empty());
         let Some(token) = cfg.access_token.filter(|t| !t.trim().is_empty()) else {
-            return Ok(json!({ "delivered": false, "mode": "dry_run_no_token" }));
+            return Ok(json!({
+                "delivered": false,
+                "mode": "dry_run_no_token",
+                "attached_image": clean_img
+            }));
         };
         if !cfg.auto_reply || user_id.trim().is_empty() {
-            return Ok(json!({ "delivered": false, "mode": "auto_reply_disabled" }));
+            return Ok(json!({
+                "delivered": false,
+                "mode": "auto_reply_disabled",
+                "attached_image": clean_img
+            }));
         }
+        let message_body = if let Some(img) = clean_img.filter(|u| u.starts_with("https://")) {
+            json!({
+                "text": text,
+                "attachment": {
+                    "type": "template",
+                    "payload": {
+                        "template_type": "media",
+                        "elements": [{
+                            "media_type": "image",
+                            "url": img
+                        }]
+                    }
+                }
+            })
+        } else {
+            json!({ "text": text })
+        };
         let resp = self
             .http
             .post("https://openapi.zalo.me/v3.0/oa/message/cs")
             .header("access_token", token)
             .json(&json!({
                 "recipient": { "user_id": user_id },
-                "message": { "text": text }
+                "message": message_body
             }))
             .send()
             .await
@@ -939,6 +1118,7 @@ impl WorkspaceStore {
         Ok(json!({
             "delivered": (200..300).contains(&status),
             "http_status": status,
+            "attached_image": clean_img,
             "zalo_response": body
         }))
     }
@@ -1019,13 +1199,55 @@ impl WorkspaceStore {
         }))
     }
 
-    pub async fn send_telegram_reply(&self, chat_id: i64, text: &str) -> Result<Value, String> {
+    pub async fn send_telegram_reply(
+        &self,
+        chat_id: i64,
+        text: &str,
+        photo_url: Option<&str>,
+    ) -> Result<Value, String> {
         let cfg = self.telegram_config.read().clone();
+        let clean_photo = photo_url.filter(|u| !u.trim().is_empty());
         let Some(token) = cfg.bot_token.filter(|t| !t.trim().is_empty()) else {
-            return Ok(json!({ "delivered": false, "mode": "dry_run_no_token" }));
+            return Ok(json!({
+                "delivered": false,
+                "mode": "dry_run_no_token",
+                "attached_photo": clean_photo
+            }));
         };
         if !cfg.auto_reply || chat_id == 0 {
-            return Ok(json!({ "delivered": false, "mode": "auto_reply_disabled" }));
+            return Ok(json!({
+                "delivered": false,
+                "mode": "auto_reply_disabled",
+                "attached_photo": clean_photo
+            }));
+        }
+        if let Some(p_url) = clean_photo.filter(|u| is_raster_https_url(u)) {
+            if text.chars().count() <= 1000 {
+                let photo_ep = format!("https://api.telegram.org/bot{token}/sendPhoto");
+                if let Ok(resp) = self
+                    .http
+                    .post(photo_ep)
+                    .json(&json!({
+                        "chat_id": chat_id,
+                        "photo": p_url,
+                        "caption": text,
+                    }))
+                    .send()
+                    .await
+                {
+                    let status = resp.status().as_u16();
+                    let body: Value = resp.json().await.unwrap_or_else(|_| json!({}));
+                    if body["ok"].as_bool().unwrap_or((200..300).contains(&status)) {
+                        return Ok(json!({
+                            "delivered": true,
+                            "method": "sendPhoto",
+                            "attached_photo": p_url,
+                            "http_status": status,
+                            "telegram_response": body
+                        }));
+                    }
+                }
+            }
         }
         let url = format!("https://api.telegram.org/bot{token}/sendMessage");
         let resp = self
@@ -1042,6 +1264,8 @@ impl WorkspaceStore {
         let body: Value = resp.json().await.unwrap_or_else(|_| json!({}));
         Ok(json!({
             "delivered": body["ok"].as_bool().unwrap_or((200..300).contains(&status)),
+            "method": "sendMessage",
+            "attached_photo": clean_photo,
             "http_status": status,
             "telegram_response": body
         }))
@@ -1114,18 +1338,34 @@ impl WorkspaceStore {
         expected.eq_ignore_ascii_case(provided)
     }
 
-    pub async fn send_facebook_reply(&self, psid: &str, text: &str) -> Result<Value, String> {
+    pub async fn send_facebook_reply(
+        &self,
+        psid: &str,
+        text: &str,
+        image_url: Option<&str>,
+        card_title: Option<&str>,
+        card_subtitle: Option<&str>,
+    ) -> Result<Value, String> {
         let cfg = self.facebook_config.read().clone();
+        let clean_img = image_url.filter(|u| !u.trim().is_empty());
         let Some(token) = cfg.page_access_token.filter(|t| !t.trim().is_empty()) else {
-            return Ok(json!({ "delivered": false, "mode": "dry_run_no_token" }));
+            return Ok(json!({
+                "delivered": false,
+                "mode": "dry_run_no_token",
+                "attached_image": clean_img
+            }));
         };
         if !cfg.auto_reply || psid.trim().is_empty() {
-            return Ok(json!({ "delivered": false, "mode": "auto_reply_disabled" }));
+            return Ok(json!({
+                "delivered": false,
+                "mode": "auto_reply_disabled",
+                "attached_image": clean_img
+            }));
         }
         let url = format!("https://graph.facebook.com/v21.0/me/messages?access_token={token}");
         let resp = self
             .http
-            .post(url)
+            .post(&url)
             .json(&json!({
                 "messaging_type": "RESPONSE",
                 "recipient": { "id": psid },
@@ -1136,9 +1376,38 @@ impl WorkspaceStore {
             .map_err(|e| format!("Meta Send API failed: {e}"))?;
         let status = resp.status().as_u16();
         let body: Value = resp.json().await.unwrap_or_else(|_| json!({}));
+
+        if let Some(img) = clean_img.filter(|u| is_raster_https_url(u)) {
+            let title = card_title.unwrap_or("Sản phẩm gợi ý");
+            let subtitle = card_subtitle.unwrap_or("Bấm xem chi tiết hoặc đặt hàng ngay");
+            let _ = self
+                .http
+                .post(&url)
+                .json(&json!({
+                    "messaging_type": "RESPONSE",
+                    "recipient": { "id": psid },
+                    "message": {
+                        "attachment": {
+                            "type": "template",
+                            "payload": {
+                                "template_type": "generic",
+                                "elements": [{
+                                    "title": title,
+                                    "image_url": img,
+                                    "subtitle": subtitle
+                                }]
+                            }
+                        }
+                    }
+                }))
+                .send()
+                .await;
+        }
+
         Ok(json!({
             "delivered": (200..300).contains(&status),
             "http_status": status,
+            "attached_image": clean_img,
             "facebook_response": body
         }))
     }
@@ -1353,6 +1622,7 @@ pub fn default_fashion_catalog() -> Vec<CatalogItem> {
             stock: 42,
             category: "Áo Nam".into(),
             notes: "Đủ size M, L, XL, 2XL. Đen, Trắng, Xanh Navy.".into(),
+            image_url: "/api/v1/media/preset/polo-01.svg".into(),
         },
         CatalogItem {
             sku: "JEAN-02".into(),
@@ -1361,6 +1631,7 @@ pub fn default_fashion_catalog() -> Vec<CatalogItem> {
             stock: 19,
             category: "Quần Nam".into(),
             notes: "Size 29-34. Giặt không ra màu, bảo hành đường chỉ.".into(),
+            image_url: "/api/v1/media/preset/jean-02.svg".into(),
         },
         CatalogItem {
             sku: "VAY-03".into(),
@@ -1369,6 +1640,7 @@ pub fn default_fashion_catalog() -> Vec<CatalogItem> {
             stock: 14,
             category: "Thời trang Nữ".into(),
             notes: "Chất linen tưng mềm nhẹ, size S, M, L.".into(),
+            image_url: "/api/v1/media/preset/vay-03.svg".into(),
         },
     ]
 }
@@ -1382,6 +1654,7 @@ pub fn fashion_docs(tenant_id: &str) -> Vec<KnowledgeDoc> {
             allowed_roles: vec!["research_analyst".into(), "support_agent".into(), "admin".into()],
             source_uri: "kb://shop/shipping.md".into(),
             content: "Miễn phí vận chuyển (Freeship) toàn quốc cho đơn từ 499.000đ. Nội thành giao trong 24h, tỉnh 2-3 ngày. Phí ship tiêu chuẩn 25.000đ.".into(),
+            image_url: String::new(),
         },
         KnowledgeDoc {
             doc_id: "SHOP-RET-02".into(),
@@ -1390,6 +1663,16 @@ pub fn fashion_docs(tenant_id: &str) -> Vec<KnowledgeDoc> {
             allowed_roles: vec!["research_analyst".into(), "support_agent".into(), "admin".into()],
             source_uri: "kb://shop/returns.md".into(),
             content: "Hỗ trợ đổi size miễn phí trong 7 ngày nếu sản phẩm còn nguyên tem mác. Mọi yêu cầu hoàn tiền hoặc giảm giá riêng (>10%) cần Quản lý Shop xác nhận duyệt.".into(),
+            image_url: String::new(),
+        },
+        KnowledgeDoc {
+            doc_id: "SHOP-SIZE-03".into(),
+            title: "Bảng chọn Size Áo Polo & Quần Jean".into(),
+            tenant_id: tenant_id.into(),
+            allowed_roles: vec!["research_analyst".into(), "support_agent".into(), "admin".into()],
+            source_uri: "kb://shop/size-chart.md".into(),
+            content: "Hướng dẫn chọn size chuẩn theo cân nặng và chiều cao: M (50-60kg), L (61-70kg), XL (71-80kg), 2XL (81-92kg). Xem chi tiết trên ảnh bảng size đính kèm.".into(),
+            image_url: "/api/v1/media/preset/size-chart.svg".into(),
         },
     ]
 }
@@ -1403,6 +1686,7 @@ fn coffee_catalog() -> Vec<CatalogItem> {
             stock: 120,
             category: "Đồ uống Signature".into(),
             notes: "Có tùy chọn ít đường, ít đá. Giao nóng/đá riêng.".into(),
+            image_url: "/api/v1/media/preset/cf-muoi.svg".into(),
         },
         CatalogItem {
             sku: "TS-OLONG".into(),
@@ -1411,6 +1695,7 @@ fn coffee_catalog() -> Vec<CatalogItem> {
             stock: 85,
             category: "Trà Sữa".into(),
             notes: "Topping thêm trân châu 8.000đ, pudding 10.000đ.".into(),
+            image_url: "/api/v1/media/preset/ts-olong.svg".into(),
         },
     ]
 }
@@ -1418,11 +1703,12 @@ fn coffee_catalog() -> Vec<CatalogItem> {
 fn coffee_docs(tenant_id: &str) -> Vec<KnowledgeDoc> {
     vec![KnowledgeDoc {
         doc_id: "CAFE-DELIV-01".into(),
-        title: "Chính sách Giao Đồ Uống & Đơn Nhóm Văn Phòng".into(),
+        title: "Menu & Chính sách Giao Đồ Uống Văn Phòng".into(),
         tenant_id: tenant_id.into(),
         allowed_roles: vec!["research_analyst".into(), "support_agent".into(), "admin".into()],
         source_uri: "kb://cafe/delivery.md".into(),
         content: "Freeship bán kính 3km cho đơn từ 150.000đ. Đơn văn phòng từ 10 ly tặng 1 ly cùng loại (cần Chủ quán bấm duyệt xuất hóa đơn).".into(),
+        image_url: "/api/v1/media/preset/cafe-menu.svg".into(),
     }]
 }
 
@@ -1435,6 +1721,7 @@ fn b2b_catalog() -> Vec<CatalogItem> {
             stock: 99,
             category: "Enterprise License".into(),
             notes: "Hỗ trợ SLA 99.95%, tích hợp CRM/ERP nội bộ & Voice AI.".into(),
+            image_url: "/api/v1/media/preset/ent-seat-100.svg".into(),
         },
         CatalogItem {
             sku: "SME-STARTER".into(),
@@ -1443,6 +1730,7 @@ fn b2b_catalog() -> Vec<CatalogItem> {
             stock: 99,
             category: "SME Package".into(),
             notes: "Bao gồm 26 công cụ MCP & bảo mật ẩn PII.".into(),
+            image_url: "/api/v1/media/preset/sme-starter.svg".into(),
         },
     ]
 }
@@ -1450,11 +1738,12 @@ fn b2b_catalog() -> Vec<CatalogItem> {
 fn b2b_docs(tenant_id: &str) -> Vec<KnowledgeDoc> {
     vec![KnowledgeDoc {
         doc_id: "B2B-SLA-01".into(),
-        title: "Chính sách SLA B2B & Chiết khấu Gia hạn".into(),
+        title: "Kiến trúc Triển khai & Chính sách SLA B2B".into(),
         tenant_id: tenant_id.into(),
         allowed_roles: vec!["research_analyst".into(), "support_agent".into(), "admin".into()],
         source_uri: "kb://b2b/sla.md".into(),
         content: "Khách hàng Enterprise được hỗ trợ 10% credit nếu sự cố chậm trễ SLA > 12h. Mọi quyết định chiết khấu cần Giám đốc Kinh doanh phê duyệt qua hàng đợi HITL.".into(),
+        image_url: "/api/v1/media/preset/b2b-arch.svg".into(),
     }]
 }
 
@@ -1469,6 +1758,7 @@ fn spa_catalog() -> Vec<CatalogItem> {
             notes:
                 "Làm sạch sâu, điện di tinh chất và đắp mặt nạ phục hồi. Đặt lịch trước 4 tiếng."
                     .into(),
+            image_url: "/api/v1/media/preset/spa-skin-01.svg".into(),
         },
         CatalogItem {
             sku: "SPA-MASS-02".into(),
@@ -1477,6 +1767,7 @@ fn spa_catalog() -> Vec<CatalogItem> {
             stock: 25,
             category: "Thư giãn".into(),
             notes: "Giảm đau mỏi văn phòng bằng tinh dầu gừng quế ấm.".into(),
+            image_url: "/api/v1/media/preset/spa-mass-02.svg".into(),
         },
     ]
 }
@@ -1490,6 +1781,7 @@ fn spa_docs(tenant_id: &str) -> Vec<KnowledgeDoc> {
             allowed_roles: vec!["research_analyst".into(), "support_agent".into(), "admin".into()],
             source_uri: "kb://spa/booking.md".into(),
             content: "Mở cửa 09:00 - 21:00 mỗi ngày. Khách được dời lịch miễn phí trước giờ hẹn ít nhất 4 tiếng.".into(),
+            image_url: "/api/v1/media/preset/spa-guide.svg".into(),
         },
         KnowledgeDoc {
             doc_id: "SPA-VIP-02".into(),
@@ -1498,6 +1790,7 @@ fn spa_docs(tenant_id: &str) -> Vec<KnowledgeDoc> {
             allowed_roles: vec!["research_analyst".into(), "support_agent".into(), "admin".into()],
             source_uri: "kb://spa/vip.md".into(),
             content: "Mua combo 5 buổi tặng 1 buổi. Mọi yêu cầu hoàn tiền hoặc giảm giá thêm (>10%) cần Chủ Spa xác nhận duyệt qua HITL.".into(),
+            image_url: String::new(),
         },
     ]
 }
@@ -1938,4 +2231,257 @@ fn zip_store_archive(entries: &[(&str, &[u8])]) -> Vec<u8> {
     out.extend_from_slice(&cd_offset.to_le_bytes());
     out.extend_from_slice(&0u16.to_le_bytes());
     out
+}
+
+fn default_preset_slug_for_sku(sku: &str) -> Option<&'static str> {
+    match sku.trim().to_ascii_uppercase().as_str() {
+        "POLO-01" => Some("polo-01"),
+        "JEAN-02" => Some("jean-02"),
+        "VAY-03" => Some("vay-03"),
+        "CF-MUOI" => Some("cf-muoi"),
+        "TS-OLONG" => Some("ts-olong"),
+        "SPA-SKIN-01" => Some("spa-skin-01"),
+        "SPA-MASS-02" => Some("spa-mass-02"),
+        "ENT-SEAT-100" => Some("ent-seat-100"),
+        "SME-STARTER" => Some("sme-starter"),
+        _ => None,
+    }
+}
+
+fn is_raster_https_url(url: &str) -> bool {
+    let u = url.trim().to_ascii_lowercase();
+    u.starts_with("https://")
+        && (u.contains("/uploads/")
+            || u.ends_with(".png")
+            || u.ends_with(".jpg")
+            || u.ends_with(".jpeg")
+            || u.ends_with(".webp"))
+}
+
+fn detect_safe_image_type(
+    bytes: &[u8],
+    filename: &str,
+    content_type: &str,
+) -> Option<(&'static str, String)> {
+    if bytes.starts_with(&[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) {
+        return Some(("png", "image/png".into()));
+    }
+    if bytes.starts_with(&[0xFF, 0xD8, 0xFF]) {
+        return Some(("jpg", "image/jpeg".into()));
+    }
+    if bytes.len() >= 12 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WEBP" {
+        return Some(("webp", "image/webp".into()));
+    }
+    if bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a") {
+        return Some(("gif", "image/gif".into()));
+    }
+    let ext_svg = filename.to_ascii_lowercase().ends_with(".svg")
+        || content_type.to_ascii_lowercase().contains("svg");
+    if ext_svg || bytes.starts_with(b"<svg") || bytes.starts_with(b"<?xml") {
+        if let Ok(txt) = std::str::from_utf8(bytes) {
+            let low = txt.to_ascii_lowercase();
+            if low.contains("<svg")
+                && !low.contains("<script")
+                && !low.contains("onload=")
+                && !low.contains("onerror=")
+                && !low.contains("javascript:")
+            {
+                return Some(("svg", "image/svg+xml".into()));
+            }
+        }
+    }
+    None
+}
+
+fn svg_card(
+    accent: &str,
+    badge: &str,
+    title: &str,
+    subtitle: &str,
+    rows: &[(&str, &str)],
+    artwork: &str,
+) -> String {
+    let mut row_svg = String::new();
+    for (idx, (k, v)) in rows.iter().enumerate() {
+        let y = 176 + idx * 34;
+        row_svg.push_str(&format!(
+            r##"<rect x="276" y="{y}" width="332" height="28" rx="7" fill="#f1f5f9"/>
+<text x="290" y="{yt}" font-family="system-ui,sans-serif" font-size="13" font-weight="600" fill="#475569">{k}</text>
+<text x="594" y="{yt}" text-anchor="end" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#0f172a">{v}</text>"##,
+            y = y,
+            yt = y + 18,
+            k = k,
+            v = v
+        ));
+    }
+    format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#eef2ff"/>
+    </linearGradient>
+    <linearGradient id="acG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="{accent}"/>
+      <stop offset="100%" stop-color="#4f46e5"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" rx="22" fill="url(#bgG)"/>
+  <rect x="16" y="16" width="608" height="328" rx="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+  <rect x="34" y="34" width="218" height="292" rx="14" fill="url(#bgG)" stroke="#e2e8f0"/>
+  {artwork}
+  <rect x="276" y="36" width="142" height="26" rx="13" fill="url(#acG)"/>
+  <text x="347" y="53" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11.5" font-weight="700" fill="#ffffff">{badge}</text>
+  <text x="276" y="96" font-family="system-ui,sans-serif" font-size="22" font-weight="800" fill="#0f172a">{title}</text>
+  <text x="276" y="126" font-family="system-ui,sans-serif" font-size="13.5" fill="#475569">{subtitle}</text>
+  <line x1="276" y1="150" x2="608" y2="150" stroke="#e2e8f0"/>
+  {row_svg}
+  <text x="276" y="318" font-family="system-ui,sans-serif" font-size="11.5" font-weight="600" fill="{accent}">AgentMesh-RS · Tư vấn hình ảnh trực tiếp</text>
+</svg>"##
+    )
+}
+
+pub fn render_preset_visual_svg(slug: &str) -> Option<String> {
+    let clean = slug.trim().trim_end_matches(".svg");
+    match clean {
+        "polo-01" => Some(svg_card(
+            "#2563eb",
+            "POLO-01 · BÁN CHẠY",
+            "Áo Polo Cotton Pique",
+            "Thoáng mát · Đen, Trắng, Navy",
+            &[
+                ("Giá niêm yết", "289.000đ"),
+                ("Size có sẵn", "M · L · XL · 2XL"),
+                ("Đổi trả", "Miễn phí 7 ngày"),
+            ],
+            r##"<path d="M98 112 L124 94 Q143 108 162 94 L188 112 L212 142 L190 156 L178 144 L178 248 L108 248 L108 144 L96 156 L74 142 Z" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="2.5"/><path d="M124 94 L143 122 L162 94" fill="none" stroke="#ffffff" stroke-width="3"/><circle cx="143" cy="130" r="3" fill="#ffffff"/><circle cx="143" cy="144" r="3" fill="#ffffff"/><text x="143" y="294" text-anchor="middle" font-family="monospace" font-size="12" fill="#1e40af">COTTON PIQUE 100%</text>"##,
+        )),
+        "jean-02" => Some(svg_card(
+            "#0284c7",
+            "JEAN-02 · FORM ĐẸP",
+            "Quần Jean Slimfit",
+            "Co giãn 4 chiều · Không ra màu",
+            &[
+                ("Giá niêm yết", "450.000đ"),
+                ("Size có sẵn", "29 · 30 · 31 · 32 · 34"),
+                ("Bảo hành", "Đường chỉ 6 tháng"),
+            ],
+            r##"<path d="M104 92 L182 92 L192 256 L156 256 L143 158 L130 256 L94 256 Z" fill="#0369a1" stroke="#0c4a6e" stroke-width="2.5"/><line x1="102" y1="112" x2="184" y2="112" stroke="#bae6fd" stroke-width="2"/><text x="143" y="294" text-anchor="middle" font-family="monospace" font-size="12" fill="#0369a1">SLIMFIT DENIM</text>"##,
+        )),
+        "vay-03" => Some(svg_card(
+            "#7c3aed",
+            "VAY-03 · MẪU MỚI",
+            "Váy Midi Linen Cổ Vuông",
+            "Linen tưng mềm nhẹ thoáng mát",
+            &[
+                ("Giá niêm yết", "520.000đ"),
+                ("Size có sẵn", "S · M · L"),
+                ("Ưu đãi", "Freeship toàn quốc"),
+            ],
+            r##"<path d="M116 96 L170 96 L166 144 L204 254 L82 254 L120 144 Z" fill="#8b5cf6" stroke="#5b21b6" stroke-width="2.5"/><rect x="124" y="96" width="38" height="20" fill="#f8fafc"/><text x="143" y="294" text-anchor="middle" font-family="monospace" font-size="12" fill="#6d28d9">LINEN SUMMER EDITION</text>"##,
+        )),
+        "size-chart" => Some(svg_card(
+            "#059669",
+            "BẢNG CHỌN SIZE",
+            "Bảng Size Áo & Quần Chuẩn",
+            "Chọn đúng số đo ngay lần đầu",
+            &[
+                ("Size M / 29-30", "1m60-1m68 · 50-60kg"),
+                ("Size L / 31-32", "1m68-1m75 · 61-70kg"),
+                ("Size XL-2XL / 33-34", "1m74-1m85 · 71-92kg"),
+            ],
+            r##"<rect x="58" y="88" width="170" height="170" rx="14" fill="#ecfdf5" stroke="#10b981" stroke-width="2"/><text x="143" y="138" text-anchor="middle" font-family="system-ui,sans-serif" font-size="34" font-weight="800" fill="#059669">M · L · XL</text><text x="143" y="176" text-anchor="middle" font-family="system-ui,sans-serif" font-size="14" font-weight="700" fill="#065f46">Đo chiều cao &amp; cân nặng</text><text x="143" y="206" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" fill="#047857">Nhắn số đo để AI chọn chuẩn</text>"##,
+        )),
+        "cf-muoi" => Some(svg_card(
+            "#d97706",
+            "CF-MUOI · SIGNATURE",
+            "Cà Phê Muối Kem Béo",
+            "Cà phê rang mộc · Kem muối mịn",
+            &[
+                ("Ly lớn", "39.000đ"),
+                ("Tùy chọn", "Ít đường · Đá riêng"),
+                ("Giao hàng", "Freeship đơn 150k"),
+            ],
+            r##"<path d="M96 122 L190 122 L176 244 L110 244 Z" fill="#92400e"/><rect x="96" y="114" width="94" height="24" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/><rect x="139" y="74" width="8" height="44" rx="4" fill="#f59e0b"/><text x="143" y="294" text-anchor="middle" font-family="monospace" font-size="12" fill="#b45309">SALTED CREAM COFFEE</text>"##,
+        )),
+        "ts-olong" => Some(svg_card(
+            "#0d9488",
+            "TS-OLONG · BEST SELLER",
+            "Trà Sữa Ô Long Nướng",
+            "Hương trà đậm · Trân châu trắng",
+            &[
+                ("Ly tiêu chuẩn", "45.000đ"),
+                ("Topping thêm", "Trân châu 8k · Pudding 10k"),
+                ("Đơn nhóm 10 ly", "Tặng 1 ly cùng loại"),
+            ],
+            r##"<path d="M98 118 L188 118 L175 244 L111 244 Z" fill="#d97706" fill-opacity="0.78" stroke="#0f766e" stroke-width="2.5"/><circle cx="126" cy="224" r="7" fill="#ffffff"/><circle cx="144" cy="228" r="7" fill="#ffffff"/><circle cx="160" cy="222" r="7" fill="#ffffff"/><rect x="140" y="72" width="7" height="50" fill="#0f766e"/><text x="143" y="294" text-anchor="middle" font-family="monospace" font-size="12" fill="#0f766e">ROASTED OOLONG TEA</text>"##,
+        )),
+        "cafe-menu" => Some(svg_card(
+            "#b45309",
+            "MENU QUÁN & FREESHIP",
+            "Menu Cà Phê & Trà Mây",
+            "Giao nóng/đá riêng trong 20 phút",
+            &[
+                ("Cà Phê Muối", "39.000đ / Ly Lớn"),
+                ("Ô Long Nướng", "45.000đ / Trân châu trắng"),
+                ("Ưu đãi VP", "Mua 10 tặng 1 · Freeship 3km"),
+            ],
+            r##"<rect x="64" y="84" width="158" height="196" rx="12" fill="#fffbeb" stroke="#f59e0b" stroke-width="2"/><text x="143" y="136" text-anchor="middle" font-family="system-ui,sans-serif" font-size="22" font-weight="800" fill="#92400e">MENU HÔM NAY</text><text x="143" y="172" text-anchor="middle" font-family="system-ui,sans-serif" font-size="13" fill="#b45309">Đặt nhanh qua Chat/Zalo</text><text x="143" y="210" text-anchor="middle" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#059669">Hotline: 0908 555 234</text>"##,
+        )),
+        "spa-skin-01" => Some(svg_card(
+            "#db2777",
+            "SPA-SKIN-01 · 60 PHÚT",
+            "Chăm Sóc Da Chuyên Sâu",
+            "Điện di tinh chất · Mặt nạ phục hồi",
+            &[
+                ("Giá liệu trình", "350.000đ / buổi"),
+                ("Combo VIP", "Mua 5 tặng 1 buổi"),
+                ("Đặt lịch", "Dời miễn phí trước 4h"),
+            ],
+            r##"<circle cx="143" cy="170" r="66" fill="#fdf2f8" stroke="#ec4899" stroke-width="2.5"/><path d="M143 122 C164 148 164 192 143 218 C122 192 122 148 143 122 Z" fill="#f472b6"/><text x="143" y="294" text-anchor="middle" font-family="monospace" font-size="12" fill="#be185d">SKIN THERAPY 60M</text>"##,
+        )),
+        "spa-mass-02" => Some(svg_card(
+            "#059669",
+            "SPA-MASS-02 · 45 PHÚT",
+            "Massage Cổ Vai Gáy Thảo Dược",
+            "Tinh dầu gừng quế ấm giảm mỏi",
+            &[
+                ("Giá dịch vụ", "250.000đ / buổi"),
+                ("Thời gian", "45 phút thư giãn sâu"),
+                ("Giờ mở cửa", "09:00 - 21:00 mỗi ngày"),
+            ],
+            r##"<circle cx="143" cy="170" r="66" fill="#ecfdf5" stroke="#10b981" stroke-width="2.5"/><ellipse cx="143" cy="190" rx="42" ry="18" fill="#34d399"/><ellipse cx="143" cy="166" rx="30" ry="14" fill="#10b981"/><ellipse cx="143" cy="146" rx="18" ry="10" fill="#059669"/><text x="143" y="294" text-anchor="middle" font-family="monospace" font-size="12" fill="#047857">HERBAL RELAXATION</text>"##,
+        )),
+        "spa-guide" => Some(svg_card(
+            "#be185d",
+            "HƯỚNG DẪN ĐẶT LỊCH",
+            "An Nhiên Spa & Clinic",
+            "Giữ chỗ trước chỉ với SĐT",
+            &[
+                ("Giờ phục vụ", "09:00 - 21:00 cả T7 & CN"),
+                ("Dời lịch", "Miễn phí trước 4 tiếng"),
+                ("Gói Combo", "Mua 5 buổi tặng 1"),
+            ],
+            r##"<rect x="64" y="88" width="158" height="184" rx="14" fill="#fdf2f8" stroke="#ec4899" stroke-width="2"/><text x="143" y="156" text-anchor="middle" font-family="system-ui,sans-serif" font-size="24" font-weight="800" fill="#be185d">BOOKING</text><text x="143" y="192" text-anchor="middle" font-family="system-ui,sans-serif" font-size="13" fill="#9d174d">Chọn liệu trình &amp; để SĐT</text>"##,
+        )),
+        "ent-seat-100" | "sme-starter" | "b2b-arch" => Some(svg_card(
+            "#2563eb",
+            "ENTERPRISE B2B",
+            if clean == "ent-seat-100" {
+                "Gói Enterprise 100 Nhân Sự"
+            } else if clean == "sme-starter" {
+                "Gói Khởi Động Chatbot SME"
+            } else {
+                "Kiến Trúc AgentMesh B2B"
+            },
+            "A2A + MCP 26 Tools + HITL + PII",
+            &[
+                ("Gói SME", "12.500.000đ · 26 MCP Tools"),
+                ("Gói Enterprise", "115.000.000đ · SLA 99.95%"),
+                ("Hạ tầng Rust", "~2 MB RAM · Audit SHA-256"),
+            ],
+            r##"<rect x="58" y="88" width="170" height="52" rx="10" fill="#dbeafe" stroke="#2563eb"/><text x="143" y="119" text-anchor="middle" font-family="monospace" font-size="12" font-weight="700" fill="#1e40af">Zalo · FB · TG · Web</text><rect x="58" y="156" width="170" height="52" rx="10" fill="#e0e7ff" stroke="#4f46e5"/><text x="143" y="187" text-anchor="middle" font-family="monospace" font-size="12" font-weight="700" fill="#3730a3">AgentMesh Core + HITL</text><rect x="58" y="224" width="170" height="52" rx="10" fill="#d1fae5" stroke="#059669"/><text x="143" y="255" text-anchor="middle" font-family="monospace" font-size="12" font-weight="700" fill="#065f46">CRM · ERP · CSV · RAG</text>"##,
+        )),
+        _ => None,
+    }
 }

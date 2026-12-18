@@ -63,6 +63,7 @@ pub fn index_markdown_into_rag(
             allowed_roles: allowed_roles.clone(),
             source_uri: source_uri.to_string(),
             content: ch.body,
+            image_url: String::new(),
         });
     }
     count

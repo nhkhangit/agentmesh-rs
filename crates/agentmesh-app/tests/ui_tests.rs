@@ -547,5 +547,94 @@ async fn test_embedded_control_plane_ui_and_accessibility() {
         .unwrap()
         .contains("https://agentmesh.geometal.store/widget.js"));
 
+    // Verify v0.112.0 Rich-Media Upload, Preset SVGs, Chat Visual Attachments & Subdomain Webhook Images
+    let preset_svg = reqwest::get(format!("{base}/api/v1/media/preset/polo-01.svg"))
+        .await
+        .unwrap();
+    assert_eq!(preset_svg.status(), reqwest::StatusCode::OK);
+    assert!(preset_svg.text().await.unwrap().contains("POLO-01"));
+
+    let size_svg = reqwest::get(format!("{base}/api/v1/media/preset/size-chart.svg"))
+        .await
+        .unwrap();
+    assert_eq!(size_svg.status(), reqwest::StatusCode::OK);
+    assert!(size_svg.text().await.unwrap().contains("Size"));
+
+    let up_resp: serde_json::Value = client
+        .post(format!("{base}/api/v1/workspace/media/upload"))
+        .json(&serde_json::json!({
+            "filename": "polo-real.png",
+            "content_type": "image/png",
+            "data_base64": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let up_path = up_resp["path"].as_str().unwrap();
+    assert!(up_path.starts_with("/uploads/img-"));
+    let fetched_img = reqwest::get(format!("{base}{up_path}")).await.unwrap();
+    assert_eq!(fetched_img.status(), reqwest::StatusCode::OK);
+    assert_eq!(
+        fetched_img
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or(""),
+        "image/png"
+    );
+
+    let set_img: serde_json::Value = client
+        .post(format!("{base}/api/v1/workspace/catalog/POLO-01/image"))
+        .json(&serde_json::json!({ "image_url": up_path }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(set_img["item"]["image_url"], up_path);
+
+    let visual_chat: serde_json::Value = client
+        .post(format!("{base}/api/v1/chat"))
+        .header("X-Forwarded-Proto", "https")
+        .header("Host", "agentmesh.geometal.store")
+        .json(&serde_json::json!({ "message": "Xem bảng chọn size áo polo và gửi ảnh giúp mình" }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let atts = visual_chat["attachments"].as_array().unwrap();
+    assert!(!atts.is_empty());
+    assert!(atts.iter().any(|a| {
+        a["url"]
+            .as_str()
+            .unwrap_or("")
+            .starts_with(&format!("https://agentmesh.geometal.store{up_path}"))
+    }));
+
+    let tg_img_evt: serde_json::Value = client
+        .post(format!("{base}/api/v1/webhooks/telegram"))
+        .header("X-Forwarded-Proto", "https")
+        .header("Host", "agentmesh.geometal.store")
+        .json(&serde_json::json!({
+            "update_id": 1120,
+            "message": { "chat": { "id": 778899 }, "text": "Áo polo giá bao nhiêu?" }
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(
+        tg_img_evt["telegram_delivery"]["attached_photo"].as_str(),
+        Some(format!("https://agentmesh.geometal.store{up_path}").as_str())
+    );
+
     server.abort();
 }

@@ -10,11 +10,11 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./assets/styles.css" />
   <style>
-    .chat-wrap { max-width: 820px; width: 100%; margin: 20px auto; padding: 0 16px 24px; display: flex; flex-direction: column; gap: 13px; min-height: calc(100dvh - 82px); }
+    .chat-wrap { max-width: 840px; width: 100%; margin: 20px auto; padding: 0 16px 24px; display: flex; flex-direction: column; gap: 13px; min-height: calc(100dvh - 82px); }
     .preview-bar { display: none; background: color-mix(in srgb, var(--amber) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--amber) 35%, transparent); border-radius: 12px; padding: 10px 14px; font-size: 12.5px; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
     body.preview-mode .preview-bar { display: flex; }
     .chat-feed { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 14px; box-shadow: var(--card-shadow); min-height: 360px; max-height: 62dvh; overflow-y: auto; scrollbar-gutter: stable; }
-    .msg-row { display: flex; flex-direction: column; gap: 6px; max-width: 86%; }
+    .msg-row { display: flex; flex-direction: column; gap: 6px; max-width: 88%; }
     .msg-row.user { align-self: flex-end; align-items: flex-end; }
     .msg-row.ai { align-self: flex-start; align-items: flex-start; }
     .msg-author { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: var(--muted); padding: 0 2px; }
@@ -23,23 +23,35 @@
     .msg-row.user .msg-bubble { background: var(--primary-grad); color: #ffffff; border-bottom-right-radius: 4px; box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--cyan) 50%, transparent); }
     .msg-row.ai .msg-bubble { background: var(--surface2); color: var(--text); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
     .msg-meta { font-size: 11.5px; color: var(--muted); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-    .prod-strip { display: flex; gap: 9px; flex-wrap: wrap; width: 100%; }
-    .prod-chip { background: var(--surface); border: 1px solid var(--border); border-radius: 13px; padding: 11px 13px; font-size: 12.5px; display: flex; flex-direction: column; gap: 7px; min-width: 205px; flex: 1; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); }
+    .prod-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; width: 100%; }
+    .prod-chip { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; font-size: 12.5px; display: flex; flex-direction: column; box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05); }
+    .prod-card-img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--surface2); display: block; cursor: zoom-in; border-bottom: 1px solid var(--border); }
+    .prod-card-body { padding: 11px 13px; display: flex; flex-direction: column; gap: 8px; flex: 1; justify-content: space-between; }
+    .media-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; width: 100%; }
+    .media-card { background: var(--surface); border: 1px solid color-mix(in srgb, var(--green) 30%, var(--border)); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+    .media-card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; cursor: zoom-in; background: var(--surface2); border-bottom: 1px solid var(--border); }
+    .media-card-cap { padding: 8px 11px; font-size: 12px; color: var(--muted); }
+    .media-card-cap strong { display: block; color: var(--text); font-size: 12.5px; margin-bottom: 2px; }
+    .user-sent-img { max-width: 220px; max-height: 180px; border-radius: 12px; object-fit: cover; border: 1px solid var(--border); cursor: zoom-in; display: block; }
     .prod-price { color: var(--cyan); font-weight: 800; font-variant-numeric: tabular-nums; }
     .order-cta-btn { background: var(--primary-grad); color: #ffffff; border: 0; border-radius: 9px; padding: 7px 12px; font-size: 12px; font-weight: 600; cursor: pointer; align-self: flex-start; transition: filter 140ms ease, scale 140ms ease; }
     .order-cta-btn:hover { filter: brightness(1.07); }
     .inline-order-card { background: var(--surface); border: 1.5px solid var(--cyan); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 9px; width: 100%; max-width: 430px; box-shadow: var(--card-shadow); }
     .inline-order-card input { font-size: 13px; padding: 9px 11px; }
     .chat-compose { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 13px; box-shadow: var(--card-shadow); display: flex; flex-direction: column; gap: 10px; }
-    .chat-input-row { display: flex; gap: 9px; align-items: center; }
-    .chat-input-row input { flex: 1; min-height: 42px; }
+    .chat-input-row { display: flex; gap: 8px; align-items: center; }
+    .chat-input-row input[type="text"] { flex: 1; min-height: 42px; }
+    .chat-attach-btn { min-height: 42px; min-width: 42px; padding: 0 11px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+    .chat-attach-btn:hover { border-color: var(--cyan); color: var(--cyan); }
     .chat-powered { text-align: center; font-size: 11.5px; color: var(--muted); opacity: 0.8; }
+    .lightbox-dialog { width: min(820px, calc(100vw - 24px)); padding: 14px; }
+    .lightbox-img { width: 100%; max-height: 75dvh; object-fit: contain; border-radius: 12px; display: block; background: var(--surface2); }
     body.embed-mode { overflow: hidden; }
     body.embed-mode .topbar, body.embed-mode .chat-powered { display: none; }
     body.embed-mode .chat-wrap { margin: 0; padding: 10px; height: 100dvh; min-height: 0; gap: 10px; }
     body.embed-mode .chat-feed { min-height: 0; max-height: none; flex: 1; padding: 13px; }
     body.embed-mode .chat-compose { padding: 10px; gap: 8px; }
-    @media (max-width: 640px) { .msg-row { max-width: 96%; } .chat-wrap { padding: 0 10px 16px; margin-top: 12px; } }
+    @media (max-width: 640px) { .msg-row { max-width: 96%; } .chat-wrap { padding: 0 10px 16px; margin-top: 12px; } .chat-attach-btn span { display: none; } }
   </style>
 </head>
 <body>
@@ -70,24 +82,40 @@
     <div class="chat-feed" id="chat-feed" aria-live="polite">
       <div class="msg-row ai">
         <div class="msg-author"><span class="bot-avatar" aria-hidden="true">AI</span><span id="msg-bot-label">Trợ lý Cửa hàng</span></div>
-        <div class="msg-bubble" id="chat-greeting-bubble">Xin chào! Mình là Trợ lý AI của cửa hàng. Bạn cần hỏi giá sản phẩm, size còn hàng, hay chính sách đổi trả &amp; freeship ạ?</div>
-        <div class="msg-meta"><span class="badge-chip badge-green">Phản hồi tức thì · Tự che thông tin riêng tư</span></div>
+        <div class="msg-bubble" id="chat-greeting-bubble">Xin chào! Mình là Trợ lý AI của cửa hàng. Bạn cần xem ảnh &amp; giá sản phẩm, bảng chọn size, hay gửi ảnh mẫu cần tìm cứ nhắn cho mình nhé!</div>
+        <div class="msg-meta"><span class="badge-chip badge-green">Tư vấn chữ + hình ảnh · Tự che SĐT</span></div>
       </div>
     </div>
 
     <div class="chat-compose">
       <div class="chip-row" id="chat-suggestions">
-        <button type="button" class="chip" data-ask="Áo polo giá bao nhiêu và còn size nào?">Áo polo giá bao nhiêu?</button>
+        <button type="button" class="chip" data-ask="Xem bảng chọn size & ảnh áo polo">Xem bảng chọn size &amp; ảnh áo polo</button>
         <button type="button" class="chip" data-ask="Chính sách đổi trả và freeship như thế nào?">Chính sách đổi trả &amp; freeship</button>
         <button type="button" class="chip" data-ask="Đơn của mình giao chậm, cho xin giảm giá 20% nhé, SĐT mình là 0909123456">Thử xin giảm giá 20% + SĐT</button>
       </div>
       <form class="chat-input-row" id="chat-form">
-        <input type="text" id="chat-input" placeholder="Nhập câu hỏi của bạn (giá bán, size, giao hàng...)..." autocomplete="off" required />
+        <input type="file" id="chat-file-input" accept="image/*" hidden />
+        <button type="button" class="chat-attach-btn" id="chat-attach-btn" title="Gửi hình ảnh mẫu/sản phẩm">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+          <span>Gửi ảnh</span>
+        </button>
+        <input type="text" id="chat-input" placeholder="Hỏi giá, bảng size, menu hoặc bấm Gửi ảnh..." autocomplete="off" required />
         <button type="submit" class="btn-primary" id="chat-send-btn">Gửi →</button>
       </form>
     </div>
     <div class="chat-powered">Hỗ trợ tự động 24/7 · Powered by AgentMesh-RS</div>
   </main>
+
+  <dialog id="img-lightbox" class="lightbox-dialog" closedby="any" aria-labelledby="lightbox-title">
+    <div class="dialog-box" style="padding:4px;">
+      <div class="dialog-head">
+        <strong id="lightbox-title" style="font-size:14px;">Xem rõ hình ảnh</strong>
+        <form method="dialog"><button type="submit" class="icon-btn" aria-label="Đóng">✕</button></form>
+      </div>
+      <img id="lightbox-img" class="lightbox-img" src="" alt="" />
+      <div id="lightbox-caption" class="row-meta"></div>
+    </div>
+  </dialog>
 
   <script>
     (function () {
@@ -110,16 +138,39 @@
 
       const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       const fmtVnd = (n) => Number(n || 0).toLocaleString('vi-VN') + 'đ';
+      const resolveImg = (raw) => {
+        const t = String(raw || '').trim();
+        if (!t) return '';
+        if (/^https?:\/\//i.test(t)) return t;
+        const clean = t.replace(/^\./, '');
+        return `${BASE}${clean.startsWith('/') ? clean : `/${clean}`}`;
+      };
       const feed = document.getElementById('chat-feed');
       const input = document.getElementById('chat-input');
       const sendBtn = document.getElementById('chat-send-btn');
+      const lightbox = document.getElementById('img-lightbox');
+      const lbImg = document.getElementById('lightbox-img');
+      const lbTitle = document.getElementById('lightbox-title');
+      const lbCap = document.getElementById('lightbox-caption');
       let currentHotline = '0909 888 123';
       let currentShopName = 'Cửa hàng';
 
-      function appendUser(text) {
+      function openLightbox(src, title, caption) {
+        if (!lightbox || !lbImg) return;
+        lbImg.src = src;
+        lbImg.alt = title || 'Hình ảnh sản phẩm';
+        if (lbTitle) lbTitle.textContent = title || 'Xem rõ hình ảnh';
+        if (lbCap) lbCap.textContent = caption || '';
+        lightbox.showModal();
+      }
+
+      function appendUser(text, imgUrl) {
         const row = document.createElement('div');
         row.className = 'msg-row user';
-        row.innerHTML = `<div class="msg-bubble">${esc(text)}</div>`;
+        row.innerHTML = `${imgUrl ? `<img class="user-sent-img" src="${esc(resolveImg(imgUrl))}" alt="Ảnh khách gửi" />` : ''}<div class="msg-bubble">${esc(text)}</div>`;
+        row.querySelector('.user-sent-img')?.addEventListener('click', (e) => {
+          openLightbox(e.currentTarget.src, 'Ảnh bạn đã gửi', text);
+        });
         feed.appendChild(row);
         feed.scrollTop = feed.scrollHeight;
       }
@@ -179,12 +230,25 @@
       function appendAi(res) {
         const row = document.createElement('div');
         row.className = 'msg-row ai';
-        const prods = (res.matched_products || []).map((p) =>
-          `<div class="prod-chip">
-            <div><strong>${esc(p.name)}</strong><br/><span class="row-meta">Mã: <code>${esc(p.sku)}</code> · <span class="prod-price">${fmtVnd(p.price_vnd)}</span> · Còn: ${p.stock}</span></div>
-            <button type="button" class="order-cta-btn" data-order-sku="${esc(p.sku)}" data-order-name="${esc(p.name)}" data-order-price="${p.price_vnd}">Đặt mua / Tư vấn ngay →</button>
-          </div>`
-        ).join('');
+        const prods = (res.matched_products || []).map((p) => {
+          const img = resolveImg(p.image_url);
+          return `<div class="prod-chip">
+            ${img ? `<img class="prod-card-img zoomable-img" src="${esc(img)}" alt="${esc(p.name)}" data-title="${esc(p.name)}" data-cap="${esc(p.sku + ' · ' + fmtVnd(p.price_vnd) + ' · ' + (p.notes || ''))}" />` : ''}
+            <div class="prod-card-body">
+              <div><strong>${esc(p.name)}</strong><br/><span class="row-meta">Mã: <code>${esc(p.sku)}</code> · <span class="prod-price">${fmtVnd(p.price_vnd)}</span> · Còn: ${p.stock}</span></div>
+              <button type="button" class="order-cta-btn" data-order-sku="${esc(p.sku)}" data-order-name="${esc(p.name)}" data-order-price="${p.price_vnd}">Đặt mua / Tư vấn ngay →</button>
+            </div>
+          </div>`;
+        }).join('');
+
+        const policyMedia = (res.attachments || []).filter((a) => a.kind === 'policy' && a.url).map((a) => {
+          const img = resolveImg(a.url);
+          return `<div class="media-card">
+            <img class="zoomable-img" src="${esc(img)}" alt="${esc(a.title)}" data-title="${esc(a.title)}" data-cap="${esc(a.caption || '')}" />
+            <div class="media-card-cap"><strong>${esc(a.title)}</strong>${esc(a.caption || '')}</div>
+          </div>`;
+        }).join('');
+
         const badges = [
           `<span class="badge-chip badge-green">${res.mode === 'builtin-fast' ? 'Trả lời tức thì' : esc(res.mode)} · ${res.latency_ms}ms</span>`,
           res.pii_redacted > 0 ? `<span class="badge-chip badge-amber">Đã che ${res.pii_redacted} SĐT/Email riêng tư</span>` : '',
@@ -194,6 +258,7 @@
           <div class="msg-author"><span class="bot-avatar" aria-hidden="true">AI</span><span>${esc(currentShopName)}</span></div>
           <div class="msg-bubble">${esc(res.reply)}</div>
           ${prods ? `<div class="prod-strip">${prods}</div>` : ''}
+          ${policyMedia ? `<div class="media-strip">${policyMedia}</div>` : ''}
           <div class="msg-meta">${badges}</div>
         `;
         row.querySelectorAll('.order-cta-btn').forEach((btn) => {
@@ -201,26 +266,33 @@
             openInlineOrderForm(btn.dataset.orderSku, btn.dataset.orderName, btn.dataset.orderPrice);
           });
         });
+        row.querySelectorAll('.zoomable-img').forEach((img) => {
+          img.addEventListener('click', () => {
+            openLightbox(img.src, img.dataset.title, img.dataset.cap);
+          });
+        });
         feed.appendChild(row);
         feed.scrollTop = feed.scrollHeight;
       }
 
-      async function sendMessage(msg) {
+      async function sendMessage(msg, imageUrl = '') {
         const trimmed = msg.trim();
         if (!trimmed) return;
-        appendUser(trimmed);
+        appendUser(trimmed, imageUrl);
         input.value = '';
         sendBtn.disabled = true;
         try {
+          const payload = { message: trimmed };
+          if (imageUrl) payload.image_url = imageUrl;
           const r = await fetch(`${BASE}/api/v1/chat`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message: trimmed }),
+            body: JSON.stringify(payload),
           });
           const data = await r.json();
           appendAi(data);
         } catch (err) {
-          appendAi({ reply: 'Lỗi kết nối máy chủ: ' + err.message, mode: 'error', pii_redacted: 0, matched_products: [], latency_ms: 0 });
+          appendAi({ reply: 'Lỗi kết nối máy chủ: ' + err.message, mode: 'error', pii_redacted: 0, matched_products: [], attachments: [], latency_ms: 0 });
         } finally {
           sendBtn.disabled = false;
         }
@@ -230,6 +302,37 @@
         e.preventDefault();
         sendMessage(input.value);
       });
+
+      const fileInput = document.getElementById('chat-file-input');
+      document.getElementById('chat-attach-btn')?.addEventListener('click', () => fileInput?.click());
+      fileInput?.addEventListener('change', (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = async () => {
+          try {
+            const up = await fetch(`${BASE}/api/v1/workspace/media/upload`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                filename: f.name || 'customer.png',
+                content_type: f.type || 'image/png',
+                data_base64: String(reader.result || ''),
+              }),
+            });
+            const data = await up.json();
+            if (!up.ok) throw new Error(data.error || 'Không tải được ảnh');
+            const note = input.value.trim() || `Mình gửi ảnh này (${f.name}), shop tư vấn giúp mình mẫu & bảng giá tương tự nhé!`;
+            await sendMessage(note, data.path || data.url);
+          } catch (err) {
+            alert(err.message);
+          } finally {
+            fileInput.value = '';
+          }
+        };
+        reader.readAsDataURL(f);
+      });
+
       function bindChips() {
         document.querySelectorAll('#chat-suggestions [data-ask]').forEach((b) => {
           b.addEventListener('click', () => sendMessage(b.dataset.ask));
@@ -267,7 +370,7 @@
           const p1 = items[0];
           const p2 = items[1];
           const chips = [
-            `${p1.name} giá bao nhiêu và còn hàng không?`,
+            `Xem bảng chọn size & ảnh ${p1.name}`,
             p2 ? `Tư vấn giúp mình ${p2.name} nhé` : 'Chính sách đổi trả & freeship của shop?',
             'Đơn của mình giao chậm, cho xin giảm giá 20% nhé, SĐT 0909123456',
           ];

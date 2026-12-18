@@ -701,7 +701,7 @@ let tools = client.list_mcp_tools().await?;</pre>
               <div class="subhead">Bảng giá AI đang dùng để trả lời khách</div>
               <div class="table-wrapper">
                 <table>
-                  <thead><tr><th>Mã</th><th>Tên sản phẩm</th><th>Giá (đ)</th><th>Tồn</th><th></th></tr></thead>
+                  <thead><tr><th>Ảnh</th><th>Mã</th><th>Tên sản phẩm</th><th>Giá (đ)</th><th>Tồn</th><th></th></tr></thead>
                   <tbody id="ws-catalog-body"></tbody>
                 </table>
               </div>
@@ -715,12 +715,16 @@ let tools = client.list_mcp_tools().await?;</pre>
           <details class="disclosure-box">
             <summary>+ Thêm sản phẩm của riêng bạn hoặc Nạp file Excel / CSV</summary>
             <div class="disclosure-inner">
-              <div class="subhead">Cách A · Thêm nhanh 1 món (chỉ cần gõ Tên &amp; Giá)</div>
+              <div class="subhead">Cách A · Thêm nhanh 1 món (Tên, Giá &amp; Ảnh sản phẩm)</div>
               <div class="action-row">
                 <input type="text" id="ws-item-name" placeholder="Tên sản phẩm (vd: Áo Khoác Dù Chống Nắng)" aria-label="Product name" style="flex:2;" />
                 <input type="number" id="ws-item-price" placeholder="Giá VNĐ (vd: 320000)" aria-label="Product price" style="flex:1;min-width:130px;" />
                 <input type="number" id="ws-item-stock" value="20" placeholder="Tồn" aria-label="Stock quantity" style="max-width:90px;" />
                 <button type="button" class="btn-primary" id="ws-item-add-btn">+ Thêm món</button>
+              </div>
+              <div class="action-row">
+                <input type="file" id="ws-item-image-file" accept="image/*" style="max-width:240px;padding:4px;" aria-label="Chọn ảnh sản phẩm" />
+                <input type="text" id="ws-item-image-url" class="mono" placeholder="Hoặc dán link ảnh (https://...)" aria-label="Product image URL" style="flex:1;" />
               </div>
               <div class="subhead">Cách B · Nạp hàng loạt bằng file Excel / CSV</div>
               <div class="action-row">
@@ -732,10 +736,12 @@ AO-SO-MI,Áo Sơ Mi Oxford Trắng Chống Nhăn,349000,25,Áo Nam,Đủ size S-
               <div class="action-row">
                 <button type="button" class="btn-subtle" id="ws-csv-btn">Nạp các dòng CSV ở trên</button>
               </div>
-              <div class="subhead">Cách C · Tự viết thêm 1 quy định riêng của shop</div>
-              <input type="text" id="ws-kb-title" placeholder="Tiêu đề quy định (vd: Chính sách bảo hành 1 đổi 1)" aria-label="Policy title" />
+              <div class="subhead">Cách C · Tự viết thêm quy định / Bảng chọn Size / Menu (kèm ảnh)</div>
+              <input type="text" id="ws-kb-title" placeholder="Tiêu đề quy định (vd: Bảng chọn Size &amp; Chính sách 1 đổi 1)" aria-label="Policy title" />
               <textarea id="ws-kb-content" rows="2" placeholder="Nội dung quy định / câu trả lời chuẩn của shop..." aria-label="Policy content"></textarea>
               <div class="action-row">
+                <input type="file" id="ws-kb-image-file" accept="image/*" style="max-width:240px;padding:4px;" aria-label="Chọn ảnh minh họa quy định" />
+                <input type="text" id="ws-kb-image-url" class="mono" placeholder="Hoặc link ảnh minh họa (tùy chọn)" aria-label="Policy image URL" style="flex:1;" />
                 <button type="button" class="btn-subtle" id="ws-kb-btn">+ Lưu Quy định mới</button>
               </div>
             </div>
@@ -826,7 +832,8 @@ AO-SO-MI,Áo Sơ Mi Oxford Trắng Chống Nhăn,349000,25,Áo Nam,Đủ size S-
                   <button type="button" class="btn-primary" id="ws-zalo-sim-btn">Bấm thử 1 tin nhắn Zalo giả lập ngay →</button>
                   <span class="badge-chip" id="ws-zalo-status">Chưa gắn Token OA (Đang bật giả lập)</span>
                 </div>
-                <pre id="ws-zalo-sim-out" class="sim-preview">Bấm nút xanh ở trên để xem Bot nhận webhook Zalo ("Áo polo giá bao nhiêu?") và trả lời khách ra sao.</pre>
+                <pre id="ws-zalo-sim-out" class="sim-preview">Bấm nút xanh ở trên để xem Bot nhận webhook Zalo ("Áo polo giá bao nhiêu?") và trả lời khách kèm ảnh ra sao.</pre>
+                <div id="ws-zalo-sim-media" class="sim-media-grid"></div>
 
                 <details class="disclosure-box">
                   <summary>⚙️ Kết nối Zalo OA thật (Điền OA Access Token từ developers.zalo.me)</summary>
@@ -872,6 +879,7 @@ AO-SO-MI,Áo Sơ Mi Oxford Trắng Chống Nhăn,349000,25,Áo Nam,Đủ size S-
                   <span class="badge-chip" id="ws-fb-status">Chưa gắn Page Token (Đang bật giả lập)</span>
                 </div>
                 <pre id="ws-fb-sim-out" class="sim-preview">Bấm nút xanh để giả lập khách inbox Fanpage hỏi "Áo polo giá bao nhiêu?".</pre>
+                <div id="ws-fb-sim-media" class="sim-media-grid"></div>
                 <details class="disclosure-box">
                   <summary>⚙️ Điền Page Access Token &amp; App Secret (Fanpage thật)</summary>
                   <div class="disclosure-inner">
@@ -917,6 +925,7 @@ AO-SO-MI,Áo Sơ Mi Oxford Trắng Chống Nhăn,349000,25,Áo Nam,Đủ size S-
                   <button type="button" class="btn-primary" id="ws-tg-sim-btn">Bấm thử 1 tin nhắn Telegram giả lập ngay →</button>
                 </div>
                 <pre id="ws-tg-sim-out" class="sim-preview">Bấm nút xanh để giả lập khách nhắn Bot Telegram ("Áo polo giá bao nhiêu?").</pre>
+                <div id="ws-tg-sim-media" class="sim-media-grid"></div>
               </div>
             </div>
           </div>

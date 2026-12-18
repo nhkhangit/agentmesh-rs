@@ -12,6 +12,47 @@
 
   const BASE = window.location.pathname.startsWith('/agentmesh') ? '/agentmesh' : '';
 
+  function resolveUiImg(raw) {
+    const t = String(raw || '').trim();
+    if (!t) return '';
+    if (/^https?:\/\//i.test(t)) return t;
+    const clean = t.replace(/^\./, '');
+    return `${BASE}${clean.startsWith('/') ? clean : `/${clean}`}`;
+  }
+
+  function uploadImageFile(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Không đọc được file ảnh'));
+      reader.onload = async () => {
+        try {
+          const res = await apiPost('/api/v1/workspace/media/upload', {
+            filename: file.name || 'image.png',
+            content_type: file.type || 'image/png',
+            data_base64: String(reader.result || ''),
+          });
+          resolve(res);
+        } catch (err) {
+          reject(err);
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function renderSimMedia(containerId, attachments) {
+    const box = document.getElementById(containerId);
+    if (!box) return;
+    const list = Array.isArray(attachments) ? attachments : [];
+    box.innerHTML = list.map((a) => `
+      <div class="sim-media-card">
+        <img class="sim-media-thumb" src="${esc(resolveUiImg(a.url))}" alt="${esc(a.title)}" loading="lazy" />
+        <strong>${esc(a.title)}</strong>
+        <span class="row-meta">${esc(a.caption || '')}</span>
+      </div>
+    `).join('');
+  }
+
   function showToast(msg, tone = 'info') {
     const region = document.getElementById('toast-region');
     if (!region) return;
@@ -503,9 +544,35 @@ let tools = client.list_mcp_tools().await?;`;
 
     const catBody = document.getElementById('ws-catalog-body');
     if (catBody) {
-      catBody.innerHTML = (catalogRes.items || []).map((p) =>
-        `<tr><td class="mono">${esc(p.sku)}</td><td><strong>${esc(p.name)}</strong></td><td class="mono tabular accent-cyan"><strong>${Number(p.price_vnd).toLocaleString('vi-VN')}đ</strong></td><td class="tabular">${p.stock}</td><td><button type="button" class="btn-xs-del ws-del-item" data-sku="${esc(p.sku)}" aria-label="Xóa ${esc(p.name)}">Xóa</button></td></tr>`
-      ).join('');
+      catBody.innerHTML = (catalogRes.items || []).map((p) => {
+        const imgSrc = resolveUiImg(p.image_url);
+        const imgCell = imgSrc
+          ? `<img class="prod-thumb" src="${esc(imgSrc)}" alt="${esc(p.name)}" />`
+          : `<span class="prod-thumb" style="display:inline-flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted);">No img</span>`;
+        return `<tr>
+          <td><div class="thumb-cell">${imgCell}<label class="upload-pill-btn">📷<input type="file" class="ws-row-img-file" data-sku="${esc(p.sku)}" accept="image/*" hidden /></label></div></td>
+          <td class="mono">${esc(p.sku)}</td>
+          <td><strong>${esc(p.name)}</strong></td>
+          <td class="mono tabular accent-cyan"><strong>${Number(p.price_vnd).toLocaleString('vi-VN')}đ</strong></td>
+          <td class="tabular">${p.stock}</td>
+          <td><button type="button" class="btn-xs-del ws-del-item" data-sku="${esc(p.sku)}" aria-label="Xóa ${esc(p.name)}">Xóa</button></td>
+        </tr>`;
+      }).join('');
+      catBody.querySelectorAll('.ws-row-img-file').forEach((inp) => {
+        inp.addEventListener('change', async (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          try {
+            showToast(`Đang tải ảnh lên cho ${inp.dataset.sku}...`, 'info');
+            const up = await uploadImageFile(f);
+            await apiPost(`/api/v1/workspace/catalog/${encodeURIComponent(inp.dataset.sku)}/image`, { image_url: up.path });
+            showToast(`Đã gắn ảnh mới cho ${inp.dataset.sku}!`, 'ok');
+            await refreshAll();
+          } catch (err) {
+            showToast(err.message, 'err');
+          }
+        });
+      });
       catBody.querySelectorAll('.ws-del-item').forEach((b) => {
         b.addEventListener('click', async () => {
           await apiDelete(`/api/v1/workspace/catalog/${encodeURIComponent(b.dataset.sku)}`);
@@ -516,9 +583,16 @@ let tools = client.list_mcp_tools().await?;`;
     }
     const kbList = document.getElementById('ws-kb-list');
     if (kbList) {
-      kbList.innerHTML = (kbRes.docs || []).slice(0, 6).map((d) =>
-        `<div class="row-card"><div class="row-top"><strong>${esc(d.title)}</strong><div class="action-row" style="gap:6px;"><span class="badge-chip">${esc(d.doc_id)}</span><button type="button" class="btn-xs-del ws-del-kb" data-doc-id="${esc(d.doc_id)}">Xóa</button></div></div><div class="row-meta">${esc(d.content)}</div></div>`
-      ).join('');
+      kbList.innerHTML = (kbRes.docs || []).slice(0, 6).map((d) => {
+        const dImg = resolveUiImg(d.image_url);
+        return `<div class="row-card">
+          <div class="row-top">
+            <div class="thumb-cell">${dImg ? `<img class="prod-thumb" src="${esc(dImg)}" alt="${esc(d.title)}" />` : ''}<strong>${esc(d.title)}</strong></div>
+            <div class="action-row" style="gap:6px;"><span class="badge-chip">${esc(d.doc_id)}</span><button type="button" class="btn-xs-del ws-del-kb" data-doc-id="${esc(d.doc_id)}">Xóa</button></div>
+          </div>
+          <div class="row-meta">${esc(d.content)}</div>
+        </div>`;
+      }).join('');
       kbList.querySelectorAll('.ws-del-kb').forEach((b) => {
         b.addEventListener('click', async () => {
           await apiDelete(`/api/v1/workspace/kb/${encodeURIComponent(b.dataset.docId)}`);
@@ -1208,9 +1282,18 @@ let tools = client.list_mcp_tools().await?;`;
       const name = document.getElementById('ws-item-name')?.value || '';
       const price_vnd = Number(document.getElementById('ws-item-price')?.value || 0);
       const stock = Number(document.getElementById('ws-item-stock')?.value || 20);
-      const res = await apiPost('/api/v1/workspace/catalog/item', { name, price_vnd, stock });
+      let image_url = document.getElementById('ws-item-image-url')?.value.trim() || '';
+      const fileInp = document.getElementById('ws-item-image-file');
+      if (fileInp && fileInp.files && fileInp.files[0]) {
+        const up = await uploadImageFile(fileInp.files[0]);
+        image_url = up.path;
+        fileInp.value = '';
+      }
+      const res = await apiPost('/api/v1/workspace/catalog/item', { name, price_vnd, stock, image_url });
       document.getElementById('ws-item-name').value = '';
       document.getElementById('ws-item-price').value = '';
+      const uEl = document.getElementById('ws-item-image-url');
+      if (uEl) uEl.value = '';
       showToast(`Đã thêm món ${res.item.name} (${res.item.sku})`, 'ok');
       await refreshAll();
     } catch (err) {
@@ -1322,10 +1405,19 @@ let tools = client.list_mcp_tools().await?;`;
     try {
       const title = document.getElementById('ws-kb-title')?.value || '';
       const content = document.getElementById('ws-kb-content')?.value || '';
-      await apiPost('/api/v1/workspace/kb', { title, content });
+      let image_url = document.getElementById('ws-kb-image-url')?.value.trim() || '';
+      const fileInp = document.getElementById('ws-kb-image-file');
+      if (fileInp && fileInp.files && fileInp.files[0]) {
+        const up = await uploadImageFile(fileInp.files[0]);
+        image_url = up.path;
+        fileInp.value = '';
+      }
+      await apiPost('/api/v1/workspace/kb', { title, content, image_url });
       document.getElementById('ws-kb-title').value = '';
       document.getElementById('ws-kb-content').value = '';
-      showToast('Đã lưu quy định vào bộ nhớ AI', 'ok');
+      const uEl = document.getElementById('ws-kb-image-url');
+      if (uEl) uEl.value = '';
+      showToast('Đã lưu quy định & ảnh vào bộ nhớ AI', 'ok');
       await refreshAll();
     } catch (err) {
       showToast(err.message, 'err');
@@ -1391,6 +1483,7 @@ let tools = client.list_mcp_tools().await?;`;
       if (out) {
         out.textContent = `📥 Khách Zalo nhắn: "Áo polo giá bao nhiêu?"\n📤 Bot tự động trả lời Zalo:\n\n${res.reply}\n\n[Trạng thái gửi Zalo OA: ${res.zalo_delivery?.mode || (res.zalo_delivery?.delivered ? 'Đã gửi thành công' : 'Dry-run')}]`;
       }
+      renderSimMedia('ws-zalo-sim-media', res.attachments);
       showToast('Bot đã xử lý tin nhắn Zalo OA thành công!', 'ok');
       await refreshAll();
     } catch (err) {
@@ -1447,6 +1540,7 @@ let tools = client.list_mcp_tools().await?;`;
       if (out) {
         out.textContent = `📥 Khách Messenger inbox: "Áo polo giá bao nhiêu?"\n📤 Bot tự động trả lời Fanpage:\n\n${res.reply}\n\n[Trạng thái gửi Meta API: ${res.facebook_delivery?.mode || (res.facebook_delivery?.delivered ? 'Đã gửi thật' : 'Dry-run')}]`;
       }
+      renderSimMedia('ws-fb-sim-media', res.attachments);
       showToast('Bot đã xử lý tin nhắn Facebook Messenger!', 'ok');
       await refreshAll();
     } catch (err) {
@@ -1492,6 +1586,7 @@ let tools = client.list_mcp_tools().await?;`;
       if (out) {
         out.textContent = `📥 Khách nhắn trên Telegram: "Áo polo giá bao nhiêu?"\n📤 Bot tự động trả lời Telegram:\n\n${res.reply}\n\n[Trạng thái Telegram sendMessage: ${res.telegram_delivery?.mode || (res.telegram_delivery?.delivered ? 'Đã gửi thật' : 'Dry-run')}]`;
       }
+      renderSimMedia('ws-tg-sim-media', res.attachments);
       showToast('Bot đã xử lý tin nhắn Telegram!', 'ok');
       await refreshAll();
     } catch (err) {
