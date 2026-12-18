@@ -4,7 +4,9 @@ use std::path::PathBuf;
 use serde_json::json;
 
 use agentmesh_core::adapters::rag::{fold_vietnamese, HybridRagAdapter};
-use agentmesh_core::workspace::{validate_public_http_url, CustomHttpTool, WorkspaceStore};
+use agentmesh_core::workspace::{
+    answer_guide_question, validate_public_http_url, CatalogItem, CustomHttpTool, WorkspaceStore,
+};
 
 fn temp_dir(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("agentmesh_ws_test_{name}_{}", std::process::id()));
@@ -75,6 +77,41 @@ fn test_vietnamese_rag_csv_persistence_and_ssrf_guard() {
     let ws3 = WorkspaceStore::new(Some(&dir_str));
     assert_eq!(ws3.list_custom_tools().len(), 1);
     assert_eq!(ws3.custom_mcp_definitions().len(), 1);
+
+    // Verify 4th preset (spa_clinic), single item quick add (auto SKU), and Guide Chatbot responses
+    let (spa_items, spa_docs) = ws3.load_preset("spa_clinic", "acme-enterprise");
+    assert!(spa_items.iter().any(|i| i.sku == "SPA-SKIN-01"));
+    assert!(!spa_docs.is_empty());
+
+    let added = ws3.add_single_item(CatalogItem {
+        sku: String::new(),
+        name: "Kem Chống Nắng Nâng Tone".into(),
+        price_vnd: 280000,
+        stock: 15,
+        category: String::new(),
+        notes: String::new(),
+    });
+    assert!(added.sku.starts_with("SP-"));
+    assert_eq!(added.category, "Sản phẩm");
+
+    let guide_web = answer_guide_question(
+        "Nhúng bot lên Website thế nào?",
+        "https://geometal.store/agentmesh",
+    );
+    assert!(guide_web["reply"].as_str().unwrap().contains("widget.js"));
+    assert!(!guide_web["actions"].as_array().unwrap().is_empty());
+
+    let guide_qr = answer_guide_question(
+        "Không có website dùng Zalo / QR sao?",
+        "https://geometal.store/agentmesh",
+    );
+    assert!(guide_qr["reply"].as_str().unwrap().contains("/chat"));
+
+    let guide_mcp = answer_guide_question(
+        "Kỹ sư nối API / MCP dùng ra sao?",
+        "https://geometal.store/agentmesh",
+    );
+    assert!(guide_mcp["reply"].as_str().unwrap().contains("/mcp"));
 
     let _ = fs::remove_dir_all(&dir);
 }

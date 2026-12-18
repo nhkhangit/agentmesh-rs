@@ -65,7 +65,7 @@
           </button>
           <button type="button" class="nav-item" data-view="workspace">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h18M3 12h18M3 17h12"/></svg>
-            <span data-i18n="nav_workspace">Dữ liệu Shop &amp; CSV</span><kbd>9</kbd>
+            <span data-i18n="nav_workspace">Thiết lập Shop (3 Click)</span><kbd>9</kbd>
           </button>
           <button type="button" class="nav-item" data-view="a2a">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><path d="M10.5 7.5 6.5 16.5M13.5 7.5l4 9"/></svg>
@@ -119,7 +119,7 @@
           <p class="hero-desc" data-i18n="hero_desc">Thay vì AI chỉ trả lời lý thuyết chung chung, hệ thống này nối AI vào Đơn hàng, Hồ sơ Khách hàng (CRM) và Tài liệu nội bộ để tự động chăm sóc khách, tư vấn bán hàng &amp; nghe tổng đài — luôn có sếp duyệt trước khi thực hiện lệnh quan trọng.</p>
           <div class="action-row">
             <button type="button" class="btn-primary" id="hero-try-btn" data-i18n="hero_cta_try">Chạy thử 1 tình huống ngay (10 giây)</button>
-            <button type="button" class="btn-subtle" data-jump="workspace" data-i18n="hero_cta_ws">Nạp CSV Bảng giá &amp; Mở Chat →</button>
+            <button type="button" class="btn-subtle" data-jump="workspace" data-i18n="hero_cta_ws">Thiết lập Bot 3 Click (Web / Zalo / QR) →</button>
             <a href="./chat" class="btn-subtle" data-i18n="hero_cta_chat">Mở Khung Chat Khách (/chat)</a>
             <button type="button" class="btn-subtle" id="overview-install-btn" data-i18n="hero_cta_install">Tải về chạy trên máy riêng</button>
             <button type="button" class="btn-subtle" id="hero-mcp-btn" data-i18n="hero_cta_mcp">Cách cắm vào Claude / Cursor</button>
@@ -399,6 +399,12 @@
           </div>
           <div class="vs-grid">
             <div class="stack-list">
+              <div class="action-row" style="gap:6px;">
+                <span class="row-meta">Điền nhanh 1 Click:</span>
+                <button type="button" class="btn-subtle ct-preset-btn" id="ct-preset-github" data-ct-preset="github">GitHub Repo</button>
+                <button type="button" class="btn-subtle ct-preset-btn" id="ct-preset-httpbin" data-ct-preset="httpbin">Order Check Demo</button>
+                <button type="button" class="btn-subtle ct-preset-btn" id="ct-preset-erp" data-ct-preset="erp">CRM Lookup API</button>
+              </div>
               <div class="action-row">
                 <input type="text" id="ct-name" placeholder="Tên tool (vd: lookup_github_repo)" aria-label="Custom tool name" style="flex:1;" />
                 <select id="ct-method" class="compact-input" aria-label="HTTP method" style="max-width:110px;">
@@ -575,86 +581,189 @@ let tools = client.list_mcp_tools().await?;</pre>
       <section class="view" id="view-workspace">
         <div class="section-head">
           <div>
-            <h1>Dữ liệu Shop / Doanh nghiệp thật &amp; Trợ lý CSKH (`/chat`)</h1>
-            <p class="sub">Nạp bảng giá CSV, thêm quy định cửa hàng và gắn API Key AI của riêng bạn — mọi thay đổi áp dụng tức thì cho Khung Chat Khách hàng.</p>
+            <h1>Thiết lập Trợ lý Shop trong 3 Click</h1>
+            <p class="sub">Không cần rành kỹ thuật — Chọn ngành mẫu (Click 1), Chọn nơi gắn lên Website/Zalo/QR (Click 2), rồi Bấm thử Chat ngay (Click 3).</p>
           </div>
           <div class="head-actions">
-            <a href="./chat" target="_blank" rel="noopener" class="btn-primary">Mở Khung Chat Khách (/chat) →</a>
+            <a href="./chat" target="_blank" rel="noopener" class="btn-primary">Mở Khung Chat Khách →</a>
           </div>
         </div>
 
-        <article class="panel">
+        <!-- STEP 1: ZERO-TYPING INDUSTRY PRESETS & LIVE PREVIEW -->
+        <article class="panel" id="ws-step-1">
           <div class="panel-head">
-            <h2>1. Chọn nhanh bộ dữ liệu mẫu hoặc Chia sẻ Khung Chat</h2>
-            <div class="action-row">
-              <button type="button" class="btn-subtle ws-preset-btn" data-preset-id="fashion_shop">Shop Thời Trang (VN)</button>
-              <button type="button" class="btn-subtle ws-preset-btn" data-preset-id="coffee_shop">Quán Cà Phê / F&amp;B</button>
-              <button type="button" class="btn-subtle ws-preset-btn" data-preset-id="b2b_enterprise">B2B Enterprise</button>
+            <h2>Bước 1 · Chọn mẫu ngành hàng của bạn (1 Click — dữ liệu mẫu tự nạp ngay)</h2>
+            <span class="badge-chip badge-green">Không cần gõ tay</span>
+          </div>
+          <div class="preset-grid" role="group" aria-label="Industry presets">
+            <button type="button" class="preset-card ws-preset-btn is-selected" data-preset-id="fashion_shop">
+              <strong>1. Shop Thời Trang</strong>
+              <span>Áo Polo, Quần Jean, Váy Linen + Đổi trả 7 ngày</span>
+            </button>
+            <button type="button" class="preset-card ws-preset-btn" data-preset-id="coffee_shop">
+              <strong>2. Quán Cà Phê / F&amp;B</strong>
+              <span>Cà Phê Muối, Trà Sữa Ô Long + Đơn nhóm VP</span>
+            </button>
+            <button type="button" class="preset-card ws-preset-btn" data-preset-id="spa_clinic">
+              <strong>3. Spa &amp; Thẩm mỹ</strong>
+              <span>Chăm sóc Da, Massage + Đặt lịch trước 4h</span>
+            </button>
+            <button type="button" class="preset-card ws-preset-btn" data-preset-id="b2b_enterprise">
+              <strong>4. Doanh nghiệp B2B</strong>
+              <span>Gói SME, Enterprise + SLA 10% duyệt Sếp</span>
+            </button>
+          </div>
+
+          <div class="subhead">Thêm nhanh 1 quy định bảo vệ shop (1 Click)</div>
+          <div class="quick-policy-row">
+            <button type="button" class="chip ws-quick-policy" data-title="Freeship đơn từ 499.000đ" data-content="Miễn phí vận chuyển toàn quốc cho đơn hàng từ 499.000đ trở lên. Phí ship tiêu chuẩn 25.000đ.">+ Freeship 499k</button>
+            <button type="button" class="chip ws-quick-policy" data-title="Đổi trả miễn phí 7 ngày" data-content="Hỗ trợ đổi size hoặc lỗi nhà sản xuất miễn phí trong 7 ngày kể từ khi nhận hàng (còn nguyên tem mác).">+ Đổi trả 7 ngày</button>
+            <button type="button" class="chip ws-quick-policy" data-title="Giảm giá trên 10% chờ Chủ shop duyệt" data-content="Mọi yêu cầu giảm giá >10% hoặc hoàn tiền đều tự động chuyển sang hàng đợi HITL để Chủ shop xác nhận duyệt.">+ Giảm >10% chờ duyệt</button>
+            <button type="button" class="chip ws-quick-policy" data-title="Giờ mở cửa &amp; Giao hỏa tốc" data-content="Shop mở cửa 08:30 - 21:30 mỗi ngày. Nội thành hỗ trợ giao hỏa tốc 2 tiếng.">+ Giờ mở cửa 8:30–21:30</button>
+          </div>
+
+          <div class="split-2">
+            <div>
+              <div class="subhead">Bảng giá AI đang dùng để trả lời khách</div>
+              <div class="table-wrapper">
+                <table>
+                  <thead><tr><th>Mã</th><th>Tên sản phẩm</th><th>Giá (đ)</th><th>Tồn</th></tr></thead>
+                  <tbody id="ws-catalog-body"></tbody>
+                </table>
+              </div>
+            </div>
+            <div>
+              <div class="subhead">Quy định / FAQ đang áp dụng</div>
+              <div id="ws-kb-list" class="stack-list"></div>
             </div>
           </div>
-          <div class="vs-grid">
-            <div>
-              <div class="subhead">Link gửi khách hàng dùng ngay</div>
-              <pre id="ws-chat-url" class="code-surface mono">https://geometal.store/agentmesh/chat</pre>
+
+          <details class="disclosure-box">
+            <summary>+ Thêm sản phẩm của riêng bạn hoặc Nạp file Excel / CSV</summary>
+            <div class="disclosure-inner">
+              <div class="subhead">Cách A · Thêm nhanh 1 món (chỉ cần gõ Tên &amp; Giá)</div>
+              <div class="action-row">
+                <input type="text" id="ws-item-name" placeholder="Tên sản phẩm (vd: Áo Khoác Dù Chống Nắng)" aria-label="Product name" style="flex:2;" />
+                <input type="number" id="ws-item-price" placeholder="Giá VNĐ (vd: 320000)" aria-label="Product price" style="flex:1;min-width:130px;" />
+                <input type="number" id="ws-item-stock" value="20" placeholder="Tồn" aria-label="Stock quantity" style="max-width:90px;" />
+                <button type="button" class="btn-primary" id="ws-item-add-btn">+ Thêm món</button>
+              </div>
+              <div class="subhead">Cách B · Nạp hàng loạt bằng file Excel / CSV</div>
+              <div class="action-row">
+                <a href="./api/v1/workspace/sample.csv" download="bang-gia-mau-agentmesh.csv" class="btn-subtle">Tải file Excel/CSV mẫu ↓</a>
+                <input type="file" id="ws-csv-file" accept=".csv,.txt" style="max-width:240px;padding:4px;" aria-label="Upload CSV file" />
+              </div>
+              <textarea id="ws-csv-input" rows="3" class="mono" aria-label="CSV product rows">sku,name,price_vnd,stock,category,notes
+AO-SO-MI,Áo Sơ Mi Oxford Trắng Chống Nhăn,349000,25,Áo Nam,Đủ size S-XL. Mặc đi làm thoáng mát.</textarea>
+              <div class="action-row">
+                <button type="button" class="btn-subtle" id="ws-csv-btn">Nạp các dòng CSV ở trên</button>
+              </div>
+              <div class="subhead">Cách C · Tự viết thêm 1 quy định riêng của shop</div>
+              <input type="text" id="ws-kb-title" placeholder="Tiêu đề quy định (vd: Chính sách bảo hành 1 đổi 1)" aria-label="Policy title" />
+              <textarea id="ws-kb-content" rows="2" placeholder="Nội dung quy định / câu trả lời chuẩn của shop..." aria-label="Policy content"></textarea>
+              <div class="action-row">
+                <button type="button" class="btn-subtle" id="ws-kb-btn">+ Lưu Quy định mới</button>
+              </div>
             </div>
+          </details>
+
+          <details class="disclosure-box">
+            <summary>Nâng cao: Gắn khóa AI riêng (Gemini / OpenAI / Ollama) · Đang chạy: <span id="ws-llm-status">builtin-fast</span></summary>
+            <div class="disclosure-inner">
+              <div class="action-row">
+                <select id="ws-llm-provider" class="compact-input" aria-label="LLM Provider" style="max-width:165px;">
+                  <option value="builtin-fast">Built-in (Miễn phí)</option>
+                  <option value="gemini">Google Gemini</option>
+                  <option value="openai">OpenAI / Compatible</option>
+                  <option value="ollama">Ollama (Local PC)</option>
+                </select>
+                <input type="text" id="ws-llm-model" placeholder="Model (vd: gemini-2.0-flash)" aria-label="LLM Model" style="flex:1;" />
+              </div>
+              <div class="action-row">
+                <input type="text" id="ws-llm-base" class="mono" placeholder="Base URL (tuỳ chọn cho OpenAI/Ollama)" aria-label="LLM Base URL" style="flex:1;" />
+                <input type="password" id="ws-llm-key" placeholder="API Key (được giữ bí mật trên server)" aria-label="LLM API Key" style="flex:1;" />
+                <button type="button" class="btn-subtle" id="ws-llm-save-btn">Lưu AI Config</button>
+              </div>
+            </div>
+          </details>
+        </article>
+
+        <!-- STEP 2: WHERE DOES CUSTOMER EMBED THIS BOT? -->
+        <article class="panel" id="ws-step-2">
+          <div class="panel-head">
             <div>
-              <div class="subhead">Mã nhúng &lt;iframe&gt; lên Website / Landing Page của bạn</div>
-              <div class="code-block-wrap">
-                <pre id="ws-iframe-code" class="code-surface mono">&lt;iframe src="https://geometal.store/agentmesh/chat?embed=1" width="100%" height="560" style="border:0;border-radius:14px;"&gt;&lt;/iframe&gt;</pre>
-                <button type="button" class="btn-subtle copy-mini-btn" id="ws-copy-iframe-btn">Copy</button>
+              <h2>Bước 2 · Bạn muốn gắn Bot này lên đâu?</h2>
+              <p class="sub">Chọn đúng kênh bạn đang bán hàng để lấy link hoặc 1 dòng mã gắn vào trong 10 giây.</p>
+            </div>
+          </div>
+
+          <div class="embed-tablist" role="tablist" aria-label="Chọn kênh nhúng Chatbot">
+            <button type="button" role="tab" id="tab-embed-web" data-embed-tab="embed-web" aria-selected="true">1. Website bán hàng (Bong bóng Chat)</button>
+            <button type="button" role="tab" id="tab-embed-social" data-embed-tab="embed-social" aria-selected="false">2. Zalo · Facebook · TikTok · QR tại quầy</button>
+            <button type="button" role="tab" id="tab-embed-iframe" data-embed-tab="embed-iframe" aria-selected="false">3. Google Sites · Notion (Khung nhúng)</button>
+            <button type="button" role="tab" id="tab-embed-mcp" data-embed-tab="embed-mcp" aria-selected="false">4. Claude Desktop · Cursor (Cho IT)</button>
+          </div>
+
+          <div id="panel-embed-web" role="tabpanel" aria-labelledby="tab-embed-web" class="embed-panel-body">
+            <div class="action-row">
+              <button type="button" class="btn-primary" id="ws-preview-widget-btn">Xem thử Bong bóng Chat ngay góc phải ↘</button>
+              <button type="button" class="btn-subtle" id="ws-copy-widget-btn">Copy 1 dòng mã nhúng</button>
+            </div>
+            <div class="code-block-wrap">
+              <pre id="ws-widget-code" class="code-surface mono">&lt;script src="https://geometal.store/agentmesh/widget.js" data-label="Chat với Shop" defer&gt;&lt;/script&gt;</pre>
+            </div>
+            <ul class="clean-list">
+              <li><strong>WordPress / WooCommerce:</strong> Vào <em>Giao diện (Appearance) → Sửa Footer</em> hoặc cài plugin <em>WPCode → Footer</em> rồi dán 1 dòng trên.</li>
+              <li><strong>Haravan / Sapo / Shopify:</strong> Vào <em>Giao diện → Sửa code (theme.liquid)</em>, kéo xuống cuối dán trước thẻ <code>&lt;/body&gt;</code> và bấm Lưu.</li>
+              <li><strong>Ladipage / Web tĩnh:</strong> Vào mục <em>Mã chuyển đổi / HTML tùy chỉnh → Trước thẻ đóng &lt;/body&gt;</em> rồi Xuất bản lại.</li>
+            </ul>
+          </div>
+
+          <div id="panel-embed-social" role="tabpanel" aria-labelledby="tab-embed-social" class="embed-panel-body" hidden>
+            <p class="sub">Không có Website vẫn dùng bình thường! Gửi trực tiếp đường link hoặc in ảnh Mã QR đặt tại quầy thu ngân.</p>
+            <div class="action-row">
+              <pre id="ws-chat-url" class="code-surface mono" style="flex:1;">https://geometal.store/agentmesh/chat</pre>
+              <button type="button" class="btn-primary" id="ws-copy-chat-url-btn">Copy Link</button>
+              <a href="./chat" target="_blank" rel="noopener" class="btn-subtle">Mở thử ngay →</a>
+            </div>
+            <div class="qr-row">
+              <div class="qr-box">
+                <img id="ws-qr-img" src="./api/v1/workspace/qr.svg" width="148" height="148" alt="Mã QR quét để mở Trợ lý Chat của Shop" />
+              </div>
+              <div class="stack-list" style="flex:1;min-width:210px;">
+                <strong>Mã QR mở Trợ lý Chat cho khách tại quầy / trên hộp hàng</strong>
+                <ul class="clean-list">
+                  <li><strong>Zalo OA / Fanpage Facebook:</strong> Dán link trên vào tin nhắn chào tự động hoặc nút "Hỏi giá &amp; tồn kho 24/7".</li>
+                  <li><strong>TikTok / Instagram Bio:</strong> Gắn link vào mục Trang web cá nhân để khách bấm vào hỏi giá ngay.</li>
+                  <li><strong>In dán tại quầy / Bao bì ship:</strong> Tải ảnh QR SVG sắc nét bên cạnh và in ra để khách giơ điện thoại quét trực tiếp.</li>
+                </ul>
+                <div class="action-row">
+                  <a id="ws-qr-download" href="./api/v1/workspace/qr.svg" download="qr-tro-ly-shop.svg" class="btn-subtle">Tải ảnh Mã QR (SVG) ↓</a>
+                </div>
               </div>
             </div>
           </div>
+
+          <div id="panel-embed-iframe" role="tabpanel" aria-labelledby="tab-embed-iframe" class="embed-panel-body" hidden>
+            <p class="sub">Dùng khi bạn muốn nhúng khung chat cố định ngay giữa một bài viết hoặc trang giới thiệu sản phẩm:</p>
+            <div class="code-block-wrap">
+              <pre id="ws-iframe-code" class="code-surface mono">&lt;iframe src="https://geometal.store/agentmesh/chat?embed=1" width="100%" height="560" style="border:0;border-radius:14px;"&gt;&lt;/iframe&gt;</pre>
+              <button type="button" class="btn-subtle copy-mini-btn" id="ws-copy-iframe-btn">Copy</button>
+            </div>
+            <ul class="clean-list">
+              <li><strong>Google Sites:</strong> Chọn <em>Chèn (Insert) → Nhúng (Embed) → Mã nhúng (Embed code)</em> và dán đoạn iframe trên.</li>
+              <li><strong>Notion:</strong> Gõ <code>/embed</code> rồi dán link trang chat trực tiếp để nhân viên nội bộ dùng tra cứu.</li>
+            </ul>
+          </div>
+
+          <div id="panel-embed-mcp" role="tabpanel" aria-labelledby="tab-embed-mcp" class="embed-panel-body" hidden>
+            <p class="sub">Nếu đội Kỹ thuật của bạn muốn nối Chatbot nội bộ (Claude Desktop, Cursor, Windsurf, ChatGPT) với REST API công ty qua chuẩn MCP 2025-03-26:</p>
+            <div class="action-row">
+              <button type="button" class="btn-primary" data-jump="mcp">Mở REST-to-MCP Tool Studio →</button>
+              <button type="button" class="btn-subtle" id="ws-open-mcp-cfg-btn">Lấy JSON cấu hình Claude / Cursor</button>
+            </div>
+          </div>
         </article>
-
-        <div class="split-2">
-          <article class="panel">
-            <div class="panel-head">
-              <h2>2. Nạp Bảng giá / Tồn kho (CSV)</h2>
-              <input type="file" id="ws-csv-file" accept=".csv,.txt" style="max-width:210px;padding:4px;" aria-label="Upload CSV file" />
-            </div>
-            <textarea id="ws-csv-input" rows="4" class="mono" aria-label="CSV product rows">sku,name,price_vnd,stock,category,notes
-AO-SO-MI,Áo Sơ Mi Oxford Trắng Chống Nhăn,349000,25,Áo Nam,Đủ size S-XL. Mặc đi làm thoáng mát.</textarea>
-            <div class="action-row">
-              <button type="button" class="btn-primary" id="ws-csv-btn">Nạp vào Bảng giá</button>
-            </div>
-            <div class="table-wrapper">
-              <table>
-                <thead><tr><th>Mã</th><th>Tên sản phẩm</th><th>Giá (đ)</th><th>Tồn</th></tr></thead>
-                <tbody id="ws-catalog-body"></tbody>
-              </table>
-            </div>
-          </article>
-
-          <article class="panel">
-            <div class="panel-head">
-              <h2>3. Thêm Quy định / FAQ &amp; Gắn AI (BYOK LLM)</h2>
-              <span class="badge-chip" id="ws-llm-status">builtin-fast</span>
-            </div>
-            <input type="text" id="ws-kb-title" placeholder="Tiêu đề quy định (vd: Chính sách bảo hành 1 đổi 1)" aria-label="Policy title" />
-            <textarea id="ws-kb-content" rows="2" placeholder="Nội dung quy định / câu trả lời chuẩn của shop..." aria-label="Policy content"></textarea>
-            <div class="action-row">
-              <button type="button" class="btn-primary" id="ws-kb-btn">+ Lưu Quy định / FAQ</button>
-            </div>
-            <div id="ws-kb-list" class="stack-list"></div>
-
-            <div class="subhead" style="margin-top:8px;">4. Kết nối AI thật (Không bắt buộc — bỏ trống chạy Built-in Free)</div>
-            <div class="action-row">
-              <select id="ws-llm-provider" class="compact-input" aria-label="LLM Provider" style="max-width:165px;">
-                <option value="builtin-fast">Built-in (Miễn phí)</option>
-                <option value="gemini">Google Gemini</option>
-                <option value="openai">OpenAI / Compatible</option>
-                <option value="ollama">Ollama (Local PC)</option>
-              </select>
-              <input type="text" id="ws-llm-model" placeholder="Model (vd: gemini-2.0-flash)" aria-label="LLM Model" style="flex:1;" />
-            </div>
-            <div class="action-row">
-              <input type="text" id="ws-llm-base" class="mono" placeholder="Base URL (tuỳ chọn cho OpenAI/Ollama)" aria-label="LLM Base URL" style="flex:1;" />
-              <input type="password" id="ws-llm-key" placeholder="API Key (được giữ bí mật trên server)" aria-label="LLM API Key" style="flex:1;" />
-              <button type="button" class="btn-subtle" id="ws-llm-save-btn">Lưu AI Config</button>
-            </div>
-          </article>
-        </div>
       </section>
     </main>
   </div>
@@ -719,5 +828,6 @@ agentmesh mcp-stdio --profile cto-admin</pre>
 
   <div id="toast-region" class="toast-region" role="status" aria-live="polite"></div>
   <script src="./assets/app.js"></script>
+  <script src="./widget.js" data-mode="guide" defer></script>
 </body>
 </html>
