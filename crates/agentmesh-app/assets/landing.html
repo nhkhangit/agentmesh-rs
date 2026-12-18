@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <title>AgentMesh-RS — Nền tảng kết nối AI với Dữ liệu &amp; Hệ thống Doanh nghiệp</title>
+  <link rel="stylesheet" href="./assets/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a href="./" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7"/><polyline points="3 7 12 12 21 7"/><line x1="12" y1="22" x2="12" y2="12"/></svg>
+        </span>
+        <span class="brand-name">AgentMesh<span class="brand-rs">-RS</span></span>
+      </a>
+      <span class="pill pill-live" data-i18n="pill_tag">Open Source · 100% Pure Rust</span>
+    </div>
+    <div class="topbar-right">
+      <a href="#video-section" class="btn-subtle top-nav-link" data-i18n="nav_video">Video Demo</a>
+      <a href="./docs" class="btn-subtle top-nav-link" data-i18n="nav_docs">Hướng dẫn từng bước</a>
+      <a href="./app" class="btn-primary" data-i18n="nav_open_app">Mở Live Demo App →</a>
+      <button type="button" class="btn-subtle lang-pill" id="lang-toggle-btn" aria-label="Switch language">EN</button>
+      <button type="button" class="icon-btn" id="theme-toggle-btn" aria-label="Toggle color theme" title="Toggle Obsidian / Daylight">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="landing-shell">
+    <!-- Hero + Embedded Product Intro Video -->
+    <section class="landing-hero">
+      <div class="hero-copy">
+        <div class="hero-badges">
+          <span class="badge-chip badge-green" data-i18n="badge_demo">Chạy thử Online ngay hoặc Cài về máy trong 10 giây</span>
+          <span class="badge-chip" data-i18n="badge_ram">~1.5 MB RAM · Giấy phép MIT</span>
+        </div>
+        <h1 data-i18n="hero_title">Nối AI trực tiếp vào Dữ liệu &amp; Nghiệp vụ Thật của Doanh nghiệp</h1>
+        <p class="hero-lead" data-i18n="hero_lead">AgentMesh-RS biến hệ thống Đơn hàng (ERP), Khách hàng (CRM) và Tài liệu nội bộ thành bộ công cụ an toàn để Trợ lý AI, Tổng đài Giọng nói và Chatbot (Claude, Cursor) tự động chăm sóc khách hàng, tư vấn bán hàng — luôn có sếp bấm duyệt và khóa nhật ký SHA-256.</p>
+        <div class="action-row">
+          <a href="./app" class="btn-primary" data-i18n="cta_app">Mở Live Demo App →</a>
+          <a href="./docs" class="btn-subtle" data-i18n="cta_docs">Xem Hướng dẫn từng bước</a>
+          <a href="https://github.com/nhkhangit/agentmesh-rs" target="_blank" rel="noopener" class="btn-subtle">GitHub (MIT)</a>
+        </div>
+      </div>
+
+      <div class="video-frame" id="video-section">
+        <video id="intro-video" class="video-player" controls playsinline preload="metadata" poster="./media/video-poster.png">
+          <source id="intro-video-src" src="./media/agentmesh-intro.mp4" type="video/mp4" />
+          <track kind="captions" src="./media/captions-vi.vtt" srclang="vi" label="Tiếng Việt" default />
+        </video>
+        <div class="video-caption-bar">
+          <span data-i18n="vid_label">Video giới thiệu sản phẩm (HD 720p · Thuyết minh &amp; Phụ đề Tiếng Việt · ~52 giây)</span>
+          <a href="./media/agentmesh-intro.mp4" download class="link-btn" data-i18n="vid_dl">Tải video MP4 ↓</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Problem vs Solution -->
+    <section class="landing-section">
+      <div class="landing-sec-head">
+        <h2 data-i18n="vs_title">Tại sao Doanh nghiệp cần AgentMesh-RS?</h2>
+        <p class="sub" data-i18n="vs_sub">Giải quyết triệt để rủi ro khi dùng ChatGPT / AI rời rạc trong vận hành thực tế.</p>
+      </div>
+      <div class="vs-grid">
+        <article class="panel">
+          <span class="badge-chip badge-amber" data-i18n="before_tag">Trước đây · AI rời rạc</span>
+          <h3 data-i18n="before_title">AI trả lời đoán mò, khó kiểm soát &amp; dễ lộ dữ liệu</h3>
+          <ul class="clean-list">
+            <li data-i18n="b1">Nhân viên copy/paste dữ liệu khách vào chatbot công cộng dễ rò rỉ email, số điện thoại.</li>
+            <li data-i18n="b2">AI không biết tình trạng đơn hàng hay quy định nội bộ mới nhất nên trả lời sai lệch.</li>
+            <li data-i18n="b3">Không có nút tạm dừng cho sếp duyệt trước khi hoàn tiền hay thay đổi dữ liệu.</li>
+          </ul>
+        </article>
+        <article class="panel" style="border-color: rgba(56, 189, 248, 0.35);">
+          <span class="badge-chip badge-green" data-i18n="after_tag">Với AgentMesh-RS</span>
+          <h3 data-i18n="after_title">1 Cổng Pure-Rust Thống nhất: Đúng dữ liệu, Đúng quyền, Có kiểm toán</h3>
+          <ul class="clean-list">
+            <li data-i18n="a1">Tự động tra CRM/ERP/Tài liệu nội bộ và tự che email/SĐT (PII Redaction) trước khi trả lời.</li>
+            <li data-i18n="a2">Cắm thẳng vào Claude, Cursor, Windsurf qua chuẩn MCP 2025-03-26 với 3 cấp quyền RBAC.</li>
+            <li data-i18n="a3">Tạm dừng lệnh nhạy cảm chờ sếp duyệt (HITL) và ký SHA-256 chống sửa log.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- 3-Step Workflow -->
+    <section class="landing-section">
+      <div class="landing-sec-head">
+        <h2 data-i18n="how_title">Cách hoạt động chỉ gồm 3 bước</h2>
+      </div>
+      <div class="step-grid">
+        <article class="panel">
+          <span class="badge-chip">Bước 1</span>
+          <h3 data-i18n="s1_t">Đấu nối Dữ liệu Doanh nghiệp</h3>
+          <p class="row-meta" data-i18n="s1_d">Gắn CRM, Đơn hàng ERP, Kho tài liệu chính sách (RAG) hoặc SQL Read-Only vào 1 lõi duy nhất.</p>
+        </article>
+        <article class="panel">
+          <span class="badge-chip">Bước 2</span>
+          <h3 data-i18n="s2_t">AI Phối hợp &amp; Cổng Chatbot MCP</h3>
+          <p class="row-meta" data-i18n="s2_d">Đội Agent tự chia việc (CSKH, Nghiên cứu, Sales, Tuân thủ) hoặc mở 26 tool MCP cho Claude/Cursor.</p>
+        </article>
+        <article class="panel">
+          <span class="badge-chip badge-green">Bước 3</span>
+          <h3 data-i18n="s3_t">Sếp Duyệt &amp; Tổng đài Voice AI</h3>
+          <p class="row-meta" data-i18n="s3_d">Yêu cầu quan trọng chờ bấm Approve; khách gọi điện nói chuyện trực tiếp qua WebSocket.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Who Is It For -->
+    <section class="landing-section">
+      <div class="landing-sec-head">
+        <h2 data-i18n="who_title">Ai nên sử dụng AgentMesh-RS?</h2>
+      </div>
+      <div class="role-grid">
+        <article class="panel">
+          <strong data-i18n="r1_t">Chủ doanh nghiệp &amp; Quản lý</strong>
+          <p class="row-meta" data-i18n="r1_d">Xem ngay ROI tiết kiệm nhân sự, giữ quyền kiểm soát mọi lệnh hoàn tiền / giảm giá qua hàng đợi Approve.</p>
+        </article>
+        <article class="panel">
+          <strong data-i18n="r2_t">Đội CSKH, Sales &amp; Vận hành</strong>
+          <p class="row-meta" data-i18n="r2_d">Dùng giao diện web hoặc cắm Claude Desktop tra cứu đơn hàng trễ, cảnh báo rời bỏ khách VIP trong 1 giây.</p>
+        </article>
+        <article class="panel">
+          <strong data-i18n="r3_t">Kỹ sư Phần mềm &amp; CTO</strong>
+          <p class="row-meta" data-i18n="r3_d">Nhúng thẳng thư viện Rust SDK không độ trễ, hoặc self-host 1 file nhị phân chỉ tốn ~1.5 MB RAM trên VPS nhỏ.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Measured Performance -->
+    <section class="landing-section">
+      <div class="landing-sec-head">
+        <h2 data-i18n="bench_title">Thông số đo thực tế trên Production VPS &amp; Benchmark</h2>
+      </div>
+      <div class="bench-grid">
+        <div class="panel"><strong class="metric-value mono accent-green">~1.5 MB</strong><span class="row-meta" data-i18n="bm1">RAM khi chạy systemd thực tế trên Ubuntu VPS</span></div>
+        <div class="panel"><strong class="metric-value mono accent-cyan">10,659/s</strong><span class="row-meta" data-i18n="bm2">Lượt điều phối Multi-Agent A2A mỗi giây (0.094 ms)</span></div>
+        <div class="panel"><strong class="metric-value mono accent-cyan">42,449/s</strong><span class="row-meta" data-i18n="bm3">Lượt gọi công cụ MCP 2025-03-26 mỗi giây (0.024 ms)</span></div>
+        <div class="panel"><strong class="metric-value mono accent-amber">50 / 26</strong><span class="row-meta" data-i18n="bm4">50 tính năng Enterprise &amp; 26 công cụ MCP phân quyền</span></div>
+      </div>
+    </section>
+
+    <!-- Quick Local Install -->
+    <section class="landing-section panel">
+      <div class="landing-sec-head">
+        <div>
+          <h2 data-i18n="inst_title">Chạy thử trên máy cá nhân bằng 1 dòng lệnh (Không cần cài Rust)</h2>
+          <p class="sub" data-i18n="inst_sub">Mở Live Demo App ngay trên trình duyệt, hoặc tải về máy bạn để trải nghiệm &amp; cắm vào Claude Desktop:</p>
+        </div>
+        <div class="action-row">
+          <a href="./app" class="btn-primary" data-i18n="cta_app">Mở Live Demo App →</a>
+          <a href="./docs#step-2" class="btn-subtle" data-i18n="cta_install_guide">Hướng dẫn cài chi tiết →</a>
+        </div>
+      </div>
+      <div class="vs-grid">
+        <div>
+          <div class="subhead">Windows (PowerShell)</div>
+          <div class="code-block-wrap">
+            <pre class="code-surface mono" id="land-ps">irm https://geometal.store/agentmesh/install.ps1 | iex</pre>
+            <button type="button" class="btn-subtle copy-mini-btn" data-copy-target="land-ps">Copy</button>
+          </div>
+        </div>
+        <div>
+          <div class="subhead">Linux x86_64 / WSL2 (Terminal)</div>
+          <div class="code-block-wrap">
+            <pre class="code-surface mono" id="land-sh">curl -fsSL https://geometal.store/agentmesh/install.sh | sh</pre>
+            <button type="button" class="btn-subtle copy-mini-btn" data-copy-target="land-sh">Copy</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast-region" class="toast-region" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const BASE = window.location.pathname.startsWith('/agentmesh') ? '/agentmesh' : '';
+      const vSrc = document.getElementById('intro-video-src');
+      const vid = document.getElementById('intro-video');
+      if (vSrc && vid && !window.location.pathname.startsWith('/agentmesh')) {
+        vSrc.addEventListener('error', function () {
+          vSrc.src = 'https://geometal.store/agentmesh/media/agentmesh-intro.mp4';
+          vid.poster = 'https://geometal.store/agentmesh/media/video-poster.png';
+          vid.load();
+        });
+      }
+
+      document.getElementById('theme-toggle-btn')?.addEventListener('click', () => {
+        const html = document.documentElement;
+        html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark';
+      });
+
+      document.querySelectorAll('.copy-mini-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = document.getElementById(btn.dataset.copyTarget);
+          if (!target) return;
+          navigator.clipboard?.writeText(target.textContent.trim());
+          const prev = btn.textContent;
+          btn.textContent = 'Copied!';
+          setTimeout(() => { btn.textContent = prev; }, 1600);
+        });
+      });
+
+      const DICT = {
+        vi: {
+          pill_tag: 'Open Source · 100% Pure Rust',
+          nav_video: 'Video Demo',
+          nav_docs: 'Hướng dẫn từng bước',
+          nav_open_app: 'Mở Live Demo App →',
+          badge_demo: 'Chạy thử Online ngay hoặc Cài về máy trong 10 giây',
+          badge_ram: '~1.5 MB RAM · Giấy phép MIT',
+          hero_title: 'Nối AI trực tiếp vào Dữ liệu & Nghiệp vụ Thật của Doanh nghiệp',
+          hero_lead: 'AgentMesh-RS biến hệ thống Đơn hàng (ERP), Khách hàng (CRM) và Tài liệu nội bộ thành bộ công cụ an toàn để Trợ lý AI, Tổng đài Giọng nói và Chatbot (Claude, Cursor) tự động chăm sóc khách hàng, tư vấn bán hàng — luôn có sếp bấm duyệt và khóa nhật ký SHA-256.',
+          cta_app: 'Mở Live Demo App →',
+          cta_docs: 'Xem Hướng dẫn từng bước',
+          vid_label: 'Video giới thiệu sản phẩm (HD 720p · Thuyết minh & Phụ đề Tiếng Việt · ~52 giây)',
+          vid_dl: 'Tải video MP4 ↓',
+          vs_title: 'Tại sao Doanh nghiệp cần AgentMesh-RS?',
+          vs_sub: 'Giải quyết triệt để rủi ro khi dùng ChatGPT / AI rời rạc trong vận hành thực tế.',
+          before_tag: 'Trước đây · AI rời rạc',
+          before_title: 'AI trả lời đoán mò, khó kiểm soát & dễ lộ dữ liệu',
+          b1: 'Nhân viên copy/paste dữ liệu khách vào chatbot công cộng dễ rò rỉ email, số điện thoại.',
+          b2: 'AI không biết tình trạng đơn hàng hay quy định nội bộ mới nhất nên trả lời sai lệch.',
+          b3: 'Không có nút tạm dừng cho sếp duyệt trước khi hoàn tiền hay thay đổi dữ liệu.',
+          after_tag: 'Với AgentMesh-RS',
+          after_title: '1 Cổng Pure-Rust Thống nhất: Đúng dữ liệu, Đúng quyền, Có kiểm toán',
+          a1: 'Tự động tra CRM/ERP/Tài liệu nội bộ và tự che email/SĐT (PII Redaction) trước khi trả lời.',
+          a2: 'Cắm thẳng vào Claude, Cursor, Windsurf qua chuẩn MCP 2025-03-26 với 3 cấp quyền RBAC.',
+          a3: 'Tạm dừng lệnh nhạy cảm chờ sếp duyệt (HITL) và ký SHA-256 chống sửa log.',
+          how_title: 'Cách hoạt động chỉ gồm 3 bước',
+          s1_t: 'Đấu nối Dữ liệu Doanh nghiệp',
+          s1_d: 'Gắn CRM, Đơn hàng ERP, Kho tài liệu chính sách (RAG) hoặc SQL Read-Only vào 1 lõi duy nhất.',
+          s2_t: 'AI Phối hợp & Cổng Chatbot MCP',
+          s2_d: 'Đội Agent tự chia việc (CSKH, Nghiên cứu, Sales, Tuân thủ) hoặc mở 26 tool MCP cho Claude/Cursor.',
+          s3_t: 'Sếp Duyệt & Tổng đài Voice AI',
+          s3_d: 'Yêu cầu quan trọng chờ bấm Approve; khách gọi điện nói chuyện trực tiếp qua WebSocket.',
+          who_title: 'Ai nên sử dụng AgentMesh-RS?',
+          r1_t: 'Chủ doanh nghiệp & Quản lý',
+          r1_d: 'Xem ngay ROI tiết kiệm nhân sự, giữ quyền kiểm soát mọi lệnh hoàn tiền / giảm giá qua hàng đợi Approve.',
+          r2_t: 'Đội CSKH, Sales & Vận hành',
+          r2_d: 'Dùng giao diện web hoặc cắm Claude Desktop tra cứu đơn hàng trễ, cảnh báo rời bỏ khách VIP trong 1 giây.',
+          r3_t: 'Kỹ sư Phần mềm & CTO',
+          r3_d: 'Nhúng thẳng thư viện Rust SDK không độ trễ, hoặc self-host 1 file nhị phân chỉ tốn ~1.5 MB RAM trên VPS nhỏ.',
+          bench_title: 'Thông số đo thực tế trên Production VPS & Benchmark',
+          bm1: 'RAM khi chạy systemd thực tế trên Ubuntu VPS',
+          bm2: 'Lượt điều phối Multi-Agent A2A mỗi giây (0.094 ms)',
+          bm3: 'Lượt gọi công cụ MCP 2025-03-26 mỗi giây (0.024 ms)',
+          bm4: '50 tính năng Enterprise & 26 công cụ MCP phân quyền',
+          inst_title: 'Chạy thử trên máy cá nhân bằng 1 dòng lệnh (Không cần cài Rust)',
+          inst_sub: 'Mở Live Demo App ngay trên trình duyệt, hoặc tải về máy bạn để trải nghiệm & cắm vào Claude Desktop:',
+          cta_install_guide: 'Hướng dẫn cài chi tiết →',
+        },
+        en: {
+          pill_tag: 'Open Source · 100% Pure Rust',
+          nav_video: 'Intro Video',
+          nav_docs: 'Step-by-Step Docs',
+          nav_open_app: 'Open Live Demo App →',
+          badge_demo: 'Try Online Immediately or Install Locally in 10s',
+          badge_ram: '~1.5 MB RAM · MIT Licensed',
+          hero_title: 'Connect AI Directly to Real Company Data & Operations',
+          hero_lead: 'AgentMesh-RS turns your ERP orders, CRM accounts, and internal policies into a governed integration fabric so specialist AI agents, Voice AI hotlines, and chatbots (Claude, Cursor) resolve customer tickets & sales tasks — with human approvals and SHA-256 auditing.',
+          cta_app: 'Open Live Demo App →',
+          cta_docs: 'Read Step-by-Step Guide',
+          vid_label: 'Product Intro Video (720p HD · Vietnamese Narration & Captions · ~52s)',
+          vid_dl: 'Download MP4 ↓',
+          vs_title: 'Why Enterprises Use AgentMesh-RS',
+          vs_sub: 'Eliminate guesswork, data leaks, and unapproved AI mutations in production workflows.',
+          before_tag: 'Before · Ad-hoc AI',
+          before_title: 'AI guesses without context & leaks customer PII',
+          b1: 'Staff paste customer details into public chats, risking email and phone number leaks.',
+          b2: 'Generic AI has no visibility into live ERP order delays or latest company policies.',
+          b3: 'No pause/approval gate before issuing credits or changing CRM records.',
+          after_tag: 'With AgentMesh-RS',
+          after_title: 'One Pure-Rust Fabric: Grounded Data, Scoped RBAC & Audit Chain',
+          a1: 'Queries CRM/ERP/Hybrid RAG automatically while masking PII emails & phones.',
+          a2: 'Plugs directly into Claude, Cursor & Windsurf via MCP 2025-03-26 with 3 RBAC profiles.',
+          a3: 'Pauses sensitive actions for human Approve/Reject and hashes logs with SHA-256.',
+          how_title: 'How It Works in 3 Steps',
+          s1_t: 'Connect Enterprise Adapters',
+          s1_d: 'Bind CRM, ERP orders, ACL-isolated Hybrid RAG knowledge, and read-only SQL into one core.',
+          s2_t: 'Multi-Agent & MCP Gateway',
+          s2_d: 'Specialist agents collaborate safely, while 26 MCP tools expose controlled actions to chatbots.',
+          s3_t: 'Human Approval & Voice AI',
+          s3_d: 'High-risk mutations pause in the HITL queue; customers call over full-duplex WebSocket voice.',
+          who_title: 'Who Is AgentMesh-RS Built For?',
+          r1_t: 'Business Owners & Executives',
+          r1_d: 'Track attributed ROI and keep human sign-off over every refund, credit, or discount.',
+          r2_t: 'Support, Sales & Ops Teams',
+          r2_d: 'Use the web control plane or Claude Desktop to inspect delayed orders and churn risks in 1s.',
+          r3_t: 'Engineers & CTOs',
+          r3_d: 'Embed the zero-hop Rust SDK or self-host a single binary consuming ~1.5 MB RAM on a tiny VPS.',
+          bench_title: 'Measured Production Footprint & Benchmarks',
+          bm1: 'Resident RAM on live Ubuntu VPS systemd service',
+          bm2: 'A2A multi-agent orchestrations/sec (0.094 ms avg)',
+          bm3: 'MCP 2025-03-26 tool calls/sec (0.024 ms avg)',
+          bm4: '50 enterprise capabilities & 26 RBAC-scoped MCP tools',
+          inst_title: 'Install & Run Locally in One Command (No Rust Required)',
+          inst_sub: 'Try the live web app first, or install locally to connect Claude Desktop & private workflows:',
+          cta_install_guide: 'Full Install Guide →',
+        },
+      };
+
+      let lang = 'vi';
+      function setLang(next) {
+        lang = next === 'en' ? 'en' : 'vi';
+        document.documentElement.lang = lang;
+        const d = DICT[lang];
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const k = el.getAttribute('data-i18n');
+          if (d[k]) el.textContent = d[k];
+        });
+        const btn = document.getElementById('lang-toggle-btn');
+        if (btn) btn.textContent = lang === 'vi' ? 'EN' : 'VI';
+        try { localStorage.setItem('am_lang', lang); } catch (_) {}
+      }
+
+      document.getElementById('lang-toggle-btn')?.addEventListener('click', () => {
+        setLang(lang === 'vi' ? 'en' : 'vi');
+      });
+
+      const psEl = document.getElementById('land-ps');
+      const shEl = document.getElementById('land-sh');
+      if (psEl && shEl) {
+        const pub = `${window.location.origin}${BASE}`;
+        psEl.textContent = `irm ${pub}/install.ps1 | iex`;
+        shEl.textContent = `curl -fsSL ${pub}/install.sh | sh`;
+      }
+
+      const qs = new URLSearchParams(window.location.search);
+      const qLang = qs.get('lang');
+      let saved = 'vi';
+      try { saved = localStorage.getItem('am_lang') || 'vi'; } catch (_) {}
+      setLang(qLang === 'en' || qLang === 'vi' ? qLang : saved);
+    })();
+  </script>
+</body>
+</html>
