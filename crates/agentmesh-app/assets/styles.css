@@ -178,6 +178,7 @@ body {
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
+  text-decoration: none;
   border: 1px solid var(--border);
   transition: border-color 140ms ease, background 140ms ease;
 }
@@ -792,6 +793,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 
 @media (max-width: 960px) {
   .top-nav-link { display: none; }
+  .topbar .btn-primary { min-height: 36px; padding: 0 10px; font-size: 12px; }
   .landing-shell { padding: 14px 12px 40px; gap: 22px; }
   .landing-hero, .vs-grid, .step-grid, .role-grid, .bench-grid, .docs-shell {
     grid-template-columns: minmax(0, 1fr);
