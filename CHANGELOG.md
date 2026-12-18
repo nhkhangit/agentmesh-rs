@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.108.0] - 2026-12-18
+- Overhaul UI/UX/use-cases: Dual-mode Role Switcher, White-label /chat with inline ordering, Owner Inbox & Chat Logs, Precision Vietnamese search, Humanized HITL, and inline delete controls (`feature/critique-overhaul-white-label-inbox-precision-and-modes`)
+
 ## [v0.107.1] - 2026-12-18
 - Fix embed tab [hidden] visibility, toast position above guide widget, and embedded chat bubble fit (`feature/fix-embed-tab-hidden-toast-and-widget-fit`)
 
