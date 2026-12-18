@@ -27,11 +27,12 @@
     <div class="topbar-right">
       <button type="button" class="cmd-trigger" id="open-cmd-btn">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <span>Command Palette</span>
+        <span data-i18n="top_cmd">Tìm nhanh</span>
         <kbd>Ctrl+K</kbd>
       </button>
-      <button type="button" class="btn-subtle" id="open-mcp-modal-btn">MCP Config</button>
-      <button type="button" class="btn-primary" id="open-install-modal-btn">Install Local</button>
+      <button type="button" class="btn-subtle" id="open-mcp-modal-btn" data-i18n="top_mcp">Cắm Chatbot (MCP)</button>
+      <button type="button" class="btn-primary" id="open-install-modal-btn" data-i18n="top_install">Cài về máy</button>
+      <button type="button" class="btn-subtle lang-pill" id="lang-toggle-btn" aria-label="Switch language VI/EN" title="Tiếng Việt / English">EN</button>
       <button type="button" class="icon-btn" id="theme-toggle-btn" aria-label="Toggle color theme" title="Toggle Obsidian / Daylight">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
       </button>
@@ -45,45 +46,45 @@
     </div>
     <div class="nav-list" id="mobile-nav-list"></div>
     <div style="margin-top:12px;">
-      <button type="button" class="btn-primary" id="mobile-install-btn" style="width:100%;">Install Local</button>
+      <button type="button" class="btn-primary" id="mobile-install-btn" style="width:100%;" data-i18n="top_install">Cài về máy</button>
     </div>
   </nav>
 
   <div class="shell">
     <aside class="rail" aria-label="Primary Navigation">
-      <div class="rail-section">CONTROL PLANE</div>
+      <div class="rail-section" data-i18n="rail_title">MENU CHỨC NĂNG</div>
       <div class="nav-list" id="desktop-nav-list">
         <button type="button" class="nav-item active" data-view="overview">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
-          <span>Overview Deck</span><kbd>1</kbd>
+          <span data-i18n="nav_overview">Trang chủ &amp; Demo</span><kbd>1</kbd>
         </button>
         <button type="button" class="nav-item" data-view="a2a">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><path d="M10.5 7.5 6.5 16.5M13.5 7.5l4 9"/></svg>
-          <span>A2A Agents</span><kbd>2</kbd>
+          <span data-i18n="nav_a2a">Trợ lý AI Đa nhiệm</span><kbd>2</kbd>
         </button>
         <button type="button" class="nav-item" data-view="workflows">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="6" height="6" rx="1"/><rect x="15" y="4" width="6" height="6" rx="1"/><rect x="9" y="14" width="6" height="6" rx="1"/><path d="M6 10v2h12v-2M12 12v2"/></svg>
-          <span>Workflow DAG &amp; HITL</span><kbd>3</kbd>
+          <span data-i18n="nav_workflows">Quy trình &amp; Duyệt</span><kbd>3</kbd>
         </button>
         <button type="button" class="nav-item" data-view="traces">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h10M3 12h18M3 18h14"/></svg>
-          <span>Trace Waterfall</span><kbd>4</kbd>
+          <span data-i18n="nav_traces">Nhật ký AI chạy</span><kbd>4</kbd>
         </button>
         <button type="button" class="nav-item" data-view="mcp">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v6M8 6l4-4 4 4"/><rect x="4" y="10" width="16" height="10" rx="2"/><circle cx="9" cy="15" r="1"/><circle cx="15" cy="15" r="1"/></svg>
-          <span>MCP Chatbot Hub</span><kbd>5</kbd>
+          <span data-i18n="nav_mcp">Cắm Chatbot (MCP)</span><kbd>5</kbd>
         </button>
         <button type="button" class="nav-item" data-view="adapters">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22v-5M9 8V2M15 8V2M18 8v5a6 6 0 0 1-12 0V8Z"/></svg>
-          <span>Enterprise Adapters</span><kbd>6</kbd>
+          <span data-i18n="nav_adapters">Dữ liệu Công ty</span><kbd>6</kbd>
         </button>
         <button type="button" class="nav-item" data-view="voice">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>
-          <span>Voice AI Studio</span><kbd>7</kbd>
+          <span data-i18n="nav_voice">Tổng đài Giọng nói</span><kbd>7</kbd>
         </button>
         <button type="button" class="nav-item" data-view="governance">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
-          <span>Governance &amp; SDK</span><kbd>8</kbd>
+          <span data-i18n="nav_governance">Bảo mật &amp; SDK</span><kbd>8</kbd>
         </button>
       </div>
       <div class="rail-footer">
@@ -93,37 +94,125 @@
     </aside>
 
     <main class="stage">
-      <!-- KPI Hairline Strip (always compact & informative) -->
-      <section class="metric-strip" aria-label="Enterprise ROI Telemetry">
-        <div class="metric-cell">
-          <span class="metric-label">Business Value Attributed</span>
-          <strong class="metric-value mono accent-green" id="kpi-value">$0.00</strong>
-        </div>
-        <div class="metric-cell">
-          <span class="metric-label">Net ROI Multiple</span>
-          <strong class="metric-value mono accent-cyan" id="kpi-roi">0x</strong>
-        </div>
-        <div class="metric-cell">
-          <span class="metric-label">Operator Hours Saved</span>
-          <strong class="metric-value mono" id="kpi-hours">0.0 h</strong>
-        </div>
-        <div class="metric-cell">
-          <span class="metric-label">LLM Token Spend</span>
-          <strong class="metric-value mono accent-amber" id="kpi-cost">$0.0000</strong>
-        </div>
-      </section>
-
       <!-- VIEW 1: OVERVIEW -->
       <section class="view active" id="view-overview">
+        <!-- First-Time Visitor Onboarding Hero -->
+        <article class="hero-card">
+          <div class="hero-badges">
+            <span class="badge-chip badge-green" data-i18n="hero_badge">Bản Demo Tương Tác · Dữ liệu công ty mẫu (Acme Enterprise)</span>
+            <span class="badge-chip" data-i18n="hero_zero_deps">100% Pure Rust · An toàn &amp; Kiểm soát được</span>
+          </div>
+          <h1 data-i18n="hero_title">Cầu nối giúp AI làm việc trực tiếp với Dữ liệu &amp; Hệ thống Doanh nghiệp</h1>
+          <p class="hero-desc" data-i18n="hero_desc">Thay vì AI chỉ trả lời lý thuyết chung chung, hệ thống này nối AI vào Đơn hàng, Hồ sơ Khách hàng (CRM) và Tài liệu nội bộ để tự động chăm sóc khách, tư vấn bán hàng &amp; nghe tổng đài — luôn có sếp duyệt trước khi thực hiện lệnh quan trọng.</p>
+          <div class="action-row">
+            <button type="button" class="btn-primary" id="hero-try-btn" data-i18n="hero_cta_try">Chạy thử 1 tình huống ngay (10 giây)</button>
+            <button type="button" class="btn-subtle" id="overview-install-btn" data-i18n="hero_cta_install">Tải về chạy trên máy riêng</button>
+            <button type="button" class="btn-subtle" id="hero-mcp-btn" data-i18n="hero_cta_mcp">Cách cắm vào Claude / Cursor</button>
+          </div>
+          <div class="pillar-grid">
+            <div class="pillar-box">
+              <strong data-i18n="pil1_title">1. Nối vào dữ liệu thật của công ty</strong>
+              <span data-i18n="pil1_desc">Đọc trạng thái đơn hàng, thông tin khách hàng CRM và quy định nội bộ (không đoán mò).</span>
+            </div>
+            <div class="pillar-box">
+              <strong data-i18n="pil2_title">2. Phục vụ đa kênh tức thì</strong>
+              <span data-i18n="pil2_desc">AI tự phối hợp trả lời khách, nghe gọi tổng đài giọng nói, hoặc cắm vào chatbot sẵn có.</span>
+            </div>
+            <div class="pillar-box">
+              <strong data-i18n="pil3_title">3. Có người duyệt &amp; Chống lộ thông tin</strong>
+              <span data-i18n="pil3_desc">Việc nhạy cảm (bù tiền SLA, giảm giá) dừng chờ duyệt; tự ẩn email/SĐT &amp; khóa lịch sử.</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Guided 1-Click Live Scenarios -->
+        <section class="scenario-section" aria-label="Interactive Business Scenarios">
+          <div class="section-head">
+            <div>
+              <h2 data-i18n="scen_heading">Chọn 1 tình huống thực tế bên dưới để bấm thử ngay (không cần biết kỹ thuật)</h2>
+              <p class="sub" data-i18n="scen_sub">Mỗi nút dưới đây chạy trực tiếp lên server thật trên VPS và hiện kết quả từng bước ngay bên dưới.</p>
+            </div>
+          </div>
+          <div class="scenario-grid">
+            <article class="scenario-card" data-scenario-card="support">
+              <span class="badge-chip badge-amber" data-i18n="scen1_tag">Tình huống 1 · Chăm sóc khách</span>
+              <h3 data-i18n="scen1_title">Khách hỏi đơn hàng bị giao trễ</h3>
+              <p data-i18n="scen1_desc">AI tự tra mã đơn ORD-1001, kiểm tra chính sách đền bù SLA, đề xuất hướng xử lý và gói nâng cấp phù hợp.</p>
+              <button type="button" class="btn-primary" data-demo-scenario="support" data-i18n="scen1_btn">Thử tình huống này →</button>
+            </article>
+            <article class="scenario-card" data-scenario-card="sales">
+              <span class="badge-chip badge-green" data-i18n="scen2_tag">Tình huống 2 · Bán hàng</span>
+              <h3 data-i18n="scen2_title">Rà soát khách sắp rời bỏ &amp; tuân thủ</h3>
+              <p data-i18n="scen2_desc">AI quét hồ sơ Meridian Logistics, đối chiếu nhật ký an toàn và đề xuất phương án giữ chân khách VIP.</p>
+              <button type="button" class="btn-primary" data-demo-scenario="sales" data-i18n="scen2_btn">Thử tình huống này →</button>
+            </article>
+            <article class="scenario-card" data-scenario-card="voice">
+              <span class="badge-chip" data-i18n="scen3_tag">Tình huống 3 · Tổng đài Voice AI</span>
+              <h3 data-i18n="scen3_title">Khách gọi điện thoại trực tiếp</h3>
+              <p data-i18n="scen3_desc">Mô phỏng luồng âm thanh WebSocket thật: nhận giọng nói → hỏi dữ liệu công ty → trả lời trong vài mili-giây.</p>
+              <button type="button" class="btn-primary" data-demo-scenario="voice" data-i18n="scen3_btn">Thử cuộc gọi Voice AI →</button>
+            </article>
+          </div>
+          <article class="panel demo-result-panel" id="demo-result-panel" aria-live="polite">
+            <div class="panel-head">
+              <h2 data-i18n="demo_res_title">Kết quả thực tế khi chạy thử sẽ hiện tại đây</h2>
+              <span class="badge-chip" id="demo-res-badge" data-i18n="demo_res_idle">Chưa chạy tình huống nào</span>
+            </div>
+            <p class="sub" id="demo-res-empty" data-i18n="demo_res_hint">Hãy bấm một nút "Thử tình huống này →" ở trên để xem AI tra cứu dữ liệu mẫu (Acme Enterprise) và trả lời ra sao.</p>
+            <div id="demo-res-body" hidden class="demo-res-body">
+              <div class="demo-step">
+                <strong data-i18n="demo_step1">1. Câu hỏi của khách hàng:</strong>
+                <div id="demo-res-prompt" class="row-meta"></div>
+              </div>
+              <div class="demo-step">
+                <strong data-i18n="demo_step2">2. Hệ thống nội bộ AI vừa tự động kiểm tra:</strong>
+                <div id="demo-res-hops" class="hop-strip"></div>
+              </div>
+              <div class="demo-step">
+                <strong data-i18n="demo_step3">3. Câu trả lời hoàn chỉnh AI gửi lại:</strong>
+                <div id="demo-res-answer" class="code-surface"></div>
+              </div>
+              <div class="action-row">
+                <button type="button" class="btn-subtle" data-jump="workflows" data-i18n="demo_jump_hitl">Xem hàng chờ sếp duyệt →</button>
+                <button type="button" class="btn-subtle" data-jump="traces" data-i18n="demo_jump_trace">Xem chi tiết tốc độ chạy →</button>
+                <button type="button" class="btn-subtle" data-jump="mcp" data-i18n="demo_jump_mcp">Thử gọi từng công cụ MCP →</button>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- Plain-Language Business Metrics -->
+        <section class="metric-strip" aria-label="Enterprise ROI Telemetry">
+          <div class="metric-cell">
+            <span class="metric-label" data-i18n="kpi_val_lbl">Giá trị xử lý ước tính</span>
+            <strong class="metric-value mono accent-green" id="kpi-value">$0.00</strong>
+            <span class="metric-hint" data-i18n="kpi_val_hint">Tổng giá trị đơn/cơ hội AI đã hỗ trợ</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label" data-i18n="kpi_roi_lbl">Hiệu suất hoàn vốn (ROI)</span>
+            <strong class="metric-value mono accent-cyan" id="kpi-roi">0x</strong>
+            <span class="metric-hint" data-i18n="kpi_roi_hint">So với chi phí token AI tiêu tốn</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label" data-i18n="kpi_hrs_lbl">Số giờ nhân viên tiết kiệm</span>
+            <strong class="metric-value mono" id="kpi-hours">0.0 h</strong>
+            <span class="metric-hint" data-i18n="kpi_hrs_hint">Thời gian tra cứu &amp; soạn phản hồi tự động</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label" data-i18n="kpi_cost_lbl">Chi phí mô hình AI</span>
+            <strong class="metric-value mono accent-amber" id="kpi-cost">$0.0000</strong>
+            <span class="metric-hint" data-i18n="kpi_cost_hint">Chi phí tính theo lượng dữ liệu đã chạy</span>
+          </div>
+        </section>
+
         <div class="section-head">
           <div>
-            <h1>Enterprise AI Control Plane</h1>
-            <p class="sub">Unified A2A v1.0 multi-agent orchestration, MCP 2025-03-26 chatbot intervention, durable DAGs &amp; full-duplex Voice AI.</p>
+            <h2 data-i18n="eng_heading">Bảng theo dõi chi tiết hệ thống (Dành cho Kỹ sư / CTO)</h2>
+            <p class="sub" data-i18n="eng_sub">Kiến trúc luồng xử lý đa Agent, hàng đợi duyệt lệnh, log chatbot MCP và chuỗi nhật ký chống sửa đổi.</p>
           </div>
           <div class="head-actions">
-            <button type="button" class="btn-primary" id="quick-dispatch-btn">Run Live Scenario</button>
-            <button type="button" class="btn-subtle" id="overview-install-btn">Download / Run Local</button>
-            <button type="button" class="btn-subtle" id="refresh-all-btn">Sync State</button>
+            <button type="button" class="btn-subtle" id="quick-dispatch-btn" data-i18n="eng_btn_a2a">Mở phòng thí nghiệm AI</button>
+            <button type="button" class="btn-subtle" id="refresh-all-btn" data-i18n="eng_btn_sync">Làm mới số liệu</button>
           </div>
         </div>
 
@@ -200,8 +289,8 @@
       <section class="view" id="view-a2a">
         <div class="section-head">
           <div>
-            <h1>A2A v1.0 Multi-Agent Studio</h1>
-            <p class="sub">Cycle-guarded orchestration across CustomerCare, DeepResearch, SalesAdvisor &amp; OpsCompliance.</p>
+            <h1 data-i18n="v2_title">Trợ lý AI Đa nhiệm (Giao tiếp nhiều AI cùng lúc)</h1>
+            <p class="sub" data-i18n="v2_sub">Nhập câu hỏi bất kỳ — hệ thống tự phân công chuyên gia Chăm sóc khách, Bán hàng &amp; Pháp chế cùng kiểm tra dữ liệu và tổng hợp câu trả lời.</p>
           </div>
         </div>
         <div class="split-2">
@@ -234,11 +323,11 @@
       <section class="view" id="view-workflows">
         <div class="section-head">
           <div>
-            <h1>Durable Workflows (Temporal) &amp; HITL Triage (Linear)</h1>
-            <p class="sub">Pause, inspect diffs, inject operator steering overrides, or approve high-impact mutations.</p>
+            <h1 data-i18n="v3_title">Quy trình tự động &amp; Hàng chờ Sếp duyệt (HITL)</h1>
+            <p class="sub" data-i18n="v3_sub">Khi AI muốn thực hiện việc nhạy cảm (như đền bù tiền cho khách), hệ thống tự tạm dừng chờ bạn bấm Duyệt (Approve) hoặc Từ chối (Reject).</p>
           </div>
           <div class="head-actions">
-            <button type="button" class="btn-primary" id="wf-start-paused-btn">Start Checkpointed Run (Pause Step 3)</button>
+            <button type="button" class="btn-primary" id="wf-start-paused-btn" data-i18n="v3_btn">Tạo 1 quy trình mẫu tạm dừng</button>
           </div>
         </div>
         <div class="split-2">
@@ -263,8 +352,8 @@
       <section class="view" id="view-traces">
         <div class="section-head">
           <div>
-            <h1>Nested Trace Waterfall</h1>
-            <p class="sub">Langfuse-style span timings, W3C traceparent IDs, token attribution &amp; A2A task logs.</p>
+            <h1 data-i18n="v4_title">Nhật ký chi tiết từng bước AI đã chạy</h1>
+            <p class="sub" data-i18n="v4_sub">Giống bảng soi X-quang: giúp bạn biết AI mất bao nhiêu mili-giây ở bước nào và tiêu hết bao nhiêu token.</p>
           </div>
         </div>
         <article class="panel">
@@ -280,11 +369,11 @@
       <section class="view" id="view-mcp">
         <div class="section-head">
           <div>
-            <h1>MCP <code>2025-03-26</code> Chatbot Intervention Hub</h1>
-            <p class="sub">26 enterprise data &amp; control tools exposed over Streamable HTTP (<code>POST /mcp</code>) and <code>agentmesh mcp-stdio</code>.</p>
+            <h1 data-i18n="v5_title">Cổng kết nối Chatbot ngoài qua chuẩn MCP</h1>
+            <p class="sub" data-i18n="v5_sub">Biến hệ thống thành "bộ đồ nghề" 26 công cụ để Claude Desktop, Cursor, Windsurf hay ChatGPT tự tra cứu dữ liệu công ty bạn theo đúng quyền hạn.</p>
           </div>
           <div class="head-actions">
-            <button type="button" class="btn-primary" id="mcp-modal-btn-2">Copy Chatbot Configs</button>
+            <button type="button" class="btn-primary" id="mcp-modal-btn-2" data-i18n="v5_btn">Lấy file cấu hình cho Chatbot</button>
           </div>
         </div>
         <div class="split-2">
@@ -323,8 +412,8 @@
       <section class="view" id="view-adapters">
         <div class="section-head">
           <div>
-            <h1>Pluggable Enterprise Adapters</h1>
-            <p class="sub">Live CRM Customer 360, ERP Fulfillment, ACL Hybrid RAG, SQL Sandbox &amp; Dry-Run Diff Simulator.</p>
+            <h1 data-i18n="v6_title">Kho dữ liệu Doanh nghiệp đang kết nối</h1>
+            <p class="sub" data-i18n="v6_sub">Dữ liệu mẫu bên trong gồm CRM Khách hàng, Đơn hàng ERP và Kho tài liệu quy định công ty (RAG). Hãy thử gõ tên công ty để tìm thử.</p>
           </div>
         </div>
         <div class="split-2">
@@ -351,8 +440,8 @@
       <section class="view" id="view-voice">
         <div class="section-head">
           <div>
-            <h1>Full-Duplex Voice AI Studio</h1>
-            <p class="sub">RMS Voice Activity Detection, sub-frame Barge-In interruption &amp; <code>WS /ws/voice/{session}</code> stream.</p>
+            <h1 data-i18n="v7_title">Tổng đài Giọng nói AI (Hỗ trợ ngắt lời giữa chừng)</h1>
+            <p class="sub" data-i18n="v7_sub">Mô phỏng khách hàng gọi điện nói chuyện trực tiếp với AI qua WebSocket: nhận diện giọng nói, cho phép khách nói xen vào (Barge-In) và lưu lại lịch sử cuộc gọi.</p>
           </div>
           <span class="badge-chip" id="voice-state-badge">State: IDLE</span>
         </div>
@@ -384,10 +473,10 @@
       <section class="view" id="view-governance">
         <div class="section-head">
           <div>
-            <h1>Governance Ledger, 50 Features &amp; Code SDK</h1>
-            <p class="sub">SHA-256 tamper-evident audit verification, capability toggles &amp; ready-to-run Rust SDK integration.</p>
+            <h1 data-i18n="v8_title">Sổ cái Bảo mật, 50 Tính năng &amp; Code tích hợp</h1>
+            <p class="sub" data-i18n="v8_sub">Mọi hành động của AI đều được khóa bằng chữ ký SHA-256 chống giả mạo. Kỹ sư có thể bật/tắt 50 tính năng bên dưới hoặc nhúng thẳng bằng Rust SDK.</p>
           </div>
-          <button type="button" class="btn-primary" id="verify-chain-btn">Verify SHA-256 Chain</button>
+          <button type="button" class="btn-primary" id="verify-chain-btn" data-i18n="v8_btn">Kiểm tra chữ ký SHA-256</button>
         </div>
         <div class="split-2">
           <article class="panel">
@@ -466,10 +555,10 @@ let tools = client.list_mcp_tools().await?;</pre>
   <dialog id="install-local-dialog" closedby="any" aria-labelledby="install-dlg-title">
     <div class="dialog-box">
       <div class="dialog-head">
-        <h1 id="install-dlg-title">Install &amp; Run AgentMesh-RS Locally</h1>
+        <h1 id="install-dlg-title" data-i18n="dlg_install_title">Tải &amp; Chạy AgentMesh-RS ngay trên máy của bạn</h1>
         <form method="dialog"><button type="submit" class="icon-btn" aria-label="Close">✕</button></form>
       </div>
-      <p class="sub">Run this entire 50-feature Pure-Rust platform + Control Plane UI + MCP Stdio locally on your machine with one command:</p>
+      <p class="sub" data-i18n="dlg_install_sub">Không cần cài sẵn Rust: mở Terminal / PowerShell trên máy bạn và dán 1 dòng lệnh dưới đây để tải bản chạy trực tiếp:</p>
       <div class="subhead">Windows (PowerShell)</div>
       <pre id="install-ps-cmd" class="code-surface mono">irm https://geometal.store/agentmesh/install.ps1 | iex</pre>
       <div class="subhead">Linux x86_64 / WSL2 (Terminal)</div>
