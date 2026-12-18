@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.109.0] - 2026-12-18
+- Add Zalo Personal + Zalo OA Webhook v3 simulator/connector and 1-click installable WordPress Plugin (.zip) generator (`feature/zalo-oa-webhook-and-wordpress-plugin-zip`)
+
 ## [v0.108.0] - 2026-12-18
 - Overhaul UI/UX/use-cases: Dual-mode Role Switcher, White-label /chat with inline ordering, Owner Inbox & Chat Logs, Precision Vietnamese search, Humanized HITL, and inline delete controls (`feature/critique-overhaul-white-label-inbox-precision-and-modes`)
 
