@@ -119,7 +119,7 @@
   window.agentmeshJumpView = function (viewName, trigger) {
     switchView(viewName);
     if (viewName === 'workspace' && trigger) {
-      if (trigger === 'embed-web' || trigger === 'embed-social' || trigger === 'embed-iframe' || trigger === 'embed-mcp') {
+      if (trigger === 'embed-web' || trigger === 'embed-wp' || trigger === 'embed-social' || trigger === 'embed-iframe' || trigger === 'embed-mcp') {
         activateEmbedTab(trigger);
         document.getElementById('ws-step-2')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       } else {
@@ -260,7 +260,7 @@
   }
 
   async function refreshAll() {
-    const [health, roi, hitl, mcpInsp, audit, traces, wfs, tools, adapters, calls, feats, catalogRes, kbRes, ctRes, llmRes, profileRes, ordersRes, logsRes] =
+    const [health, roi, hitl, mcpInsp, audit, traces, wfs, tools, adapters, calls, feats, catalogRes, kbRes, ctRes, llmRes, profileRes, ordersRes, logsRes, zaloRes] =
       await Promise.all([
         apiGet('/health'),
         apiGet('/api/v1/roi/summary'),
@@ -280,6 +280,7 @@
         apiGet('/api/v1/workspace/profile'),
         apiGet('/api/v1/workspace/orders'),
         apiGet('/api/v1/workspace/chat-logs'),
+        apiGet('/api/v1/integrations/zalo'),
       ]);
 
     document.getElementById('status-pill-text').textContent = currentLang === 'vi'
@@ -428,18 +429,39 @@ let tools = client.list_mcp_tools().await?;`;
       `<div class="row-card"><div class="row-top"><code>${esc(c.tool_or_uri)}</code><span class="badge-chip ${c.ok ? 'badge-green' : 'badge-red'}">${c.ok ? 'ok' : 'denied'} · ${c.duration_ms}ms</span></div><div class="row-meta">${esc(c.client_profile)}</div></div>`
     ).join('');
 
-    // Workspace Catalog, KB, Custom REST Tools & BYOK LLM
+    // Workspace Embed Snippets, QR, Zalo (Personal + OA) & WordPress Snippet
     const pubBase = `${window.location.origin}${BASE}`;
     const widgetEl = document.getElementById('ws-widget-code');
+    const wpSnipEl = document.getElementById('ws-wp-snippet');
     const chatUrlEl = document.getElementById('ws-chat-url');
     const iframeEl = document.getElementById('ws-iframe-code');
     const qrImg = document.getElementById('ws-qr-img');
     const qrDl = document.getElementById('ws-qr-download');
-    if (widgetEl) widgetEl.textContent = `<script src="${pubBase}/widget.js" data-label="Chat với Shop" defer></` + 'script>';
+    const zaloQuick = document.getElementById('ws-zalo-quick-reply');
+    const zaloHook = document.getElementById('ws-zalo-webhook-url');
+    const zaloStat = document.getElementById('ws-zalo-status');
+    const zaloOaIn = document.getElementById('ws-zalo-oa-id');
+    const shopNameNow = (profileRes && profileRes.shop_name) || 'Shop';
+    const snip = `<script src="${pubBase}/widget.js" data-label="Chat với ${esc(shopNameNow)}" defer></` + 'script>';
+    if (widgetEl) widgetEl.textContent = snip;
+    if (wpSnipEl) wpSnipEl.textContent = snip;
     if (chatUrlEl) chatUrlEl.textContent = `${pubBase}/chat`;
     if (iframeEl) iframeEl.textContent = `<iframe src="${pubBase}/chat?embed=1" width="100%" height="560" style="border:0;border-radius:14px;"></iframe>`;
     if (qrImg) qrImg.src = `${BASE}/api/v1/workspace/qr.svg?url=${encodeURIComponent(`${pubBase}/chat`)}`;
     if (qrDl) qrDl.href = `${BASE}/api/v1/workspace/qr.svg?url=${encodeURIComponent(`${pubBase}/chat`)}`;
+    if (zaloQuick) {
+      zaloQuick.textContent = `Dạ ${shopNameNow} chào anh/chị ạ! Để xem bảng giá, size còn hàng & bấm giữ đơn tự động 24/7, anh/chị bấm link này nhé: ${pubBase}/chat`;
+    }
+    if (zaloHook) zaloHook.textContent = `${pubBase}/api/v1/webhooks/zalo`;
+    if (zaloStat && zaloRes && zaloRes.config) {
+      zaloStat.textContent = zaloRes.config.has_access_token
+        ? `Zalo OA Live (${zaloRes.config.token_hint})`
+        : 'Chưa gắn Token OA (Đang bật giả lập)';
+      zaloStat.className = `badge-chip ${zaloRes.config.has_access_token ? 'badge-green' : ''}`;
+      if (zaloOaIn && document.activeElement !== zaloOaIn && zaloRes.config.oa_id) {
+        zaloOaIn.value = zaloRes.config.oa_id;
+      }
+    }
 
     // Shop Profile, Catalog (with delete), KB (with delete), Orders & Chat Logs Inbox
     const snInput = document.getElementById('ws-shop-name');
@@ -1290,6 +1312,66 @@ let tools = client.list_mcp_tools().await?;`;
       await refreshAll();
     } catch (err) {
       showToast(err.message, 'err');
+    }
+  });
+
+  document.getElementById('ws-copy-zalo-msg-btn')?.addEventListener('click', () => {
+    navigator.clipboard?.writeText(document.getElementById('ws-zalo-quick-reply')?.textContent || '');
+    showToast('Đã copy Mẫu Tin Nhắn Nhanh gửi khách Zalo!', 'ok');
+  });
+
+  document.getElementById('ws-copy-zalo-hook-btn')?.addEventListener('click', () => {
+    navigator.clipboard?.writeText(document.getElementById('ws-zalo-webhook-url')?.textContent || '');
+    showToast('Đã copy Webhook URL cho Zalo OA!', 'ok');
+  });
+
+  document.getElementById('ws-zalo-save-btn')?.addEventListener('click', async () => {
+    try {
+      const res = await apiPost('/api/v1/integrations/zalo', {
+        oa_id: document.getElementById('ws-zalo-oa-id')?.value || '',
+        access_token: document.getElementById('ws-zalo-token')?.value || null,
+        secret_key: document.getElementById('ws-zalo-secret')?.value || null,
+        auto_reply: true,
+      });
+      showToast(
+        res.config?.has_access_token
+          ? `Đã kết nối Zalo OA (${res.config.token_hint})`
+          : 'Đã lưu cấu hình Zalo OA',
+        'ok'
+      );
+      await refreshAll();
+    } catch (err) {
+      showToast(err.message, 'err');
+    }
+  });
+
+  document.getElementById('ws-zalo-sim-btn')?.addEventListener('click', async () => {
+    const out = document.getElementById('ws-zalo-sim-out');
+    if (out) out.textContent = 'Đang gửi webhook Zalo giả lập...';
+    try {
+      const res = await apiPost('/api/v1/webhooks/zalo', {
+        event_name: 'user_send_text',
+        app_id: 'demo-zalo-app',
+        timestamp: String(Date.now()),
+        sender: { id: 'zalo-user-8801' },
+        message: { text: 'Áo polo giá bao nhiêu?' },
+      });
+      if (out) {
+        out.textContent = `📥 Khách Zalo nhắn: "Áo polo giá bao nhiêu?"\n📤 Bot tự động trả lời Zalo:\n\n${res.reply}\n\n[Trạng thái gửi Zalo OA: ${res.zalo_delivery?.mode || (res.zalo_delivery?.delivered ? 'Đã gửi thành công' : 'Dry-run')}]`;
+      }
+      showToast('Bot đã xử lý tin nhắn Zalo OA thành công!', 'ok');
+      await refreshAll();
+    } catch (err) {
+      if (out) out.textContent = `Lỗi giả lập: ${err.message}`;
+      showToast(err.message, 'err');
+    }
+  });
+
+  document.getElementById('ws-preview-widget-btn-wp')?.addEventListener('click', () => {
+    if (window.AgentMeshWidget && typeof window.AgentMeshWidget.openCustomerPreview === 'function') {
+      window.AgentMeshWidget.openCustomerPreview();
+    } else {
+      window.open(`${BASE}/chat`, '_blank', 'noopener');
     }
   });
 

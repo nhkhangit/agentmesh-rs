@@ -734,19 +734,97 @@ AO-SO-MI,Áo Sơ Mi Oxford Trắng Chống Nhăn,349000,25,Áo Nam,Đủ size S-
         <article class="panel" id="ws-step-2">
           <div class="panel-head">
             <div>
-              <h2>Bước 2 · Bạn muốn gắn Bot này lên đâu?</h2>
-              <p class="sub">Chọn đúng kênh bạn đang bán hàng để lấy link hoặc 1 dòng mã gắn vào trong 10 giây.</p>
+              <h2>Bước 2 · Bạn muốn gắn Bot này lên đâu? (Zalo · WordPress · Haravan)</h2>
+              <p class="sub">Không có website vẫn bán hàng tự động được qua Zalo cá nhân / Zalo OA, hoặc cài Plugin WordPress 1-click chỉ với 3 bước.</p>
             </div>
           </div>
 
           <div class="embed-tablist" role="tablist" aria-label="Chọn kênh nhúng Chatbot">
-            <button type="button" role="tab" id="tab-embed-web" data-embed-tab="embed-web" aria-selected="true">1. Website bán hàng (Bong bóng Chat)</button>
-            <button type="button" role="tab" id="tab-embed-social" data-embed-tab="embed-social" aria-selected="false">2. Zalo · Facebook · TikTok · QR tại quầy</button>
-            <button type="button" role="tab" id="tab-embed-iframe" data-embed-tab="embed-iframe" aria-selected="false">3. Google Sites · Notion (Khung nhúng)</button>
-            <button type="button" role="tab" id="tab-embed-mcp" data-embed-tab="embed-mcp" aria-selected="false">4. Claude Desktop · Cursor (Cho IT)</button>
+            <button type="button" role="tab" id="tab-embed-social" data-embed-tab="embed-social" aria-selected="true">1. Zalo (Cá nhân &amp; Zalo OA)</button>
+            <button type="button" role="tab" id="tab-embed-wp" data-embed-tab="embed-wp" aria-selected="false">2. WordPress / WooCommerce (.zip)</button>
+            <button type="button" role="tab" id="tab-embed-web" data-embed-tab="embed-web" aria-selected="false">3. Haravan · Sapo · Shopify · Web</button>
+            <button type="button" role="tab" id="tab-embed-iframe" data-embed-tab="embed-iframe" aria-selected="false">4. Facebook · TikTok · Google Sites</button>
+            <button type="button" role="tab" id="tab-embed-mcp" data-embed-tab="embed-mcp" aria-selected="false">5. Claude / Cursor (IT)</button>
           </div>
 
-          <div id="panel-embed-web" role="tabpanel" aria-labelledby="tab-embed-web" class="embed-panel-body">
+          <!-- TAB 1: ZALO (CA NHAN + ZALO OA WEBHOOK) -->
+          <div id="panel-embed-social" role="tabpanel" aria-labelledby="tab-embed-social" class="embed-panel-body">
+            <div class="split-2">
+              <div class="stack-list">
+                <div class="subhead">Cách A · Dùng cho Zalo Cá nhân (10 giây — Không cần giấy phép OA)</div>
+                <div class="action-row">
+                  <pre id="ws-chat-url" class="code-surface mono" style="flex:1;">https://geometal.store/agentmesh/chat</pre>
+                  <button type="button" class="btn-primary" id="ws-copy-chat-url-btn">Copy Link</button>
+                  <a href="./chat" target="_blank" rel="noopener" class="btn-subtle">Mở thử →</a>
+                </div>
+                <div class="subhead">Mẫu câu dán vào mục "Tin nhắn nhanh" hoặc trả lời khách trên Zalo</div>
+                <pre id="ws-zalo-quick-reply" class="code-surface" style="white-space:pre-wrap;"></pre>
+                <div class="action-row">
+                  <button type="button" class="btn-subtle" id="ws-copy-zalo-msg-btn">Copy Mẫu Tin Nhắn Zalo</button>
+                </div>
+                <div class="qr-row">
+                  <div class="qr-box">
+                    <img id="ws-qr-img" src="./api/v1/workspace/qr.svg" width="128" height="128" alt="Mã QR quét để mở Trợ lý Chat của Shop" />
+                  </div>
+                  <div class="stack-list" style="flex:1;min-width:190px;">
+                    <strong>Gửi ảnh QR qua Zalo hoặc dán tại quầy</strong>
+                    <span class="row-meta">Khách quét mã là xem ngay bảng giá, đặt mua &amp; để lại SĐT.</span>
+                    <a id="ws-qr-download" href="./api/v1/workspace/qr.svg" download="qr-tro-ly-shop.svg" class="btn-subtle" style="align-self:flex-start;">Tải ảnh QR (SVG) ↓</a>
+                  </div>
+                </div>
+              </div>
+
+              <div class="stack-list">
+                <div class="subhead">Cách B · Zalo OA tự động trả lời ngay trong hộp chat Zalo (Webhook v3)</div>
+                <div class="action-row">
+                  <pre id="ws-zalo-webhook-url" class="code-surface mono" style="flex:1;">https://geometal.store/agentmesh/api/v1/webhooks/zalo</pre>
+                  <button type="button" class="btn-subtle" id="ws-copy-zalo-hook-btn">Copy Webhook</button>
+                </div>
+                <div class="action-row">
+                  <button type="button" class="btn-primary" id="ws-zalo-sim-btn">Bấm thử 1 tin nhắn Zalo giả lập ngay →</button>
+                  <span class="badge-chip" id="ws-zalo-status">Chưa gắn Token OA (Đang bật giả lập)</span>
+                </div>
+                <pre id="ws-zalo-sim-out" class="code-surface" style="white-space:pre-wrap;min-height:90px;">Bấm nút xanh ở trên để xem Bot nhận webhook Zalo ("Áo polo giá bao nhiêu?") và trả lời khách ra sao.</pre>
+
+                <details class="disclosure-box">
+                  <summary>⚙️ Kết nối Zalo OA thật (Điền OA Access Token từ developers.zalo.me)</summary>
+                  <div class="disclosure-inner">
+                    <div class="action-row">
+                      <input type="text" id="ws-zalo-oa-id" placeholder="Zalo OA ID (vd: 3249123456)" aria-label="Zalo OA ID" style="flex:1;" />
+                      <input type="password" id="ws-zalo-token" placeholder="OA Access Token v3" aria-label="Zalo Access Token" style="flex:2;" />
+                    </div>
+                    <div class="action-row">
+                      <input type="password" id="ws-zalo-secret" placeholder="OA Secret Key (tùy chọn kiểm tra chữ ký)" aria-label="Zalo Secret Key" style="flex:1;" />
+                      <button type="button" class="btn-subtle" id="ws-zalo-save-btn">Lưu cấu hình Zalo OA</button>
+                    </div>
+                    <span class="row-meta">Trong <em>Zalo Developers → Cài đặt Webhook</em>, dán Webhook URL ở trên và bật sự kiện <code>user_send_text</code>.</span>
+                  </div>
+                </details>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: WORDPRESS / WOOCOMMERCE 1-CLICK .ZIP PLUGIN -->
+          <div id="panel-embed-wp" role="tabpanel" aria-labelledby="tab-embed-wp" class="embed-panel-body" hidden>
+            <div class="action-row">
+              <a href="./downloads/agentmesh-wordpress-plugin.zip" download="agentmesh-chat-wordpress.zip" class="btn-primary" id="ws-wp-dl-btn">Tải Plugin WordPress (.zip) ↓</a>
+              <button type="button" class="btn-subtle" id="ws-preview-widget-btn-wp">Xem thử Bong bóng Chat ngay góc phải ↘</button>
+            </div>
+            <ul class="clean-list">
+              <li><strong>Bước 1:</strong> Bấm nút xanh <strong>"Tải Plugin WordPress (.zip)"</strong> ở trên (file cài tự động đã điền sẵn link Server &amp; tên Shop của bạn).</li>
+              <li><strong>Bước 2:</strong> Mở trang Quản trị WordPress → vào mục <strong>Plugin → Cài mới (Add New) → Tải plugin lên (Upload Plugin)</strong> → chọn file <code>agentmesh-chat-wordpress.zip</code> → bấm <strong>Cài đặt ngay (Install Now)</strong>.</li>
+              <li><strong>Bước 3:</strong> Bấm <strong>Kích hoạt (Activate)</strong> → Xong! Bong bóng chat tự nổi lên toàn bộ trang sản phẩm WooCommerce (có thể đổi chữ nút chat tại <em>Cài đặt → AgentMesh Chat</em>).</li>
+            </ul>
+            <details class="disclosure-box">
+              <summary>Hoặc nếu bạn đang dùng plugin WPCode / Chèn Footer bằng tay</summary>
+              <div class="disclosure-inner">
+                <pre id="ws-wp-snippet" class="code-surface mono">&lt;script src="https://geometal.store/agentmesh/widget.js" data-label="Chat với Shop" defer&gt;&lt;/script&gt;</pre>
+              </div>
+            </details>
+          </div>
+
+          <!-- TAB 3: OTHER WEBSITES (HARAVAN / SAPO / SHOPIFY / LADIPAGE) -->
+          <div id="panel-embed-web" role="tabpanel" aria-labelledby="tab-embed-web" class="embed-panel-body" hidden>
             <div class="action-row">
               <button type="button" class="btn-primary" id="ws-preview-widget-btn">Xem thử Bong bóng Chat ngay góc phải ↘</button>
               <button type="button" class="btn-subtle" id="ws-copy-widget-btn">Copy 1 dòng mã nhúng</button>
@@ -755,49 +833,26 @@ AO-SO-MI,Áo Sơ Mi Oxford Trắng Chống Nhăn,349000,25,Áo Nam,Đủ size S-
               <pre id="ws-widget-code" class="code-surface mono">&lt;script src="https://geometal.store/agentmesh/widget.js" data-label="Chat với Shop" defer&gt;&lt;/script&gt;</pre>
             </div>
             <ul class="clean-list">
-              <li><strong>WordPress / WooCommerce:</strong> Vào <em>Giao diện (Appearance) → Sửa Footer</em> hoặc cài plugin <em>WPCode → Footer</em> rồi dán 1 dòng trên.</li>
               <li><strong>Haravan / Sapo / Shopify:</strong> Vào <em>Giao diện → Sửa code (theme.liquid)</em>, kéo xuống cuối dán trước thẻ <code>&lt;/body&gt;</code> và bấm Lưu.</li>
-              <li><strong>Ladipage / Web tĩnh:</strong> Vào mục <em>Mã chuyển đổi / HTML tùy chỉnh → Trước thẻ đóng &lt;/body&gt;</em> rồi Xuất bản lại.</li>
+              <li><strong>Ladipage / Web HTML tĩnh:</strong> Vào mục <em>Mã chuyển đổi / HTML tùy chỉnh → Trước thẻ đóng &lt;/body&gt;</em> rồi Xuất bản lại.</li>
             </ul>
           </div>
 
-          <div id="panel-embed-social" role="tabpanel" aria-labelledby="tab-embed-social" class="embed-panel-body" hidden>
-            <p class="sub">Không có Website vẫn dùng bình thường! Gửi trực tiếp đường link hoặc in ảnh Mã QR đặt tại quầy thu ngân.</p>
-            <div class="action-row">
-              <pre id="ws-chat-url" class="code-surface mono" style="flex:1;">https://geometal.store/agentmesh/chat</pre>
-              <button type="button" class="btn-primary" id="ws-copy-chat-url-btn">Copy Link</button>
-              <a href="./chat" target="_blank" rel="noopener" class="btn-subtle">Mở thử ngay →</a>
-            </div>
-            <div class="qr-row">
-              <div class="qr-box">
-                <img id="ws-qr-img" src="./api/v1/workspace/qr.svg" width="148" height="148" alt="Mã QR quét để mở Trợ lý Chat của Shop" />
-              </div>
-              <div class="stack-list" style="flex:1;min-width:210px;">
-                <strong>Mã QR mở Trợ lý Chat cho khách tại quầy / trên hộp hàng</strong>
-                <ul class="clean-list">
-                  <li><strong>Zalo OA / Fanpage Facebook:</strong> Dán link trên vào tin nhắn chào tự động hoặc nút "Hỏi giá &amp; tồn kho 24/7".</li>
-                  <li><strong>TikTok / Instagram Bio:</strong> Gắn link vào mục Trang web cá nhân để khách bấm vào hỏi giá ngay.</li>
-                  <li><strong>In dán tại quầy / Bao bì ship:</strong> Tải ảnh QR SVG sắc nét bên cạnh và in ra để khách giơ điện thoại quét trực tiếp.</li>
-                </ul>
-                <div class="action-row">
-                  <a id="ws-qr-download" href="./api/v1/workspace/qr.svg" download="qr-tro-ly-shop.svg" class="btn-subtle">Tải ảnh Mã QR (SVG) ↓</a>
-                </div>
-              </div>
-            </div>
-          </div>
-
+          <!-- TAB 4: FACEBOOK / TIKTOK / GOOGLE SITES / NOTION -->
           <div id="panel-embed-iframe" role="tabpanel" aria-labelledby="tab-embed-iframe" class="embed-panel-body" hidden>
-            <p class="sub">Dùng khi bạn muốn nhúng khung chat cố định ngay giữa một bài viết hoặc trang giới thiệu sản phẩm:</p>
+            <p class="sub">Dán link vào Bio TikTok / tin nhắn chào Fanpage Facebook, hoặc nhúng khung cố định lên Google Sites / Notion:</p>
             <div class="code-block-wrap">
               <pre id="ws-iframe-code" class="code-surface mono">&lt;iframe src="https://geometal.store/agentmesh/chat?embed=1" width="100%" height="560" style="border:0;border-radius:14px;"&gt;&lt;/iframe&gt;</pre>
               <button type="button" class="btn-subtle copy-mini-btn" id="ws-copy-iframe-btn">Copy</button>
             </div>
             <ul class="clean-list">
+              <li><strong>Fanpage Facebook / TikTok Bio:</strong> Dán link <code>/chat</code> ở Tab 1 vào phần <em>Trang web / Bio</em> hoặc câu chào Messenger tự động.</li>
               <li><strong>Google Sites:</strong> Chọn <em>Chèn (Insert) → Nhúng (Embed) → Mã nhúng (Embed code)</em> và dán đoạn iframe trên.</li>
               <li><strong>Notion:</strong> Gõ <code>/embed</code> rồi dán link trang chat trực tiếp để nhân viên nội bộ dùng tra cứu.</li>
             </ul>
           </div>
 
+          <!-- TAB 5: CLAUDE / CURSOR / MCP -->
           <div id="panel-embed-mcp" role="tabpanel" aria-labelledby="tab-embed-mcp" class="embed-panel-body" hidden>
             <p class="sub">Nếu đội Kỹ thuật của bạn muốn nối Chatbot nội bộ (Claude Desktop, Cursor, Windsurf, ChatGPT) với REST API công ty qua chuẩn MCP 2025-03-26:</p>
             <div class="action-row">
