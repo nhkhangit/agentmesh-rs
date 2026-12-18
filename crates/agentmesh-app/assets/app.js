@@ -3,14 +3,51 @@
     String(s ?? '')
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
 
   const md = (s) =>
     esc(s)
       .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/(^|\s)_([^_\n]+)_/g, '$1<em>$2</em>')
       .replace(/`([^`]+)`/g, '<code style="color:var(--cyan)">$1</code>');
 
   const BASE = window.location.pathname.startsWith('/agentmesh') ? '/agentmesh' : '';
+
+  async function copyTextSafe(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (_) {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function openWsLightbox(src, title, caption) {
+    const dlg = document.getElementById('ws-img-lightbox');
+    const img = document.getElementById('ws-lb-img');
+    const ttl = document.getElementById('ws-lb-title');
+    const cap = document.getElementById('ws-lb-caption');
+    if (!dlg || !img || !src) return;
+    img.src = src;
+    img.alt = title || 'Xem rõ hình ảnh';
+    if (ttl) ttl.textContent = title || 'Xem rõ hình ảnh';
+    if (cap) cap.textContent = caption || '';
+    dlg.showModal();
+  }
 
   function resolveUiImg(raw) {
     const t = String(raw || '').trim();
@@ -22,6 +59,10 @@
 
   function uploadImageFile(file) {
     return new Promise((resolve, reject) => {
+      if (file && file.size > 3 * 1024 * 1024) {
+        reject(new Error('Ảnh quá lớn (tối đa 3 MB). Vui lòng chọn ảnh nhẹ hơn.'));
+        return;
+      }
       const reader = new FileReader();
       reader.onerror = () => reject(new Error('Không đọc được file ảnh'));
       reader.onload = async () => {
@@ -46,16 +87,22 @@
     const list = Array.isArray(attachments) ? attachments : [];
     box.innerHTML = list.map((a) => `
       <div class="sim-media-card">
-        <img class="sim-media-thumb" src="${esc(resolveUiImg(a.url))}" alt="${esc(a.title)}" loading="lazy" />
+        <img class="sim-media-thumb zoomable-thumb" src="${esc(resolveUiImg(a.url))}" alt="${esc(a.title)}" data-title="${esc(a.title)}" data-cap="${esc(a.caption || '')}" loading="lazy" />
         <strong>${esc(a.title)}</strong>
         <span class="row-meta">${esc(a.caption || '')}</span>
       </div>
     `).join('');
+    box.querySelectorAll('.zoomable-thumb').forEach((img) => {
+      img.addEventListener('click', () => openWsLightbox(img.src, img.dataset.title, img.dataset.cap));
+    });
   }
 
   function showToast(msg, tone = 'info') {
     const region = document.getElementById('toast-region');
     if (!region) return;
+    while (region.children.length >= 3) {
+      region.firstElementChild?.remove();
+    }
     const el = document.createElement('div');
     el.className = `toast toast-${tone}`;
     el.textContent = msg;
@@ -129,14 +176,19 @@
     return out;
   }
 
-  // Clone desktop nav items into mobile popover drawer
+  // Clone desktop nav items into mobile popover drawer (strip duplicate element IDs)
   const deskList = document.getElementById('desktop-nav-list');
   const mobList = document.getElementById('mobile-nav-list');
   if (deskList && mobList) {
-    mobList.innerHTML = deskList.innerHTML;
+    mobList.innerHTML = deskList.innerHTML.replace(/\sid="[^"]+"/g, '');
   }
 
+  const ENG_VIEWS = ['mcp', 'a2a', 'adapters', 'traces', 'governance', 'voice'];
+
   function switchView(viewName) {
+    if (ENG_VIEWS.includes(viewName) && document.body.dataset.appMode !== 'engineer') {
+      applyAppMode('engineer');
+    }
     document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
     const target = document.getElementById(`view-${viewName}`);
     if (target) target.classList.add('active');
@@ -148,9 +200,10 @@
   }
 
   function activateEmbedTab(tabKey) {
+    const normalized = (tabKey === 'embed-iframe' || tabKey === 'embed-mcp') ? 'embed-web' : tabKey;
     const tabs = Array.from(document.querySelectorAll('[data-embed-tab]'));
     tabs.forEach((t) => {
-      const active = t.dataset.embedTab === tabKey;
+      const active = t.dataset.embedTab === normalized;
       t.setAttribute('aria-selected', active ? 'true' : 'false');
       if (active) {
         try { t.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (_) {}
@@ -195,14 +248,16 @@
   const cmdFilter = document.getElementById('cmd-filter');
   const cmdItems = document.getElementById('cmd-items');
   const commands = [
-    { label: 'Overview Command Deck', view: 'overview' },
-    { label: 'A2A v1.0 Multi-Agent Studio', view: 'a2a' },
-    { label: 'Durable Workflow DAG & HITL Queue', view: 'workflows' },
-    { label: 'Trace Waterfall Inspector', view: 'traces' },
-    { label: 'MCP 2025-03-26 Chatbot Hub (26 Tools)', view: 'mcp' },
-    { label: 'Enterprise Adapters (CRM/ERP/RAG/SQL)', view: 'adapters' },
-    { label: 'Full-Duplex Voice AI Studio', view: 'voice' },
-    { label: 'Governance Audit Chain & Rust SDK', view: 'governance' },
+    { label: 'Thiết lập Shop & Bot (Workspace · Presets · Omnichannel)', view: 'workspace' },
+    { label: 'Đơn khách đặt & Lịch sử Chat (Orders Inbox)', view: 'inbox' },
+    { label: 'Chờ bạn duyệt (HITL Approvals & Durable Workflow DAG)', view: 'workflows' },
+    { label: 'Kịch bản mẫu (Overview Command Deck)', view: 'overview' },
+    { label: 'REST-to-MCP Studio & 26 MCP Tools', view: 'mcp' },
+    { label: 'Phòng lab Đa Agent (A2A v1.0 Studio)', view: 'a2a' },
+    { label: 'Tổng đài Voice AI Studio (WebSocket & Barge-In)', view: 'voice' },
+    { label: 'Dữ liệu Doanh nghiệp & Hybrid RAG (Adapters)', view: 'adapters' },
+    { label: 'Trace Waterfall Inspector (W3C Spans)', view: 'traces' },
+    { label: 'Bảo mật SHA-256, 50 Tính năng & Rust SDK', view: 'governance' },
   ];
 
   function renderCmdList(q = '') {
@@ -230,7 +285,7 @@
       e.preventDefault();
       renderCmdList();
       cmdDialog.showModal();
-    } else if (!e.ctrlKey && !e.metaKey && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') {
+    } else if (!e.ctrlKey && !e.metaKey && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
       const map = { '1': 'overview', '2': 'a2a', '3': 'workflows', '4': 'traces', '5': 'mcp', '6': 'adapters', '7': 'voice', '8': 'governance', '9': 'workspace' };
       if (map[e.key]) switchView(map[e.key]);
     }
@@ -246,8 +301,8 @@
   document.getElementById('open-mcp-modal-btn').addEventListener('click', openMcpConfigModal);
   document.getElementById('mcp-modal-btn-2').addEventListener('click', openMcpConfigModal);
   const copyBtn = document.getElementById('copy-mcp-cfg-btn');
-  copyBtn.addEventListener('click', () => {
-    navigator.clipboard?.writeText(document.getElementById('mcp-config-json').textContent);
+  copyBtn.addEventListener('click', async () => {
+    await copyTextSafe(document.getElementById('mcp-config-json').textContent);
     copyBtn.textContent = 'Copied!';
     setTimeout(() => { copyBtn.textContent = 'Copy JSON'; }, 1800);
   });
@@ -265,16 +320,16 @@
   document.getElementById('open-install-modal-btn')?.addEventListener('click', openInstallModal);
   document.getElementById('overview-install-btn')?.addEventListener('click', openInstallModal);
   document.getElementById('mobile-install-btn')?.addEventListener('click', openInstallModal);
-  document.getElementById('copy-install-ps-btn')?.addEventListener('click', (e) => {
-    navigator.clipboard?.writeText(document.getElementById('install-ps-cmd').textContent);
-    e.currentTarget.textContent = 'Copied!';
+  document.getElementById('copy-install-ps-btn')?.addEventListener('click', async (e) => {
     const btn = e.currentTarget;
+    await copyTextSafe(document.getElementById('install-ps-cmd').textContent);
+    btn.textContent = 'Copied!';
     setTimeout(() => { btn.textContent = 'Copy PowerShell'; }, 1800);
   });
-  document.getElementById('copy-install-sh-btn')?.addEventListener('click', (e) => {
-    navigator.clipboard?.writeText(document.getElementById('install-sh-cmd').textContent);
-    e.currentTarget.textContent = 'Copied!';
+  document.getElementById('copy-install-sh-btn')?.addEventListener('click', async (e) => {
     const btn = e.currentTarget;
+    await copyTextSafe(document.getElementById('install-sh-cmd').textContent);
+    btn.textContent = 'Copied!';
     setTimeout(() => { btn.textContent = 'Copy Bash'; }, 1800);
   });
 
@@ -536,28 +591,66 @@ let tools = client.list_mcp_tools().await?;`;
       tgStat.className = `badge-chip ${tgRes.config.has_bot_token ? 'badge-green' : ''}`;
     }
 
-    // Shop Profile, Catalog (with delete), KB (with delete), Orders & Chat Logs Inbox
+    // Shop Profile, Active Preset Detection, Catalog (with lightbox + delete), KB (full list + lightbox + delete), Orders & Chat Logs Inbox
+    if (profileRes) {
+      window.__amShopProfile = profileRes;
+    }
     const snInput = document.getElementById('ws-shop-name');
     const shInput = document.getElementById('ws-shop-hotline');
     if (snInput && profileRes && document.activeElement !== snInput) snInput.value = profileRes.shop_name || '';
     if (shInput && profileRes && document.activeElement !== shInput) shInput.value = profileRes.hotline || '';
 
+    const catalogItems = catalogRes.items || [];
+    const catCnt = document.getElementById('ws-catalog-count');
+    if (catCnt) catCnt.textContent = catalogItems.length;
+
+    // Prefer persisted active_preset from ShopProfile so empty/custom catalogs preserve preset highlight
+    const skusUpper = catalogItems.map((c) => String(c.sku || '').toUpperCase());
+    const detectedPreset = (profileRes && profileRes.active_preset)
+      ? profileRes.active_preset
+      : skusUpper.some((s) => s.startsWith('CF-') || s.startsWith('TS-'))
+      ? 'coffee_shop'
+      : skusUpper.some((s) => s.startsWith('SPA-'))
+      ? 'spa_clinic'
+      : skusUpper.some((s) => s.startsWith('ENT-') || s.startsWith('SME-'))
+      ? 'b2b_enterprise'
+      : 'fashion_shop';
+    window.__amActivePreset = detectedPreset;
+    document.querySelectorAll('.ws-preset-btn').forEach((btn) => {
+      btn.classList.toggle('is-selected', btn.dataset.presetId === detectedPreset);
+    });
+
+    // Keep Omnichannel Simulator test inputs synced to the actual active product!
+    const defaultSimPrompt = catalogItems.length
+      ? `${catalogItems[0].name} giá bao nhiêu?`
+      : 'Cho mình xem bảng giá sản phẩm của shop nhé!';
+    ['ws-zalo-sim-input', 'ws-fb-sim-input', 'ws-tg-sim-input'].forEach((id) => {
+      const inp = document.getElementById(id);
+      if (!inp) return;
+      if (!inp.value || inp.dataset.autoPrompt === inp.value) {
+        inp.value = defaultSimPrompt;
+        inp.dataset.autoPrompt = defaultSimPrompt;
+      }
+    });
+
     const catBody = document.getElementById('ws-catalog-body');
     if (catBody) {
-      catBody.innerHTML = (catalogRes.items || []).map((p) => {
+      catBody.innerHTML = catalogItems.map((p) => {
         const imgSrc = resolveUiImg(p.image_url);
         const imgCell = imgSrc
-          ? `<img class="prod-thumb" src="${esc(imgSrc)}" alt="${esc(p.name)}" />`
+          ? `<img class="prod-thumb zoomable-thumb" src="${esc(imgSrc)}" alt="${esc(p.name)}" data-title="${esc(p.name)}" data-cap="${esc(p.sku + ' · ' + Number(p.price_vnd).toLocaleString('vi-VN') + 'đ · ' + (p.notes || ''))}" />`
           : `<span class="prod-thumb" style="display:inline-flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted);">No img</span>`;
         return `<tr>
-          <td><div class="thumb-cell">${imgCell}<label class="upload-pill-btn">📷<input type="file" class="ws-row-img-file" data-sku="${esc(p.sku)}" accept="image/*" hidden /></label></div></td>
-          <td class="mono">${esc(p.sku)}</td>
-          <td><strong>${esc(p.name)}</strong></td>
+          <td><div class="thumb-cell">${imgCell}<label class="upload-pill-btn" title="Đổi ảnh sản phẩm">📷<input type="file" class="ws-row-img-file" data-sku="${esc(p.sku)}" accept="image/*" hidden /></label></div></td>
+          <td class="prod-name-cell"><strong>${esc(p.name)}</strong><span class="mono prod-sku-sub">${esc(p.sku)}</span></td>
           <td class="mono tabular accent-cyan"><strong>${Number(p.price_vnd).toLocaleString('vi-VN')}đ</strong></td>
           <td class="tabular">${p.stock}</td>
           <td><button type="button" class="btn-xs-del ws-del-item" data-sku="${esc(p.sku)}" aria-label="Xóa ${esc(p.name)}">Xóa</button></td>
         </tr>`;
       }).join('');
+      catBody.querySelectorAll('.zoomable-thumb').forEach((img) => {
+        img.addEventListener('click', () => openWsLightbox(img.src, img.dataset.title, img.dataset.cap));
+      });
       catBody.querySelectorAll('.ws-row-img-file').forEach((inp) => {
         inp.addEventListener('change', async (e) => {
           const f = e.target.files?.[0];
@@ -581,18 +674,24 @@ let tools = client.list_mcp_tools().await?;`;
         });
       });
     }
+    const kbDocs = kbRes.docs || [];
+    const kbCnt = document.getElementById('ws-kb-count');
+    if (kbCnt) kbCnt.textContent = kbDocs.length;
     const kbList = document.getElementById('ws-kb-list');
     if (kbList) {
-      kbList.innerHTML = (kbRes.docs || []).slice(0, 6).map((d) => {
+      kbList.innerHTML = kbDocs.map((d) => {
         const dImg = resolveUiImg(d.image_url);
         return `<div class="row-card">
           <div class="row-top">
-            <div class="thumb-cell">${dImg ? `<img class="prod-thumb" src="${esc(dImg)}" alt="${esc(d.title)}" />` : ''}<strong>${esc(d.title)}</strong></div>
+            <div class="thumb-cell">${dImg ? `<img class="prod-thumb zoomable-thumb" src="${esc(dImg)}" alt="${esc(d.title)}" data-title="${esc(d.title)}" data-cap="${esc(d.content)}" />` : ''}<strong>${esc(d.title)}</strong></div>
             <div class="action-row" style="gap:6px;"><span class="badge-chip">${esc(d.doc_id)}</span><button type="button" class="btn-xs-del ws-del-kb" data-doc-id="${esc(d.doc_id)}">Xóa</button></div>
           </div>
           <div class="row-meta">${esc(d.content)}</div>
         </div>`;
-      }).join('');
+      }).join('') || '<div class="row-meta">Chưa có quy định nào. Bấm 1 nút "+ ..." phía trên để thêm nhanh!</div>';
+      kbList.querySelectorAll('.zoomable-thumb').forEach((img) => {
+        img.addEventListener('click', () => openWsLightbox(img.src, img.dataset.title, img.dataset.cap));
+      });
       kbList.querySelectorAll('.ws-del-kb').forEach((b) => {
         b.addEventListener('click', async () => {
           await apiDelete(`/api/v1/workspace/kb/${encodeURIComponent(b.dataset.docId)}`);
@@ -618,7 +717,7 @@ let tools = client.list_mcp_tools().await?;`;
             <strong>${esc(o.customer_name)} · <span class="mono">${esc(o.phone)}</span></strong>
             <span class="badge-chip ${ordBadge(o.status)}">${ordText(o.status)}</span>
           </div>
-          <div class="row-meta"><strong>${esc(o.product_name)}</strong> (${esc(o.sku)}) · ${Number(o.price_vnd || 0).toLocaleString('vi-VN')}đ${o.note ? ` · Ghi chú: ${esc(o.note)}` : ''}</div>
+          <div class="row-meta"><span class="badge-chip" style="padding:1px 6px;font-size:11px;margin-right:4px;">${Number(o.quantity || 1)} ×</span><strong>${esc(o.product_name)}</strong> (${esc(o.sku)}) · ${Number(o.price_vnd || 0).toLocaleString('vi-VN')}đ${o.note ? ` · Ghi chú: ${esc(o.note)}` : ''}</div>
           <div class="action-row">
             ${o.status === 'moi' ? `<button type="button" class="btn-primary ord-status-btn" data-oid="${esc(o.order_id)}" data-st="da_goi">✓ Đã gọi chốt</button>` : ''}
             ${o.status !== 'hoan_tat' ? `<button type="button" class="btn-subtle ord-status-btn" data-oid="${esc(o.order_id)}" data-st="hoan_tat">✓ Hoàn tất</button>` : ''}
@@ -640,19 +739,37 @@ let tools = client.list_mcp_tools().await?;`;
     if (logsCnt) logsCnt.textContent = `${cLogs.length} lượt hỏi`;
     const logsBox = document.getElementById('inbox-chat-logs');
     if (logsBox) {
-      logsBox.innerHTML = cLogs.slice(0, 12).map((l) => `
+      logsBox.innerHTML = cLogs.slice(0, 12).map((l) => {
+        const rawMsg = String(l.message_redacted || '');
+        const imgMatch = rawMsg.match(/\[Kèm ảnh:\s*([^\]]+)\]/i);
+        const cleanMsg = rawMsg.replace(/\s*\[Kèm ảnh:\s*[^\]]+\]/i, '').trim();
+        const imgSrc = imgMatch ? resolveUiImg(imgMatch[1].trim()) : '';
+        return `
         <div class="row-card">
           <div class="row-top">
-            <strong>Khách hỏi: "${esc(l.message_redacted)}"</strong>
+            <div class="thumb-cell">
+              ${imgSrc ? `<img class="prod-thumb zoomable-thumb" src="${esc(imgSrc)}" alt="Ảnh khách gửi" data-title="Ảnh khách hàng gửi" data-cap="${esc(cleanMsg)}" />` : ''}
+              <strong>Khách hỏi: "${esc(cleanMsg)}"</strong>
+            </div>
             <span class="badge-chip badge-green">${l.latency_ms}ms</span>
           </div>
           <div class="row-meta">Sản phẩm khớp: ${(l.matched_skus || []).join(', ') || 'Không'} ${l.pii_redacted > 0 ? `· Đã che ${l.pii_redacted} SĐT/Email` : ''} ${l.hitl_created ? `· HITL: ${esc(l.hitl_created)}` : ''}</div>
         </div>
-      `).join('') || '<div class="row-meta">Chưa có câu hỏi nào từ khách hàng.</div>';
+      `;
+      }).join('') || '<div class="row-meta">Chưa có câu hỏi nào từ khách hàng.</div>';
+      logsBox.querySelectorAll('.zoomable-thumb').forEach((img) => {
+        img.addEventListener('click', () => openWsLightbox(img.src, img.dataset.title, img.dataset.cap));
+      });
     }
     const llmStatus = document.getElementById('ws-llm-status');
     if (llmStatus && llmRes) {
       llmStatus.textContent = llmRes.has_api_key ? `${llmRes.provider} (${llmRes.api_key_hint})` : `${llmRes.provider} (Free)`;
+      const provSel = document.getElementById('ws-llm-provider');
+      const modIn = document.getElementById('ws-llm-model');
+      const baseIn = document.getElementById('ws-llm-base');
+      if (provSel && document.activeElement !== provSel && llmRes.provider) provSel.value = llmRes.provider;
+      if (modIn && document.activeElement !== modIn) modIn.value = llmRes.model || '';
+      if (baseIn && document.activeElement !== baseIn) baseIn.value = llmRes.base_url || '';
     }
     const ctList = document.getElementById('ct-list');
     const ctCount = document.getElementById('ct-count-label');
@@ -952,9 +1069,9 @@ let tools = client.list_mcp_tools().await?;`;
     showToast(`Audit SHA-256 chain intact (${res.entries_verified} rows)`, 'ok');
   });
 
-  document.getElementById('copy-sdk-btn')?.addEventListener('click', (e) => {
+  document.getElementById('copy-sdk-btn')?.addEventListener('click', async (e) => {
     const btn = e.currentTarget;
-    navigator.clipboard?.writeText(document.getElementById('rust-sdk-snippet')?.textContent || '');
+    await copyTextSafe(document.getElementById('rust-sdk-snippet')?.textContent || '');
     btn.textContent = 'Copied!';
     showToast('Rust SDK snippet copied', 'ok');
     setTimeout(() => { btn.textContent = 'Copy Rust SDK'; }, 1800);
@@ -1148,6 +1265,8 @@ let tools = client.list_mcp_tools().await?;`;
     });
     const langBtn = document.getElementById('lang-toggle-btn');
     if (langBtn) langBtn.textContent = currentLang === 'vi' ? 'EN' : 'VI';
+    const wLbl = document.getElementById('agentmesh-widget-host')?.shadowRoot?.getElementById('am-launcher-label');
+    if (wLbl) wLbl.textContent = currentLang === 'en' ? 'Need help?' : 'Cần hướng dẫn?';
     try { localStorage.setItem('am_lang', currentLang); } catch (_) {}
   }
 
@@ -1334,13 +1453,13 @@ let tools = client.list_mcp_tools().await?;`;
     reader.readAsText(file);
   });
 
-  document.getElementById('ws-copy-widget-btn')?.addEventListener('click', () => {
-    navigator.clipboard?.writeText(document.getElementById('ws-widget-code')?.textContent || '');
+  document.getElementById('ws-copy-widget-btn')?.addEventListener('click', async () => {
+    await copyTextSafe(document.getElementById('ws-widget-code')?.textContent || '');
     showToast('Đã copy 1 dòng mã gắn Website (widget.js)', 'ok');
   });
 
-  document.getElementById('ws-copy-chat-url-btn')?.addEventListener('click', () => {
-    navigator.clipboard?.writeText(document.getElementById('ws-chat-url')?.textContent || '');
+  document.getElementById('ws-copy-chat-url-btn')?.addEventListener('click', async () => {
+    await copyTextSafe(document.getElementById('ws-chat-url')?.textContent || '');
     showToast('Đã copy link Chat gửi Zalo / Facebook / TikTok', 'ok');
   });
 
@@ -1439,13 +1558,13 @@ let tools = client.list_mcp_tools().await?;`;
     }
   });
 
-  document.getElementById('ws-copy-zalo-msg-btn')?.addEventListener('click', () => {
-    navigator.clipboard?.writeText(document.getElementById('ws-zalo-quick-reply')?.textContent || '');
+  document.getElementById('ws-copy-zalo-msg-btn')?.addEventListener('click', async () => {
+    await copyTextSafe(document.getElementById('ws-zalo-quick-reply')?.textContent || '');
     showToast('Đã copy Mẫu Tin Nhắn Nhanh gửi khách Zalo!', 'ok');
   });
 
-  document.getElementById('ws-copy-zalo-hook-btn')?.addEventListener('click', () => {
-    navigator.clipboard?.writeText(document.getElementById('ws-zalo-webhook-url')?.textContent || '');
+  document.getElementById('ws-copy-zalo-hook-btn')?.addEventListener('click', async () => {
+    await copyTextSafe(document.getElementById('ws-zalo-webhook-url')?.textContent || '');
     showToast('Đã copy Webhook URL cho Zalo OA!', 'ok');
   });
 
@@ -1471,6 +1590,7 @@ let tools = client.list_mcp_tools().await?;`;
 
   document.getElementById('ws-zalo-sim-btn')?.addEventListener('click', async () => {
     const out = document.getElementById('ws-zalo-sim-out');
+    const simText = (document.getElementById('ws-zalo-sim-input')?.value || '').trim() || 'Cho mình xem bảng giá sản phẩm nhé!';
     if (out) out.textContent = 'Đang gửi webhook Zalo giả lập...';
     try {
       const res = await apiPost('/api/v1/webhooks/zalo', {
@@ -1478,10 +1598,10 @@ let tools = client.list_mcp_tools().await?;`;
         app_id: 'demo-zalo-app',
         timestamp: String(Date.now()),
         sender: { id: 'zalo-user-8801' },
-        message: { text: 'Áo polo giá bao nhiêu?' },
+        message: { text: simText },
       });
       if (out) {
-        out.textContent = `📥 Khách Zalo nhắn: "Áo polo giá bao nhiêu?"\n📤 Bot tự động trả lời Zalo:\n\n${res.reply}\n\n[Trạng thái gửi Zalo OA: ${res.zalo_delivery?.mode || (res.zalo_delivery?.delivered ? 'Đã gửi thành công' : 'Dry-run')}]`;
+        out.textContent = `📥 Khách Zalo nhắn: "${simText}"\n📤 Bot tự động trả lời Zalo:\n\n${res.reply}\n\n[Trạng thái gửi Zalo OA: ${res.zalo_delivery?.mode || (res.zalo_delivery?.delivered ? 'Đã gửi thành công' : 'Dry-run')}]`;
       }
       renderSimMedia('ws-zalo-sim-media', res.attachments);
       showToast('Bot đã xử lý tin nhắn Zalo OA thành công!', 'ok');
@@ -1501,12 +1621,12 @@ let tools = client.list_mcp_tools().await?;`;
   });
 
   // Facebook Messenger & Telegram Handlers
-  document.getElementById('ws-copy-fb-hook-btn')?.addEventListener('click', () => {
-    navigator.clipboard?.writeText(document.getElementById('ws-fb-webhook-url')?.textContent || '');
+  document.getElementById('ws-copy-fb-hook-btn')?.addEventListener('click', async () => {
+    await copyTextSafe(document.getElementById('ws-fb-webhook-url')?.textContent || '');
     showToast('Đã copy Webhook Facebook Messenger!', 'ok');
   });
-  document.getElementById('ws-copy-fb-token-btn')?.addEventListener('click', () => {
-    navigator.clipboard?.writeText(document.getElementById('ws-fb-verify-token')?.textContent || '');
+  document.getElementById('ws-copy-fb-token-btn')?.addEventListener('click', async () => {
+    await copyTextSafe(document.getElementById('ws-fb-verify-token')?.textContent || '');
     showToast('Đã copy Verify Token!', 'ok');
   });
   document.getElementById('ws-fb-save-btn')?.addEventListener('click', async () => {
@@ -1526,6 +1646,7 @@ let tools = client.list_mcp_tools().await?;`;
   });
   document.getElementById('ws-fb-sim-btn')?.addEventListener('click', async () => {
     const out = document.getElementById('ws-fb-sim-out');
+    const simText = (document.getElementById('ws-fb-sim-input')?.value || '').trim() || 'Cho mình xem bảng giá sản phẩm nhé!';
     if (out) out.textContent = 'Đang gửi sự kiện Messenger giả lập...';
     try {
       const res = await apiPost('/api/v1/webhooks/facebook', {
@@ -1533,12 +1654,12 @@ let tools = client.list_mcp_tools().await?;`;
         entry: [{
           messaging: [{
             sender: { id: 'fb-psid-9901' },
-            message: { text: 'Áo polo giá bao nhiêu?' },
+            message: { text: simText },
           }],
         }],
       });
       if (out) {
-        out.textContent = `📥 Khách Messenger inbox: "Áo polo giá bao nhiêu?"\n📤 Bot tự động trả lời Fanpage:\n\n${res.reply}\n\n[Trạng thái gửi Meta API: ${res.facebook_delivery?.mode || (res.facebook_delivery?.delivered ? 'Đã gửi thật' : 'Dry-run')}]`;
+        out.textContent = `📥 Khách Messenger inbox: "${simText}"\n📤 Bot tự động trả lời Fanpage:\n\n${res.reply}\n\n[Trạng thái gửi Meta API: ${res.facebook_delivery?.mode || (res.facebook_delivery?.delivered ? 'Đã gửi thật' : 'Dry-run')}]`;
       }
       renderSimMedia('ws-fb-sim-media', res.attachments);
       showToast('Bot đã xử lý tin nhắn Facebook Messenger!', 'ok');
@@ -1549,8 +1670,8 @@ let tools = client.list_mcp_tools().await?;`;
     }
   });
 
-  document.getElementById('ws-copy-tg-hook-btn')?.addEventListener('click', () => {
-    navigator.clipboard?.writeText(document.getElementById('ws-tg-webhook-url')?.textContent || '');
+  document.getElementById('ws-copy-tg-hook-btn')?.addEventListener('click', async () => {
+    await copyTextSafe(document.getElementById('ws-tg-webhook-url')?.textContent || '');
     showToast('Đã copy Webhook Telegram!', 'ok');
   });
   document.getElementById('ws-tg-save-btn')?.addEventListener('click', async () => {
@@ -1573,6 +1694,7 @@ let tools = client.list_mcp_tools().await?;`;
   });
   document.getElementById('ws-tg-sim-btn')?.addEventListener('click', async () => {
     const out = document.getElementById('ws-tg-sim-out');
+    const simText = (document.getElementById('ws-tg-sim-input')?.value || '').trim() || 'Cho mình xem bảng giá sản phẩm nhé!';
     if (out) out.textContent = 'Đang gửi sự kiện Telegram giả lập...';
     try {
       const res = await apiPost('/api/v1/webhooks/telegram', {
@@ -1580,11 +1702,11 @@ let tools = client.list_mcp_tools().await?;`;
         message: {
           chat: { id: 88001122 },
           from: { first_name: 'Khách Telegram' },
-          text: 'Áo polo giá bao nhiêu?',
+          text: simText,
         },
       });
       if (out) {
-        out.textContent = `📥 Khách nhắn trên Telegram: "Áo polo giá bao nhiêu?"\n📤 Bot tự động trả lời Telegram:\n\n${res.reply}\n\n[Trạng thái Telegram sendMessage: ${res.telegram_delivery?.mode || (res.telegram_delivery?.delivered ? 'Đã gửi thật' : 'Dry-run')}]`;
+        out.textContent = `📥 Khách nhắn trên Telegram: "${simText}"\n📤 Bot tự động trả lời Telegram:\n\n${res.reply}\n\n[Trạng thái Telegram sendMessage: ${res.telegram_delivery?.mode || (res.telegram_delivery?.delivered ? 'Đã gửi thật' : 'Dry-run')}]`;
       }
       renderSimMedia('ws-tg-sim-media', res.attachments);
       showToast('Bot đã xử lý tin nhắn Telegram!', 'ok');
@@ -1595,8 +1717,8 @@ let tools = client.list_mcp_tools().await?;`;
     }
   });
 
-  document.getElementById('ws-copy-iframe-btn')?.addEventListener('click', () => {
-    navigator.clipboard?.writeText(document.getElementById('ws-iframe-code')?.textContent || '');
+  document.getElementById('ws-copy-iframe-btn')?.addEventListener('click', async () => {
+    await copyTextSafe(document.getElementById('ws-iframe-code')?.textContent || '');
     showToast('Đã copy mã nhúng iframe', 'ok');
   });
 
@@ -1645,13 +1767,19 @@ let tools = client.list_mcp_tools().await?;`;
     try {
       const shop_name = document.getElementById('ws-shop-name')?.value || '';
       const hotline = document.getElementById('ws-shop-hotline')?.value || '';
+      let existing = window.__amShopProfile;
+      if (!existing) {
+        try { existing = await apiGet('/api/v1/workspace/profile'); } catch (_) { existing = {}; }
+      }
       const saved = await apiPost('/api/v1/workspace/profile', {
         shop_name,
-        tagline: 'Tư vấn & Đặt hàng 24/7',
+        tagline: (existing?.tagline || '').trim() || 'Tư vấn & Đặt hàng 24/7',
         hotline,
-        greeting: '',
-        accent_color: '#0284c7',
+        greeting: existing?.greeting || '',
+        accent_color: existing?.accent_color || '#0284c7',
+        active_preset: window.__amActivePreset || existing?.active_preset || '',
       });
+      window.__amShopProfile = saved;
       showToast(`Đã cập nhật tên Shop: ${saved.shop_name}`, 'ok');
       await refreshAll();
     } catch (err) {
@@ -1677,7 +1805,7 @@ let tools = client.list_mcp_tools().await?;`;
   if (initialView) {
     switchView(initialView);
   } else {
-    switchView(engViews.includes(storedMode) ? 'overview' : 'workspace');
+    switchView(storedMode === 'engineer' ? 'overview' : 'workspace');
   }
   refreshAll();
 })();

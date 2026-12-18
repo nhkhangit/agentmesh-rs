@@ -39,7 +39,7 @@ dependencies = [
 
 [[package]]
 name = "agentmesh-app"
-version = "0.112.1"
+version = "0.112.2"
 dependencies = [
  "agentmesh-core",
  "agentmesh-sdk",
@@ -56,7 +56,7 @@ dependencies = [
 
 [[package]]
 name = "agentmesh-core"
-version = "0.112.1"
+version = "0.112.2"
 dependencies = [
  "aes-gcm",
  "base64 0.22.1",
@@ -78,7 +78,7 @@ dependencies = [
 
 [[package]]
 name = "agentmesh-sdk"
-version = "0.112.1"
+version = "0.112.2"
 dependencies = [
  "agentmesh-core",
  "chrono",

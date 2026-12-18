@@ -41,8 +41,8 @@
           <span class="badge-chip badge-green"><span class="live-dot" aria-hidden="true"></span><span data-i18n="badge_demo">Chạy ngay không cần cài · 3 Click có Bot</span></span>
           <span class="badge-chip" data-i18n="badge_ram">Luôn có Quản lý duyệt · 0 lộ SĐT</span>
         </div>
-        <h1 data-i18n="hero_title">Đội ngũ Trợ lý AI hiểu rõ <span class="text-gradient">sản phẩm, đơn hàng &amp; quy định</span> của riêng bạn</h1>
-        <p class="hero-lead" data-i18n="hero_lead">Không cần website vẫn bán hàng và CSKH tự động trên <strong>Zalo, Facebook Messenger, Telegram</strong> — trả lời đúng bảng giá trong 3 giây, che SĐT khách và luôn chờ Quản lý bấm Duyệt trước khi giảm giá hay hoàn tiền.</p>
+        <h1 data-i18n-html="hero_title">Đội ngũ Trợ lý AI hiểu rõ <span class="text-gradient">sản phẩm, đơn hàng &amp; quy định</span> của riêng bạn</h1>
+        <p class="hero-lead" data-i18n-html="hero_lead">Không cần website vẫn bán hàng và CSKH tự động trên <strong>Zalo, Facebook Messenger, Telegram</strong> — trả lời đúng bảng giá trong 3 giây, che SĐT khách và luôn chờ Quản lý bấm Duyệt trước khi giảm giá hay hoàn tiền.</p>
         <div class="action-row">
           <a href="./app?view=workspace" class="btn-primary" data-i18n="cta_ws">Tạo Trợ lý Shop 3 Click →</a>
           <a href="./chat" class="btn-subtle" data-i18n="cta_chat">Thử Khung Chat Khách</a>
@@ -126,7 +126,7 @@
           <div class="chat-bubble chat-bubble-user" data-i18n="chat_user">
             Chị Lan (Nova Retail): "Đơn hàng ORD-1001 của chị bị kẹt hơn 12 tiếng rồi, công ty kiểm tra và xử lý giúp chị gấp để kịp tiến độ nhé!"
           </div>
-          <div class="chat-bubble chat-bubble-ai" data-i18n="chat_ai">
+          <div class="chat-bubble chat-bubble-ai" data-i18n-html="chat_ai">
             <strong>Trợ lý AI (tra Kho đơn hàng · Quy định CSKH · Hồ sơ VIP trong 2 giây):</strong><br />
             "Em chào chị Lan, em xin lỗi vì đơn ORD-1001 ($12,500) đang vướng thông quan. Theo chính sách hỗ trợ trễ hạn &gt;12h, em đã tạo phiếu ưu tiên TCK-401 và trình Quản lý duyệt tặng chị chiết khấu SLA 10% ($1,250) ngay ạ."
           </div>
@@ -259,10 +259,31 @@
 
       const vSrc = document.getElementById('intro-video-src');
       const vid = document.getElementById('intro-video');
+      const FALLBACK_POSTER =
+        "data:image/svg+xml;charset=utf-8," +
+        encodeURIComponent(
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">' +
+            '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' +
+            '<stop offset="0%" stop-color="#0f172a"/><stop offset="100%" stop-color="#1e1b4b"/>' +
+            '</linearGradient></defs>' +
+            '<rect width="1280" height="720" fill="url(#g)"/>' +
+            '<rect x="64" y="64" width="1152" height="592" rx="28" fill="#0b1224" stroke="#334155" stroke-width="2"/>' +
+            '<circle cx="640" cy="316" r="56" fill="#2563eb" fill-opacity="0.92"/>' +
+            '<polygon points="622,286 676,316 622,346" fill="#ffffff"/>' +
+            '<text x="640" y="424" text-anchor="middle" font-family="system-ui,sans-serif" font-size="34" font-weight="800" fill="#f8fafc">AgentMesh-RS · Live Walkthrough (67s)</text>' +
+            '<text x="640" y="468" text-anchor="middle" font-family="system-ui,sans-serif" font-size="21" fill="#94a3b8">Zalo · Facebook Messenger · Telegram · WordPress · REST-to-MCP</text>' +
+          '</svg>'
+        );
+      if (vid) {
+        const probe = new Image();
+        probe.onerror = function () {
+          vid.poster = FALLBACK_POSTER;
+        };
+        probe.src = vid.getAttribute('poster') || './media/video-poster.png';
+      }
       if (vSrc && vid && !window.location.pathname.startsWith('/agentmesh')) {
         vSrc.addEventListener('error', function () {
           vSrc.src = 'https://geometal.store/agentmesh/media/agentmesh-intro.mp4';
-          vid.poster = 'https://geometal.store/agentmesh/media/video-poster.png';
           vid.load();
         });
       }
@@ -291,6 +312,8 @@
           nav_open_app: 'Dùng thử ngay →',
           badge_demo: 'Chạy ngay không cần cài · 3 Click có Bot',
           badge_ram: 'Luôn có Quản lý duyệt · 0 lộ SĐT',
+          hero_title: 'Đội ngũ Trợ lý AI hiểu rõ <span class="text-gradient">sản phẩm, đơn hàng &amp; quy định</span> của riêng bạn',
+          hero_lead: 'Không cần website vẫn bán hàng và CSKH tự động trên <strong>Zalo, Facebook Messenger, Telegram</strong> — trả lời đúng bảng giá trong 3 giây, che SĐT khách và luôn chờ Quản lý bấm Duyệt trước khi giảm giá hay hoàn tiền.',
           cta_ws: 'Tạo Trợ lý Shop 3 Click →',
           cta_chat: 'Thử Khung Chat Khách',
           cta_mcp: 'REST-to-MCP (IT)',
@@ -300,6 +323,14 @@
           story_tag: 'Một tình huống đời thường tại cửa hàng & doanh nghiệp',
           story_title: 'Chuyện gì xảy ra khi khách nhắn Zalo / Messenger hỏi đơn giao chậm?',
           story_btn: 'Tự bấm chạy thử tình huống này →',
+          chat_user: 'Chị Lan (Nova Retail): "Đơn hàng ORD-1001 của chị bị kẹt hơn 12 tiếng rồi, công ty kiểm tra và xử lý giúp chị gấp để kịp tiến độ nhé!"',
+          chat_ai: '<strong>Trợ lý AI (tra Kho đơn hàng · Quy định CSKH · Hồ sơ VIP trong 2 giây):</strong><br />"Em chào chị Lan, em xin lỗi vì đơn ORD-1001 ($12,500) đang vướng thông quan. Theo chính sách hỗ trợ trễ hạn &gt;12h, em đã tạo phiếu ưu tiên TCK-401 và trình Quản lý duyệt tặng chị chiết khấu SLA 10% ($1,250) ngay ạ."',
+          ss1_t: 'Đọc đúng dữ liệu thật của Shop / Công ty',
+          ss1_d: 'Không trả lời chung chung — tra từng mã sản phẩm, giá VNĐ, tồn kho hoặc đơn ERP.',
+          ss2_t: 'Che thông tin nhạy cảm & ghi nhận đơn ngay',
+          ss2_d: 'Khách để lại SĐT đặt hàng sẽ tự chuyển vào mục Đơn khách đặt cho chủ shop gọi chốt.',
+          ss3_t: 'Phát hành đa kênh không cần biết code',
+          ss3_d: 'Bật một chỗ là chạy song song trên Zalo, Messenger, Telegram, WordPress và Web.',
           apv_title: 'Tự dừng lại chờ Quản lý xác nhận (Human-in-the-Loop)',
           apv_sub: 'AI không tự ý trừ công nợ hay hoàn tiền — sếp chỉ cần bấm Đồng ý hoặc Từ chối.',
           apv_link: 'Xem Duyệt lệnh →',
@@ -342,6 +373,8 @@
           nav_open_app: 'Try Live Demo →',
           badge_demo: 'Run instantly in browser · 3-Click Bot Setup',
           badge_ram: 'Human Approval Built-in · Zero PII Leaks',
+          hero_title: 'AI Sales &amp; Support Agents that truly know your <span class="text-gradient">products, orders &amp; rules</span>',
+          hero_lead: 'Sell and support customers 24/7 on <strong>Zalo, Facebook Messenger, and Telegram</strong> without a website — quoting exact prices in under 3 seconds, masking phone numbers, and pausing for Manager Approval before any discount or refund.',
           cta_ws: '3-Click Shop Bot Setup →',
           cta_chat: 'Try Customer Chat',
           cta_mcp: 'REST-to-MCP (IT)',
@@ -351,6 +384,14 @@
           story_tag: 'A real everyday customer moment',
           story_title: 'What happens when a VIP customer messages about a delayed order?',
           story_btn: 'Try This Exact Scenario Live →',
+          chat_user: 'Lan (Nova Retail): "Our order ORD-1001 has been stuck for over 12 hours. Can your team check and resolve this urgently?"',
+          chat_ai: '<strong>AI Support Agent (checked ERP Order · SLA Policy · VIP CRM in 2 sec):</strong><br />"Hi Lan, I sincerely apologize that order ORD-1001 ($12,500) is delayed at customs. Per our &gt;12h SLA policy, I opened priority ticket TCK-401 and queued a 10% SLA credit ($1,250) for Manager sign-off."',
+          ss1_t: 'Grounded in Your Real Shop & Company Data',
+          ss1_d: 'Zero hallucination — looks up exact SKUs, pricing, stock, and live ERP order status.',
+          ss2_t: 'Auto-Masks PII & Captures Customer Orders',
+          ss2_d: 'Customer phone numbers are redacted before AI egress while orders go straight to your Inbox.',
+          ss3_t: 'Publish Across Every Channel With Zero Code',
+          ss3_d: 'Configure once and run simultaneously on Zalo, Messenger, Telegram, WordPress, and Web.',
           apv_title: 'Automatically pauses for Manager Sign-Off (Human-in-the-Loop)',
           apv_sub: 'AI never issues refunds or discounts silently — managers approve or reject in 1 click.',
           apv_link: 'Open Approvals →',
@@ -396,6 +437,12 @@
           const k = el.getAttribute('data-i18n');
           if (d[k]) el.textContent = d[k];
         });
+        document.querySelectorAll('[data-i18n-html]').forEach((el) => {
+          const k = el.getAttribute('data-i18n-html');
+          if (d[k]) el.innerHTML = d[k];
+        });
+        const wLbl = document.getElementById('agentmesh-widget-host')?.shadowRoot?.getElementById('am-launcher-label');
+        if (wLbl) wLbl.textContent = lang === 'en' ? 'Need help?' : 'Cần hướng dẫn?';
         const btn = document.getElementById('lang-toggle-btn');
         if (btn) btn.textContent = lang === 'vi' ? 'EN' : 'VI';
         try { localStorage.setItem('am_lang', lang); } catch (_) {}

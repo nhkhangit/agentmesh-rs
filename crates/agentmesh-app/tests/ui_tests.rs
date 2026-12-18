@@ -636,5 +636,197 @@ async fn test_embedded_control_plane_ui_and_accessibility() {
         Some(format!("https://agentmesh.geometal.store{up_path}").as_str())
     );
 
+    // Verify QA UX audit upgrades: Workspace Lightbox, dynamic simulator inputs, full EN i18n, chat quantity & hotline link, guide tab labels
+    assert!(html.contains(r#"id="ws-img-lightbox""#));
+    assert!(html.contains(r#"id="ws-zalo-sim-input""#));
+    assert!(html.contains(r#"id="ws-fb-sim-input""#));
+    assert!(html.contains(r#"id="ws-tg-sim-input""#));
+    assert!(html.contains(r#"id="ws-kb-count""#));
+
+    let landing_html = reqwest::get(format!("{base}/"))
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(landing_html.contains("data-i18n-html=\"hero_title\""));
+    assert!(landing_html.contains("AI Sales &amp; Support Agents that truly know your"));
+    assert!(landing_html.contains("Lan (Nova Retail):"));
+
+    let docs_html = reqwest::get(format!("{base}/docs"))
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(docs_html.contains(
+        r#"<span class="live-dot" aria-hidden="true"></span><span data-i18n="doc_pill">"#
+    ));
+    assert!(docs_html.contains("Every adapter in crates/agentmesh-core/src/adapters/"));
+
+    let chat_html = reqwest::get(format!("{base}/chat"))
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(chat_html.contains(r#"name="quantity""#));
+    assert!(chat_html.contains(r#"id="chat-reset-btn""#));
+    assert!(chat_html.contains(r#"href="tel:0909888123""#));
+
+    let guide_wp: serde_json::Value = client
+        .post(format!("{base}/api/v1/guide-chat"))
+        .json(&serde_json::json!({ "message": "Nhúng lên WordPress thì sao?" }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert!(guide_wp["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|a| a["label"].as_str().unwrap_or("").contains("Tab 4")));
+
+    // Security & edge-case regressions: SVG XSS rejection, CSP sandbox on /uploads, order qty bounds, HITL clean truncation, active_preset persistence
+    fn b64_encode(input: &[u8]) -> String {
+        const TABLE: &[u8; 64] =
+            b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        let mut out = String::new();
+        for chunk in input.chunks(3) {
+            let b0 = chunk[0] as u32;
+            let b1 = if chunk.len() > 1 { chunk[1] as u32 } else { 0 };
+            let b2 = if chunk.len() > 2 { chunk[2] as u32 } else { 0 };
+            let n = (b0 << 16) | (b1 << 8) | b2;
+            out.push(TABLE[((n >> 18) & 63) as usize] as char);
+            out.push(TABLE[((n >> 12) & 63) as usize] as char);
+            out.push(if chunk.len() > 1 {
+                TABLE[((n >> 6) & 63) as usize] as char
+            } else {
+                '='
+            });
+            out.push(if chunk.len() > 2 {
+                TABLE[(n & 63) as usize] as char
+            } else {
+                '='
+            });
+        }
+        out
+    }
+    for evil_svg in [
+        r#"<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10" onclick="alert(1)"/></svg>"#,
+        r#"<svg xmlns="http://www.w3.org/2000/svg" onload ="alert(1)"></svg>"#,
+        r#"<svg xmlns="http://www.w3.org/2000/svg"><animate onbegin="alert(1)" attributeName="x"/></svg>"#,
+        r#"<svg xmlns="http://www.w3.org/2000/svg"><foreignObject><body>x</body></foreignObject></svg>"#,
+    ] {
+        let b64 = b64_encode(evil_svg.as_bytes());
+        let resp = client
+            .post(format!("{base}/api/v1/workspace/media/upload"))
+            .json(&serde_json::json!({
+                "filename": "evil.svg",
+                "content_type": "image/svg+xml",
+                "data_base64": b64
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(
+            resp.status(),
+            400,
+            "Expected SVG XSS payload to be rejected: {evil_svg}"
+        );
+    }
+
+    let uploaded_resp = reqwest::get(format!("{base}{up_path}")).await.unwrap();
+    assert_eq!(uploaded_resp.status(), 200);
+    let csp = uploaded_resp
+        .headers()
+        .get("content-security-policy")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("");
+    assert!(
+        csp.contains("sandbox"),
+        "Missing sandbox CSP on /uploads: {csp}"
+    );
+    assert_eq!(
+        uploaded_resp
+            .headers()
+            .get("x-content-type-options")
+            .and_then(|v| v.to_str().ok()),
+        Some("nosniff")
+    );
+
+    // Order quantity bounds validation (prevent u32 wraparound & zero qty)
+    for bad_qty in [0u64, 1000u64, 4_294_967_296u64] {
+        let bad_ord = client
+            .post(format!("{base}/api/v1/workspace/orders"))
+            .json(&serde_json::json!({
+                "customer_name": "Tester",
+                "phone": "0909123456",
+                "sku": "POLO-01",
+                "quantity": bad_qty
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(
+            bad_ord.status(),
+            400,
+            "Expected quantity={bad_qty} to be rejected"
+        );
+    }
+
+    // HITL title must never truncate mid-[REDACTED_PHONE] token
+    let _hitl_chat: serde_json::Value = client
+        .post(format!("{base}/api/v1/chat"))
+        .json(&serde_json::json!({
+            "message": "Đơn của mình giao chậm, cho xin giảm giá 20% nhé, SĐT mình 0909123456"
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let hitl_list: serde_json::Value = reqwest::get(format!("{base}/api/v1/hitl"))
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    for item in hitl_list["items"].as_array().unwrap() {
+        let title = item["title"].as_str().unwrap_or("");
+        assert!(
+            !title.contains("[REDACTED_PHO") || title.contains("[REDACTED_PHONE]"),
+            "HITL title truncated mid-token: {title}"
+        );
+    }
+
+    // active_preset persists in profile even after catalog is emptied
+    let _ = client
+        .post(format!("{base}/api/v1/workspace/catalog/preset"))
+        .json(&serde_json::json!({ "preset": "coffee_shop" }))
+        .send()
+        .await
+        .unwrap();
+    let prof_after: serde_json::Value = reqwest::get(format!("{base}/api/v1/workspace/profile"))
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(prof_after["active_preset"].as_str(), Some("coffee_shop"));
+    assert!(chat_html.contains(r#"id="chat-notice""#));
+    assert!(docs_html.contains(r#"data-i18n-html="s1_li1""#));
+    let app_js = reqwest::get(format!("{base}/assets/app.js"))
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(app_js.contains("window.__amShopProfile"));
+    assert!(app_js.contains("existing?.greeting"));
+
     server.abort();
 }
