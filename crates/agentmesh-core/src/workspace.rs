@@ -194,6 +194,32 @@ impl WorkspaceStore {
         Ok(parsed.len())
     }
 
+    pub fn add_single_item(&self, mut item: CatalogItem) -> CatalogItem {
+        let mut guard = self.catalog.write();
+        if item.sku.trim().is_empty() {
+            item.sku = format!("SP-{:02}", guard.len() + 1);
+        } else {
+            item.sku = item.sku.trim().to_string();
+        }
+        item.name = item.name.trim().to_string();
+        if item.category.trim().is_empty() {
+            item.category = "Sản phẩm".into();
+        } else {
+            item.category = item.category.trim().to_string();
+        }
+        item.notes = item.notes.trim().to_string();
+        if let Some(existing) = guard
+            .iter_mut()
+            .find(|c| c.sku.eq_ignore_ascii_case(&item.sku))
+        {
+            *existing = item.clone();
+        } else {
+            guard.push(item.clone());
+        }
+        self.persist_json("catalog.json", &*guard);
+        item
+    }
+
     pub fn load_preset(
         &self,
         preset: &str,
@@ -201,6 +227,7 @@ impl WorkspaceStore {
     ) -> (Vec<CatalogItem>, Vec<KnowledgeDoc>) {
         let (items, docs) = match preset {
             "coffee_shop" => (coffee_catalog(), coffee_docs(tenant_id)),
+            "spa_clinic" => (spa_catalog(), spa_docs(tenant_id)),
             "b2b_enterprise" => (b2b_catalog(), b2b_docs(tenant_id)),
             _ => (default_fashion_catalog(), fashion_docs(tenant_id)),
         };
@@ -716,4 +743,251 @@ fn b2b_docs(tenant_id: &str) -> Vec<KnowledgeDoc> {
         source_uri: "kb://b2b/sla.md".into(),
         content: "Khách hàng Enterprise được hỗ trợ 10% credit nếu sự cố chậm trễ SLA > 12h. Mọi quyết định chiết khấu cần Giám đốc Kinh doanh phê duyệt qua hàng đợi HITL.".into(),
     }]
+}
+
+fn spa_catalog() -> Vec<CatalogItem> {
+    vec![
+        CatalogItem {
+            sku: "SPA-SKIN-01".into(),
+            name: "Liệu trình Chăm sóc Da Chuyên sâu 60 phút".into(),
+            price_vnd: 350000,
+            stock: 30,
+            category: "Chăm sóc Da".into(),
+            notes:
+                "Làm sạch sâu, điện di tinh chất và đắp mặt nạ phục hồi. Đặt lịch trước 4 tiếng."
+                    .into(),
+        },
+        CatalogItem {
+            sku: "SPA-MASS-02".into(),
+            name: "Massage Cổ Vai Gáy Thảo Dược 45 phút".into(),
+            price_vnd: 250000,
+            stock: 25,
+            category: "Thư giãn".into(),
+            notes: "Giảm đau mỏi văn phòng bằng tinh dầu gừng quế ấm.".into(),
+        },
+    ]
+}
+
+fn spa_docs(tenant_id: &str) -> Vec<KnowledgeDoc> {
+    vec![
+        KnowledgeDoc {
+            doc_id: "SPA-BOOK-01".into(),
+            title: "Quy định Đặt lịch & Dời lịch Spa".into(),
+            tenant_id: tenant_id.into(),
+            allowed_roles: vec!["research_analyst".into(), "support_agent".into(), "admin".into()],
+            source_uri: "kb://spa/booking.md".into(),
+            content: "Mở cửa 09:00 - 21:00 mỗi ngày. Khách được dời lịch miễn phí trước giờ hẹn ít nhất 4 tiếng.".into(),
+        },
+        KnowledgeDoc {
+            doc_id: "SPA-VIP-02".into(),
+            title: "Chính sách Gói Liệu trình & Giảm giá VIP".into(),
+            tenant_id: tenant_id.into(),
+            allowed_roles: vec!["research_analyst".into(), "support_agent".into(), "admin".into()],
+            source_uri: "kb://spa/vip.md".into(),
+            content: "Mua combo 5 buổi tặng 1 buổi. Mọi yêu cầu hoàn tiền hoặc giảm giá thêm (>10%) cần Chủ Spa xác nhận duyệt qua HITL.".into(),
+        },
+    ]
+}
+
+/// Interactive onboarding Guide Chatbot answering non-technical & engineer questions in Vietnamese.
+pub fn answer_guide_question(question: &str, base_url: &str) -> Value {
+    let base = base_url.trim_end_matches('/');
+    let q = fold_vietnamese(question);
+
+    if q.contains("zalo")
+        || q.contains("facebook")
+        || q.contains("tiktok")
+        || q.contains("khong co web")
+        || q.contains("qr")
+        || q.contains("quay")
+        || q.contains("fanpage")
+        || q.contains("bio")
+    {
+        return json!({
+            "reply": format!(
+                "Không có website vẫn dùng được ngay trong 10 giây!\n\n1. Copy link khung chat trực tiếp: {base}/chat — dán vào Tiểu sử (Bio) TikTok/Facebook, tin nhắn chào mừng tự động trên Fanpage hoặc Zalo OA.\n2. Tải ảnh Mã QR (Tab 2 · Zalo / QR tại quầy) để in dán tại quầy thu ngân hoặc kèm đơn giao hàng — khách giơ điện thoại quét là hỏi giá, size, khuyến mãi được ngay."
+            ),
+            "actions": [
+                {
+                    "label": "Lấy Link & Tải Mã QR ngay",
+                    "href": format!("{base}/app?view=workspace"),
+                    "view": "workspace",
+                    "trigger": "embed-social"
+                },
+                {
+                    "label": "Mở thử Trang Chat Khách (/chat)",
+                    "href": format!("{base}/chat"),
+                    "view": null,
+                    "trigger": null
+                }
+            ],
+            "quick_replies": [
+                "Nhúng bot lên Website thế nào?",
+                "Cách thêm sản phẩm không cần gõ?",
+                "Bảo mật SĐT và duyệt giảm giá sao?"
+            ]
+        });
+    }
+
+    if q.contains("nhung")
+        || q.contains("website")
+        || q.contains("wordpress")
+        || q.contains("haravan")
+        || q.contains("sapo")
+        || q.contains("shopify")
+        || q.contains("ladipage")
+        || q.contains("bong bong")
+        || q.contains("widget")
+        || q.contains("script")
+    {
+        return json!({
+            "reply": format!(
+                "Để gắn Bong bóng Chat góc phải lên website bán hàng (WordPress, Haravan, Sapo, Shopify hoặc Ladipage), bạn KHÔNG cần biết code — chỉ cần bấm Tab 1 (Website bán hàng), copy đúng 1 dòng dưới đây và dán vào phần Chân trang (Footer / trước </body>):\n\n<script src=\"{base}/widget.js\" data-label=\"Chat với Shop\" defer></script>\n\n• WordPress: Giao diện → Sửa chân trang hoặc plugin WPCode → Footer.\n• Haravan / Sapo / Shopify: Giao diện → Sửa theme.liquid → dán trước thẻ </body>.\n• Ladipage: Xuất bản → Mã chuyển đổi → Mã trước </body>."
+            ),
+            "actions": [
+                {
+                    "label": "Mở Bước 2: Lấy mã nhúng Website",
+                    "href": format!("{base}/app?view=workspace"),
+                    "view": "workspace",
+                    "trigger": "embed-web"
+                },
+                {
+                    "label": "Xem thử Bong bóng Chat ngay",
+                    "href": "#",
+                    "view": null,
+                    "trigger": "preview-widget"
+                }
+            ],
+            "quick_replies": [
+                "Không có website dùng Zalo / QR sao?",
+                "Cách thêm sản phẩm không cần gõ?",
+                "Bảo mật SĐT và duyệt giảm giá sao?"
+            ]
+        });
+    }
+
+    if q.contains("csv")
+        || q.contains("bang gia")
+        || q.contains("them san pham")
+        || q.contains("excel")
+        || q.contains("gia")
+    {
+        return json!({
+            "reply": "Bạn có 3 cách đưa bảng giá vào bot mà hầu như không phải gõ tay:\n1. Nhanh nhất (1 Click): Bấm chọn 1 trong 4 Bộ dữ liệu mẫu (Shop Thời Trang, Quán Cà Phê, Spa/Thẩm mỹ, B2B) ở Bước 1.\n2. Thêm 1 món nhanh: Mở mục \"+ Thêm sản phẩm\", chỉ cần gõ Tên món + Giá bán, hệ thống tự tạo mã SKU.\n3. Có sẵn Excel: Tải file Excel/CSV mẫu về sửa giá rồi chọn file — vừa chọn là tự động nạp ngay, không cần bấm thêm."
+        ,
+            "actions": [
+                {
+                    "label": "Tới Bước 1: Chọn ngành & Bảng giá",
+                    "href": format!("{base}/app?view=workspace"),
+                    "view": "workspace",
+                    "trigger": "preset"
+                },
+                {
+                    "label": "Tải file CSV mẫu về máy",
+                    "href": format!("{base}/api/v1/workspace/sample.csv"),
+                    "view": null,
+                    "trigger": null
+                }
+            ],
+            "quick_replies": [
+                "Nhúng bot lên Website thế nào?",
+                "Không có website dùng Zalo / QR sao?",
+                "Bảo mật SĐT và duyệt giảm giá sao?"
+            ]
+        });
+    }
+
+    if q.contains("bao mat")
+        || q.contains("sdt")
+        || q.contains("giam gia")
+        || q.contains("duyet")
+        || q.contains("hitl")
+        || q.contains("an toan")
+    {
+        return json!({
+            "reply": "Hệ thống bảo vệ chủ shop theo 2 lớp tự động:\n1. Tự ẩn thông tin nhạy cảm (PII): Khi khách gửi SĐT hay Email, bot tự động che trước khi lưu nhật ký và trước khi gửi ra các AI bên ngoài (Gemini/OpenAI).\n2. Chặn AI hứa giảm giá bừa (HITL): Nếu khách xin giảm giá sâu (>10%) hoặc đòi hoàn tiền, bot lịch sự hẹn khách và đẩy phiếu sang mục \"Chờ bạn duyệt\" để chủ shop bấm Đồng ý/Từ chối."
+        ,
+            "actions": [
+                {
+                    "label": "Xem Hàng đợi Duyệt lệnh (HITL)",
+                    "href": format!("{base}/app?view=workflows"),
+                    "view": "workflows",
+                    "trigger": null
+                },
+                {
+                    "label": "Thử xin giảm giá trong Khung Chat",
+                    "href": format!("{base}/chat"),
+                    "view": null,
+                    "trigger": null
+                }
+            ],
+            "quick_replies": [
+                "Nhúng bot lên Website thế nào?",
+                "Không có website dùng Zalo / QR sao?",
+                "Kỹ sư nối API / MCP dùng ra sao?"
+            ]
+        });
+    }
+
+    if q.contains("ky su")
+        || q.contains("dev")
+        || q.contains("mcp")
+        || q.contains("claude")
+        || q.contains("cursor")
+        || q.contains("api")
+        || q.contains("local")
+        || q.contains("vps")
+        || q.contains("cai")
+    {
+        return json!({
+            "reply": format!(
+                "Cho đội Kỹ sư & CTO:\n1. Cắm API nội bộ trong 1 Click: Vào mục \"Cắm Claude / Cursor (MCP)\", bấm nút mẫu có sẵn (GitHub / Order Check / CRM) hoặc dán URL REST bất kỳ có biến {{id}} → tự xuất thành MCP 2025-03-26 Tool.\n2. Bảo mật sẵn sàng production: Có sẵn SSRF Guard (chặn 127.0.0.1/IP nội bộ), 3 cấp RBAC, HITL Approval, PII Masking và Audit SHA-256 chỉ trong ~2 MB RAM.\n3. Endpoint MCP HTTP trực tiếp: {base}/mcp"
+            ),
+            "actions": [
+                {
+                    "label": "Mở REST-to-MCP Studio",
+                    "href": format!("{base}/app?view=mcp"),
+                    "view": "mcp",
+                    "trigger": null
+                },
+                {
+                    "label": "Xem Tài liệu Cài máy & Docker/VPS",
+                    "href": format!("{base}/docs#step-2"),
+                    "view": null,
+                    "trigger": null
+                }
+            ],
+            "quick_replies": [
+                "Nhúng bot lên Website thế nào?",
+                "Không có website dùng Zalo / QR sao?",
+                "Bắt đầu nhanh trong 3 Click"
+            ]
+        });
+    }
+
+    json!({
+        "reply": "Chào bạn! Bạn chỉ mất đúng 3 Click để đưa Trợ lý Shop vào chạy thật:\n• Click 1: Chọn 1 Bộ mẫu ngành (Thời trang, Cà phê, Spa hoặc B2B).\n• Click 2: Chọn nơi khách sẽ chat — Website (copy 1 dòng script bong bóng chat) HOẶC Zalo/Facebook/QR tại quầy.\n• Click 3: Bấm \"Thử chat\" hoặc \"Xem thử Bong bóng Chat\" ngay góc phải để kiểm tra."
+        ,
+        "actions": [
+            {
+                "label": "Bắt đầu Thiết lập 3 Click →",
+                "href": format!("{base}/app?view=workspace"),
+                "view": "workspace",
+                "trigger": "preset"
+            },
+            {
+                "label": "Xem thử Bong bóng Chat ngay",
+                "href": "#",
+                "view": null,
+                "trigger": "preview-widget"
+            }
+        ],
+        "quick_replies": [
+            "Nhúng bot lên Website thế nào?",
+            "Không có website dùng Zalo / QR sao?",
+            "Cách thêm sản phẩm không cần gõ?",
+            "Bảo mật SĐT và duyệt giảm giá sao?",
+            "Kỹ sư nối API / MCP dùng ra sao?"
+        ]
+    })
 }
