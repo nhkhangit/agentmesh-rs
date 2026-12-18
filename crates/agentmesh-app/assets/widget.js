@@ -4,9 +4,10 @@
 
   const curScript = document.currentScript;
   const mode = (curScript && curScript.getAttribute('data-mode')) || 'customer';
+  const docLang = (document.documentElement.lang || '').toLowerCase();
   const customLabel =
     (curScript && curScript.getAttribute('data-label')) ||
-    (mode === 'guide' ? 'Cần hướng dẫn?' : 'Chat với Shop');
+    (mode === 'guide' ? (docLang === 'en' ? 'Need help?' : 'Cần hướng dẫn?') : 'Chat với Shop');
   const shopTitle =
     (curScript && curScript.getAttribute('data-title')) ||
     (mode === 'guide' ? 'Trợ lý Hướng dẫn AgentMesh' : 'Trợ lý Khách hàng 24/7');
@@ -23,6 +24,15 @@
     return window.location.pathname.startsWith('/agentmesh')
       ? `${window.location.origin}/agentmesh`
       : window.location.origin;
+  }
+
+  function esc(s) {
+    return String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   const BASE = resolveBase();
@@ -192,10 +202,10 @@
       @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
     </style>
     <div class="wrap">
-      <section class="panel" id="am-panel" role="dialog" aria-label="${shopTitle}">
+      <section class="panel" id="am-panel" role="dialog" aria-label="${esc(shopTitle)}">
         <div class="panel-head">
           <div class="head-title">
-            <strong id="am-panel-title">${shopTitle}</strong>
+            <strong id="am-panel-title">${esc(shopTitle)}</strong>
             <span id="am-panel-sub">${mode === 'guide' ? 'Bấm 1 câu hỏi gợi ý — không cần gõ' : 'Trả lời tức thì từ dữ liệu Shop'}</span>
           </div>
           <button type="button" class="close-btn" id="am-close-btn" aria-label="Đóng">✕</button>
@@ -205,7 +215,7 @@
       <div class="launcher-row">
         <button type="button" class="launcher" id="am-launcher" aria-expanded="false" aria-controls="am-panel">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-          <span id="am-launcher-label">${customLabel}</span>
+          <span id="am-launcher-label">${esc(customLabel)}</span>
         </button>
       </div>
     </div>
@@ -239,10 +249,6 @@
 
   let guideFeed = null;
   let guideBooted = false;
-
-  function esc(s) {
-    return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  }
 
   function handleGuideAction(act) {
     if (act.trigger === 'preview-widget') {

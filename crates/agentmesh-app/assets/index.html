@@ -698,16 +698,16 @@ let tools = client.list_mcp_tools().await?;</pre>
 
           <div class="split-2">
             <div>
-              <div class="subhead">Bảng giá AI đang dùng để trả lời khách</div>
+              <div class="subhead">Bảng giá AI đang dùng để trả lời khách (<span id="ws-catalog-count">0</span> món)</div>
               <div class="table-wrapper">
-                <table>
-                  <thead><tr><th>Ảnh</th><th>Mã</th><th>Tên sản phẩm</th><th>Giá (đ)</th><th>Tồn</th><th></th></tr></thead>
+                <table class="ws-catalog-table">
+                  <thead><tr><th>Ảnh</th><th>Sản phẩm</th><th>Giá (đ)</th><th>Tồn</th><th></th></tr></thead>
                   <tbody id="ws-catalog-body"></tbody>
                 </table>
               </div>
             </div>
             <div>
-              <div class="subhead">Quy định / FAQ đang áp dụng</div>
+              <div class="subhead">Quy định / FAQ đang áp dụng (<span id="ws-kb-count">0</span> mục)</div>
               <div id="ws-kb-list" class="stack-list"></div>
             </div>
           </div>
@@ -829,10 +829,13 @@ AO-SO-MI,Áo Sơ Mi Oxford Trắng Chống Nhăn,349000,25,Áo Nam,Đủ size S-
                   <button type="button" class="btn-subtle" style="min-height:34px;" id="ws-copy-zalo-hook-btn">Copy Webhook</button>
                 </div>
                 <div class="action-row">
-                  <button type="button" class="btn-primary" id="ws-zalo-sim-btn">Bấm thử 1 tin nhắn Zalo giả lập ngay →</button>
+                  <input type="text" id="ws-zalo-sim-input" placeholder="Nhập câu hỏi giả lập khách Zalo..." aria-label="Câu hỏi giả lập Zalo" style="flex:1;min-width:180px;" />
+                  <button type="button" class="btn-primary" id="ws-zalo-sim-btn">Thử tin nhắn Zalo →</button>
+                </div>
+                <div class="action-row">
                   <span class="badge-chip" id="ws-zalo-status">Chưa gắn Token OA (Đang bật giả lập)</span>
                 </div>
-                <pre id="ws-zalo-sim-out" class="sim-preview">Bấm nút xanh ở trên để xem Bot nhận webhook Zalo ("Áo polo giá bao nhiêu?") và trả lời khách kèm ảnh ra sao.</pre>
+                <pre id="ws-zalo-sim-out" class="sim-preview">Bấm nút xanh ở trên để xem Bot nhận webhook Zalo theo đúng bảng giá đang chọn và trả lời khách kèm ảnh.</pre>
                 <div id="ws-zalo-sim-media" class="sim-media-grid"></div>
 
                 <details class="disclosure-box">
@@ -875,10 +878,13 @@ AO-SO-MI,Áo Sơ Mi Oxford Trắng Chống Nhăn,349000,25,Áo Nam,Đủ size S-
               <div class="stack-list">
                 <div class="subhead">Chạy thử tin nhắn Messenger giả lập &amp; Kết nối Fanpage</div>
                 <div class="action-row">
-                  <button type="button" class="btn-primary" id="ws-fb-sim-btn">Bấm thử 1 tin nhắn Messenger giả lập ngay →</button>
+                  <input type="text" id="ws-fb-sim-input" placeholder="Nhập câu hỏi giả lập khách Messenger..." aria-label="Câu hỏi giả lập Messenger" style="flex:1;min-width:180px;" />
+                  <button type="button" class="btn-primary" id="ws-fb-sim-btn">Thử Messenger →</button>
+                </div>
+                <div class="action-row">
                   <span class="badge-chip" id="ws-fb-status">Chưa gắn Page Token (Đang bật giả lập)</span>
                 </div>
-                <pre id="ws-fb-sim-out" class="sim-preview">Bấm nút xanh để giả lập khách inbox Fanpage hỏi "Áo polo giá bao nhiêu?".</pre>
+                <pre id="ws-fb-sim-out" class="sim-preview">Bấm nút xanh để giả lập khách inbox Fanpage hỏi giá sản phẩm đang cấu hình.</pre>
                 <div id="ws-fb-sim-media" class="sim-media-grid"></div>
                 <details class="disclosure-box">
                   <summary>⚙️ Điền Page Access Token &amp; App Secret (Fanpage thật)</summary>
@@ -922,9 +928,10 @@ AO-SO-MI,Áo Sơ Mi Oxford Trắng Chống Nhăn,349000,25,Áo Nam,Đủ size S-
               <div class="stack-list">
                 <div class="subhead">Thử tin nhắn Telegram giả lập ngay tại đây</div>
                 <div class="action-row">
-                  <button type="button" class="btn-primary" id="ws-tg-sim-btn">Bấm thử 1 tin nhắn Telegram giả lập ngay →</button>
+                  <input type="text" id="ws-tg-sim-input" placeholder="Nhập câu hỏi giả lập khách Telegram..." aria-label="Câu hỏi giả lập Telegram" style="flex:1;min-width:180px;" />
+                  <button type="button" class="btn-primary" id="ws-tg-sim-btn">Thử Telegram →</button>
                 </div>
-                <pre id="ws-tg-sim-out" class="sim-preview">Bấm nút xanh để giả lập khách nhắn Bot Telegram ("Áo polo giá bao nhiêu?").</pre>
+                <pre id="ws-tg-sim-out" class="sim-preview">Bấm nút xanh để giả lập khách nhắn Bot Telegram hỏi giá sản phẩm đang cấu hình.</pre>
                 <div id="ws-tg-sim-media" class="sim-media-grid"></div>
               </div>
             </div>
@@ -1034,6 +1041,18 @@ agentmesh mcp-stdio --profile cto-admin</pre>
         <button type="button" class="btn-subtle" id="copy-install-sh-btn">Copy Bash</button>
         <form method="dialog"><button type="submit" class="btn-subtle">Close</button></form>
       </div>
+    </div>
+  </dialog>
+
+  <!-- Workspace & Omnichannel Image Lightbox -->
+  <dialog id="ws-img-lightbox" class="lightbox-dialog" closedby="any" aria-labelledby="ws-lb-title">
+    <div class="dialog-box" style="padding:14px;">
+      <div class="dialog-head">
+        <strong id="ws-lb-title" style="font-size:14.5px;">Xem rõ hình ảnh</strong>
+        <form method="dialog"><button type="submit" class="icon-btn" aria-label="Đóng">✕</button></form>
+      </div>
+      <img id="ws-lb-img" class="lightbox-img" src="" alt="" />
+      <div id="ws-lb-caption" class="row-meta"></div>
     </div>
   </dialog>
 

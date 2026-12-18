@@ -652,11 +652,13 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 .row-top {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   font-size: 13px;
 }
-.row-meta { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.row-top strong { min-width: 0; overflow-wrap: anywhere; }
+.row-top .badge-chip { flex-shrink: 0; }
+.row-meta { font-size: 12px; color: var(--muted); line-height: 1.5; overflow-wrap: anywhere; }
 
 .chip-row { display: flex; gap: 7px; flex-wrap: wrap; }
 .chip {
@@ -945,16 +947,20 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .landing-shell {
   max-width: 1220px;
   margin: 0 auto;
-  padding: 36px 22px 64px;
+  padding: 20px 22px 84px;
   display: flex;
   flex-direction: column;
-  gap: 44px;
+  gap: 28px;
 }
 .landing-hero {
   display: grid;
   grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
-  gap: 32px;
+  gap: 28px;
   align-items: center;
+}
+.bench-grid .panel {
+  padding: 14px 16px;
+  gap: 7px;
 }
 .hero-copy { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .hero-copy h1 {
@@ -1297,6 +1303,15 @@ body[data-app-mode="engineer"] .biz-hint { display: none; }
   border-color: #dc2626;
   color: #dc2626;
 }
+.ws-catalog-table th, .ws-catalog-table td { padding: 7px 8px; }
+.prod-name-cell { white-space: normal; min-width: 135px; line-height: 1.38; }
+.prod-sku-sub { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+#ws-kb-list { max-height: 380px; overflow-y: auto; scrollbar-gutter: stable; padding-right: 2px; }
+.zoomable-thumb { cursor: zoom-in; transition: transform 140ms ease, border-color 140ms ease; }
+.zoomable-thumb:hover { transform: scale(1.03); border-color: var(--cyan); }
+.lightbox-dialog { width: min(820px, calc(100vw - 24px)); padding: 0; }
+.lightbox-img { width: 100%; max-height: 75dvh; object-fit: contain; border-radius: 12px; display: block; background: var(--surface2); }
+
 .thumb-cell {
   display: inline-flex;
   align-items: center;
@@ -1467,6 +1482,13 @@ body[data-app-mode="engineer"] .biz-hint { display: none; }
   gap: 10px;
   font-size: 12.5px;
   color: var(--muted);
+}
+
+@media (max-width: 1380px) {
+  body[data-app-mode="engineer"] .top-nav-link { display: none; }
+  body[data-app-mode="engineer"] .topbar { padding: 0 14px; gap: 8px; }
+  body[data-app-mode="engineer"] .topbar-right { gap: 6px; }
+  body[data-app-mode="engineer"] .cmd-trigger span { display: none; }
 }
 
 @media (max-width: 960px) {

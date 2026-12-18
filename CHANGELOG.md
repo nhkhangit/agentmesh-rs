@@ -2,6 +2,11 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.112.2] - 2026-12-18
+- Harden SVG upload sanitizer (block event handlers, `<animate>`, `<foreignObject>`, `href="javascript:"`) and add `Content-Security-Policy: sandbox` + `X-Content-Type-Options: nosniff` on `/uploads/:file_id`
+- Enforce order quantity bounds (`1..=999`), show `N ×` quantity badge in Owner Inbox, escape HTML attribute quotes, and preserve existing `tagline`/`greeting`/`accent_color` when saving Shop Name & Hotline
+- Fix context-aware & empty-catalog-safe `/chat` chips, non-blocking `#chat-notice` inline errors, persisted `active_preset`, Engineer mode reload default view, clean HITL `[REDACTED_PHONE]` truncation, Landing video SVG fallback + KPI/widget clearance, English docs + Guide Widget tab sync, and Dark Mode contrast + toast cap (`fix/full-qa-security-ux-hardening`)
+
 ## [v0.112.1] - 2026-12-18
 - Fix XML escaping (`&amp;`, `&lt;`, `&gt;`, `&quot;`, `&apos;`) inside `svg_card(...)` so `size-chart.svg`, `cafe-menu.svg`, and `spa-guide.svg` render cleanly across Workspace, Omnichannel simulators, and `/chat` (`fix/svg-xml-escaping`)
 

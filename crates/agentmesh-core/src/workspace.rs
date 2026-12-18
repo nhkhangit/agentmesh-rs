@@ -80,6 +80,12 @@ pub struct ShopProfile {
     pub hotline: String,
     pub greeting: String,
     pub accent_color: String,
+    #[serde(default = "default_preset_id")]
+    pub active_preset: String,
+}
+
+fn default_preset_id() -> String {
+    "fashion_shop".into()
 }
 
 impl Default for ShopProfile {
@@ -90,6 +96,7 @@ impl Default for ShopProfile {
             hotline: "0909 888 123".into(),
             greeting: "Xin chào! Mình là Trợ lý AI của Shop Thời Trang Nắng. Bạn cần hỏi giá sản phẩm, chọn size, hay chính sách đổi trả & freeship ạ?".into(),
             accent_color: "#0284c7".into(),
+            active_preset: default_preset_id(),
         }
     }
 }
@@ -477,7 +484,19 @@ impl WorkspaceStore {
         if !next.accent_color.starts_with('#') || next.accent_color.len() > 16 {
             next.accent_color = "#0284c7".into();
         }
-        *self.profile.write() = next.clone();
+        {
+            let mut guard = self.profile.write();
+            if next.active_preset.trim().is_empty() {
+                next.active_preset = if guard.active_preset.trim().is_empty() {
+                    default_preset_id()
+                } else {
+                    guard.active_preset.clone()
+                };
+            } else {
+                next.active_preset = next.active_preset.trim().to_string();
+            }
+            *guard = next.clone();
+        }
         self.persist_json("shop_profile.json", &next);
         next
     }
@@ -598,6 +617,7 @@ impl WorkspaceStore {
             .find(|c| c.sku.eq_ignore_ascii_case(sku))
             .cloned();
         let mut orders = self.orders.write();
+        let clamped_qty = quantity.clamp(1, 999);
         let order = CustomerOrder {
             order_id: format!("DH-{:04}", orders.len() + 101),
             created_at: Utc::now().to_rfc3339(),
@@ -611,8 +631,12 @@ impl WorkspaceStore {
                 .as_ref()
                 .map(|p| p.name.clone())
                 .unwrap_or_else(|| "Tư vấn đặt hàng".into()),
-            price_vnd: prod.as_ref().map(|p| p.price_vnd).unwrap_or(0) * quantity.max(1) as u64,
-            quantity: quantity.max(1),
+            price_vnd: prod
+                .as_ref()
+                .map(|p| p.price_vnd)
+                .unwrap_or(0)
+                .saturating_mul(clamped_qty as u64),
+            quantity: clamped_qty,
             note: note.trim().to_string(),
             status: "moi".into(),
         };
@@ -678,6 +702,7 @@ impl WorkspaceStore {
                     hotline: "0908 555 234".into(),
                     greeting: "Chào bạn! Tiệm Cà Phê & Trà Mây gửi bạn menu Cà Phê Muối & Trà Sữa Ô Long hôm nay. Bạn muốn đặt mấy ly ạ?".into(),
                     accent_color: "#0284c7".into(),
+                    active_preset: "coffee_shop".into(),
                 },
             ),
             "spa_clinic" => (
@@ -689,6 +714,7 @@ impl WorkspaceStore {
                     hotline: "0912 333 789".into(),
                     greeting: "Xin chào! An Nhiên Spa sẵn sàng tư vấn liệu trình và đặt lịch hẹn giữ chỗ giúp bạn ạ.".into(),
                     accent_color: "#0284c7".into(),
+                    active_preset: "spa_clinic".into(),
                 },
             ),
             "b2b_enterprise" => (
@@ -700,6 +726,7 @@ impl WorkspaceStore {
                     hotline: "1900 6868".into(),
                     greeting: "Xin chào! Đội ngũ tư vấn Doanh nghiệp sẵn sàng báo giá gói SME/Enterprise và chính sách SLA.".into(),
                     accent_color: "#0284c7".into(),
+                    active_preset: "b2b_enterprise".into(),
                 },
             ),
             _ => (default_fashion_catalog(), fashion_docs(tenant_id), ShopProfile::default()),
@@ -1815,7 +1842,7 @@ pub fn answer_guide_question(question: &str, base_url: &str) -> Value {
                     "trigger": null
                 },
                 {
-                    "label": "Mở Tab 2: WordPress Plugin",
+                    "label": "Mở Tab 4: WordPress Plugin",
                     "href": format!("{base}/app?view=workspace"),
                     "view": "workspace",
                     "trigger": "embed-wp"
@@ -1920,7 +1947,7 @@ pub fn answer_guide_question(question: &str, base_url: &str) -> Value {
     {
         return json!({
             "reply": format!(
-                "Để gắn Bong bóng Chat góc phải lên website bán hàng (WordPress, Haravan, Sapo, Shopify hoặc Ladipage), bạn KHÔNG cần biết code — chỉ cần bấm Tab 1 (Website bán hàng), copy đúng 1 dòng dưới đây và dán vào phần Chân trang (Footer / trước </body>):\n\n<script src=\"{base}/widget.js\" data-label=\"Chat với Shop\" defer></script>\n\n• WordPress: Giao diện → Sửa chân trang hoặc plugin WPCode → Footer.\n• Haravan / Sapo / Shopify: Giao diện → Sửa theme.liquid → dán trước thẻ </body>.\n• Ladipage: Xuất bản → Mã chuyển đổi → Mã trước </body>."
+                "Để gắn Bong bóng Chat góc phải lên website bán hàng (Haravan, Sapo, Shopify, Ladipage hoặc WordPress), bạn KHÔNG cần biết code — chỉ cần bấm Tab 5 (Haravan · Web · MCP), copy đúng 1 dòng dưới đây và dán vào phần Chân trang (Footer / trước </body>):\n\n<script src=\"{base}/widget.js\" data-label=\"Chat với Shop\" defer></script>\n\n• WordPress: Tải Plugin .zip ở Tab 4 hoặc dùng WPCode → Footer.\n• Haravan / Sapo / Shopify: Giao diện → Sửa theme.liquid → dán trước thẻ </body>.\n• Ladipage: Xuất bản → Mã chuyển đổi → Mã trước </body>."
             ),
             "actions": [
                 {
@@ -2280,17 +2307,57 @@ fn detect_safe_image_type(
     if ext_svg || bytes.starts_with(b"<svg") || bytes.starts_with(b"<?xml") {
         if let Ok(txt) = std::str::from_utf8(bytes) {
             let low = txt.to_ascii_lowercase();
+            let forbidden_tokens = [
+                "<script",
+                "<foreignobject",
+                "<iframe",
+                "<object",
+                "<embed",
+                "<animate",
+                "<set",
+                "<handler",
+                "<listener",
+                "javascript:",
+                "vbscript:",
+                "data:text/html",
+                "data:application/",
+            ];
+            let has_event_handler = has_svg_event_handler(&low);
             if low.contains("<svg")
-                && !low.contains("<script")
-                && !low.contains("onload=")
-                && !low.contains("onerror=")
-                && !low.contains("javascript:")
+                && !forbidden_tokens.iter().any(|tok| low.contains(tok))
+                && !has_event_handler
             {
                 return Some(("svg", "image/svg+xml".into()));
             }
         }
     }
     None
+}
+
+fn has_svg_event_handler(low_svg: &str) -> bool {
+    let bytes = low_svg.as_bytes();
+    let mut i = 0;
+    while i + 3 < bytes.len() {
+        let prev_ok = i == 0
+            || bytes[i - 1].is_ascii_whitespace()
+            || bytes[i - 1] == b'<'
+            || bytes[i - 1] == b'/';
+        if prev_ok && bytes[i] == b'o' && bytes[i + 1] == b'n' && bytes[i + 2].is_ascii_alphabetic()
+        {
+            let mut j = i + 2;
+            while j < bytes.len() && bytes[j].is_ascii_alphabetic() {
+                j += 1;
+            }
+            while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+                j += 1;
+            }
+            if j < bytes.len() && bytes[j] == b'=' {
+                return true;
+            }
+        }
+        i += 1;
+    }
+    false
 }
 
 fn xml_escape(s: &str) -> String {

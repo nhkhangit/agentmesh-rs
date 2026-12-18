@@ -813,6 +813,36 @@ fn resolve_media_url(base: &str, raw: &str) -> String {
     }
 }
 
+fn truncate_clean(s: &str, max_chars: usize) -> String {
+    let chars: Vec<char> = s.chars().collect();
+    if chars.len() <= max_chars {
+        return s.to_string();
+    }
+    let slice: String = chars[..max_chars].iter().collect();
+    // Avoid slicing mid-token (e.g. inside "[REDACTED_PHONE]") or mid-word
+    let safe = if let Some(open_br) = slice.rfind('[') {
+        if !slice[open_br..].contains(']') {
+            slice[..open_br].trim_end()
+        } else {
+            slice
+                .rsplit_once(char::is_whitespace)
+                .map(|(a, _)| a.trim_end())
+                .unwrap_or(slice.trim_end())
+        }
+    } else {
+        slice
+            .rsplit_once(char::is_whitespace)
+            .map(|(a, _)| a.trim_end())
+            .unwrap_or(slice.trim_end())
+    };
+    let base = if safe.is_empty() {
+        slice.trim_end()
+    } else {
+        safe
+    };
+    format!("{base}…")
+}
+
 async fn run_workspace_chat(
     rt: &Arc<AgentMeshRuntime>,
     raw_msg: &str,
@@ -859,7 +889,7 @@ async fn run_workspace_chat(
             &rt.default_tenant.tenant_id,
             &format!(
                 "Khách xin giảm giá / hoàn tiền: {}",
-                clean_msg.chars().take(72).collect::<String>()
+                truncate_clean(clean_msg, 84)
             ),
             "Trợ lý CSKH Shop",
             "workspace.chat",
@@ -1174,6 +1204,11 @@ async fn serve_uploaded_media_handler(
                 (header::CONTENT_TYPE, mime),
                 (header::CACHE_CONTROL, "public, max-age=604800".to_string()),
                 (header::ACCESS_CONTROL_ALLOW_ORIGIN, "*".to_string()),
+                (header::X_CONTENT_TYPE_OPTIONS, "nosniff".to_string()),
+                (
+                    header::CONTENT_SECURITY_POLICY,
+                    "default-src 'none'; style-src 'unsafe-inline'; sandbox".to_string(),
+                ),
             ],
             bytes,
         )
@@ -1453,7 +1488,21 @@ async fn create_order_handler(
         )
             .into_response();
     }
-    let qty = body.get("quantity").and_then(|v| v.as_u64()).unwrap_or(1) as u32;
+    let raw_qty = body.get("quantity");
+    let qty_u64 = match raw_qty {
+        None | Some(Value::Null) => 1u64,
+        Some(v) => match v.as_u64() {
+            Some(n) if (1..=999).contains(&n) => n,
+            _ => {
+                return (
+                    StatusCode::BAD_REQUEST,
+                    Json(json!({ "error": "Số lượng đặt hàng phải từ 1 đến 999" })),
+                )
+                    .into_response();
+            }
+        },
+    };
+    let qty = qty_u64 as u32;
     let note = body.get("note").and_then(|v| v.as_str()).unwrap_or("");
     let order = rt
         .workspace

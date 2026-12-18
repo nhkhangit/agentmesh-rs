@@ -138,8 +138,10 @@ fn test_vietnamese_rag_csv_persistence_and_ssrf_guard() {
         hotline: "0911 222 333".into(),
         greeting: String::new(),
         accent_color: "#0284c7".into(),
+        active_preset: String::new(),
     });
     assert_eq!(prof.shop_name, "Tiệm Trà Mây");
+    assert_eq!(prof.active_preset, "coffee_shop");
 
     let ord = ws3.create_order("Chị Hoa", "0911222333", "CF-MUOI", 2, "Ít đường");
     assert!(ord.order_id.starts_with("DH-"));
