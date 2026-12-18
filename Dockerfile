@@ -3,6 +3,7 @@ WORKDIR /app
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
 COPY examples ./examples
+COPY scripts ./scripts
 RUN cargo build --release --bin agentmesh
 
 FROM debian:bookworm-slim
