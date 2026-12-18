@@ -92,6 +92,13 @@ impl HybridRagAdapter {
         guard.extend(new_docs);
     }
 
+    pub fn delete_doc(&self, tenant_id: &str, doc_id: &str) -> bool {
+        let mut guard = self.docs.write();
+        let before = guard.len();
+        guard.retain(|d| !(d.tenant_id == tenant_id && d.doc_id == doc_id));
+        guard.len() < before
+    }
+
     pub fn query(&self, tenant_id: &str, role: &str, query: &str, top_k: usize) -> Vec<RagHit> {
         let guard = self.docs.read();
         let accessible: Vec<&KnowledgeDoc> = guard

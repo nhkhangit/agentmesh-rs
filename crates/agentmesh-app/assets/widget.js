@@ -219,11 +219,19 @@
 
   function renderCustomerIframe() {
     panelTitle.textContent = mode === 'guide' ? 'Xem thử Bong bóng Chat Khách' : shopTitle;
-    panelSub.textContent = 'Đây là khung chat khách hàng sẽ thấy trên Website của bạn';
+    panelSub.textContent = 'Đang tải thông tin cửa hàng...';
     body.innerHTML = `<iframe src="${BASE}/chat?embed=1" title="Khung Chat Khách Hàng"></iframe>`;
     activePanelMode = 'customer';
     panel.classList.add('open');
     launcher.setAttribute('aria-expanded', 'true');
+    fetch(`${BASE}/api/v1/workspace/profile`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((p) => {
+        if (!p || activePanelMode !== 'customer') return;
+        panelTitle.textContent = mode === 'guide' ? `Xem thử: ${p.shop_name}` : p.shop_name;
+        panelSub.textContent = p.hotline ? `Hotline: ${p.hotline} · Trả lời tức thì` : 'Trả lời tức thì từ dữ liệu Shop';
+      })
+      .catch(() => {});
   }
 
   let guideFeed = null;
