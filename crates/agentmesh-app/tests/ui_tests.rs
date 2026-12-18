@@ -381,5 +381,45 @@ async fn test_embedded_control_plane_ui_and_accessibility() {
         .status();
     assert_eq!(del_kb, reqwest::StatusCode::OK);
 
+    // Verify v0.109.0 WordPress Plugin .zip download & Zalo OA Webhook + Config endpoints
+    let zip_resp = reqwest::get(format!("{base}/downloads/agentmesh-wordpress-plugin.zip"))
+        .await
+        .unwrap();
+    assert_eq!(zip_resp.status(), reqwest::StatusCode::OK);
+    let zip_bytes = zip_resp.bytes().await.unwrap();
+    assert_eq!(&zip_bytes[0..4], b"PK\x03\x04");
+    assert!(String::from_utf8_lossy(&zip_bytes).contains("agentmesh-chat/agentmesh-chat.php"));
+
+    let zalo_get = reqwest::get(format!("{base}/api/v1/webhooks/zalo"))
+        .await
+        .unwrap()
+        .status();
+    assert_eq!(zalo_get, reqwest::StatusCode::OK);
+
+    let zalo_evt: serde_json::Value = client
+        .post(format!("{base}/api/v1/webhooks/zalo"))
+        .json(&serde_json::json!({
+            "event_name": "user_send_text",
+            "app_id": "test-app",
+            "timestamp": "123456",
+            "sender": { "id": "zalo-user-1" },
+            "message": { "text": "Áo polo giá bao nhiêu?" }
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(zalo_evt["ok"], true);
+    assert!(zalo_evt["matched_products"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|p| p["sku"] == "POLO-01"));
+
+    assert!(html.contains(r#"id="tab-embed-wp""#));
+    assert!(html.contains(r#"id="ws-zalo-sim-btn""#));
+
     server.abort();
 }

@@ -30,8 +30,8 @@ use agentmesh_core::mcp::{
 };
 use agentmesh_core::runtime::AgentMeshRuntime;
 use agentmesh_core::workspace::{
-    answer_guide_question, format_vnd, CatalogItem, ChatLogEntry, ChatReply, CustomHttpTool,
-    LlmConfig, ShopProfile,
+    answer_guide_question, build_wordpress_plugin_zip, format_vnd, CatalogItem, ChatLogEntry,
+    ChatReply, CustomHttpTool, LlmConfig, ShopProfile, ZaloConfig,
 };
 
 use crate::metrics::render_prometheus_metrics;
@@ -179,6 +179,18 @@ pub fn build_app_router_with_ui(rt: Arc<AgentMeshRuntime>, ui_html: &'static str
         )
         .route("/api/v1/workspace/sample.csv", get(sample_csv_handler))
         .route("/api/v1/workspace/qr.svg", get(qr_svg_handler))
+        .route(
+            "/downloads/agentmesh-wordpress-plugin.zip",
+            get(wp_plugin_zip_handler),
+        )
+        .route(
+            "/api/v1/integrations/zalo",
+            get(get_zalo_config_handler).post(set_zalo_config_handler),
+        )
+        .route(
+            "/api/v1/webhooks/zalo",
+            get(zalo_webhook_verify_handler).post(zalo_webhook_event_handler),
+        )
         .route(
             "/api/v1/workspace/profile",
             get(get_profile_handler).post(set_profile_handler),
@@ -736,12 +748,17 @@ async fn workspace_chat_handler(
     State(rt): State<Arc<AgentMeshRuntime>>,
     Json(body): Json<Value>,
 ) -> Json<Value> {
-    let t0 = Instant::now();
     let raw_msg = body
         .get("message")
         .and_then(|v| v.as_str())
         .unwrap_or("")
         .trim();
+    let out = run_workspace_chat(&rt, raw_msg, "workspace.chat").await;
+    Json(serde_json::to_value(out).unwrap_or(Value::Null))
+}
+
+async fn run_workspace_chat(rt: &Arc<AgentMeshRuntime>, raw_msg: &str, channel: &str) -> ChatReply {
+    let t0 = Instant::now();
     let pii = redact_pii_and_secrets(raw_msg);
     let clean_msg = &pii.sanitized;
 
@@ -890,14 +907,14 @@ async fn workspace_chat_handler(
         &rt.default_tenant.tenant_id,
         "WorkspaceChat",
         "customer",
-        "workspace.chat",
+        channel,
         "catalog+rag",
         "ok",
         pii.redactions,
         latency_ms,
     );
 
-    let out = ChatReply {
+    ChatReply {
         reply,
         mode,
         pii_redacted: pii.redactions,
@@ -905,8 +922,7 @@ async fn workspace_chat_handler(
         matched_policies,
         hitl_created,
         latency_ms,
-    };
-    Json(serde_json::to_value(out).unwrap_or(Value::Null))
+    }
 }
 
 async fn list_catalog_handler(State(rt): State<Arc<AgentMeshRuntime>>) -> Json<Value> {
@@ -1267,6 +1283,135 @@ async fn set_llm_config_handler(
     Json(cfg): Json<LlmConfig>,
 ) -> Json<Value> {
     Json(serde_json::to_value(rt.workspace.set_llm_config(cfg)).unwrap_or(Value::Null))
+}
+
+async fn wp_plugin_zip_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    headers: HeaderMap,
+) -> Response {
+    let base = public_base_url(&headers);
+    let profile = rt.workspace.get_profile();
+    let bytes = build_wordpress_plugin_zip(&base, &profile.shop_name);
+    (
+        [
+            (header::CONTENT_TYPE, "application/zip"),
+            (
+                header::CONTENT_DISPOSITION,
+                "attachment; filename=\"agentmesh-chat-wordpress.zip\"",
+            ),
+        ],
+        bytes,
+    )
+        .into_response()
+}
+
+async fn get_zalo_config_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    headers: HeaderMap,
+) -> Json<Value> {
+    let pub_cfg = rt.workspace.get_zalo_public();
+    let base = public_base_url(&headers);
+    Json(json!({
+        "config": pub_cfg,
+        "webhook_url": format!("{base}/api/v1/webhooks/zalo"),
+        "chat_url": format!("{base}/chat"),
+    }))
+}
+
+async fn set_zalo_config_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    headers: HeaderMap,
+    Json(cfg): Json<ZaloConfig>,
+) -> Json<Value> {
+    let pub_cfg = rt.workspace.set_zalo_config(cfg);
+    let base = public_base_url(&headers);
+    Json(json!({
+        "config": pub_cfg,
+        "webhook_url": format!("{base}/api/v1/webhooks/zalo"),
+    }))
+}
+
+async fn zalo_webhook_verify_handler(headers: HeaderMap) -> Json<Value> {
+    let base = public_base_url(&headers);
+    Json(json!({
+        "status": "ok",
+        "channel": "zalo_oa",
+        "webhook_url": format!("{base}/api/v1/webhooks/zalo"),
+        "supported_events": ["user_send_text"]
+    }))
+}
+
+async fn zalo_webhook_event_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    headers: HeaderMap,
+    raw_body: String,
+) -> Response {
+    let payload: Value = match serde_json::from_str(&raw_body) {
+        Ok(v) => v,
+        Err(e) => {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(json!({ "error": format!("Invalid Zalo webhook JSON: {e}") })),
+            )
+                .into_response()
+        }
+    };
+    let app_id = payload.get("app_id").and_then(|v| v.as_str()).unwrap_or("");
+    let timestamp = payload
+        .get("timestamp")
+        .and_then(|v| v.as_str())
+        .unwrap_or("");
+    let sig_hdr = headers
+        .get("x-zevent-signature")
+        .and_then(|v| v.to_str().ok());
+    if !rt
+        .workspace
+        .verify_zalo_signature(app_id, &raw_body, timestamp, sig_hdr)
+    {
+        return (
+            StatusCode::FORBIDDEN,
+            Json(json!({ "error": "Invalid Zalo X-ZEvent-Signature" })),
+        )
+            .into_response();
+    }
+
+    let event_name = payload
+        .get("event_name")
+        .and_then(|v| v.as_str())
+        .unwrap_or("user_send_text");
+    let sender_id = payload["sender"]["id"].as_str().unwrap_or("");
+    let text = payload["message"]["text"]
+        .as_str()
+        .or_else(|| payload["text"].as_str())
+        .unwrap_or("")
+        .trim();
+    if text.is_empty() {
+        return Json(json!({
+            "ok": true,
+            "event": event_name,
+            "ignored": "no_text_message"
+        }))
+        .into_response();
+    }
+
+    let chat_reply = run_workspace_chat(&rt, text, "zalo_oa").await;
+    let delivery = rt
+        .workspace
+        .send_zalo_oa_reply(sender_id, &chat_reply.reply)
+        .await
+        .unwrap_or_else(|e| json!({ "delivered": false, "error": e }));
+
+    Json(json!({
+        "ok": true,
+        "event": event_name,
+        "sender_id": sender_id,
+        "reply": chat_reply.reply,
+        "matched_products": chat_reply.matched_products,
+        "hitl_created": chat_reply.hitl_created,
+        "pii_redacted": chat_reply.pii_redacted,
+        "zalo_delivery": delivery
+    }))
+    .into_response()
 }
 
 pub fn openapi_spec() -> Value {

@@ -11,6 +11,7 @@ use chrono::Utc;
 use parking_lot::RwLock;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 use url::{form_urlencoded, Url};
 
 use crate::adapters::rag::{fold_vietnamese, KnowledgeDoc};
@@ -116,6 +117,41 @@ pub struct ChatLogEntry {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ZaloConfig {
+    pub oa_id: String,
+    #[serde(default)]
+    pub access_token: Option<String>,
+    #[serde(default)]
+    pub secret_key: Option<String>,
+    #[serde(default = "default_true")]
+    pub auto_reply: bool,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+impl Default for ZaloConfig {
+    fn default() -> Self {
+        Self {
+            oa_id: String::new(),
+            access_token: None,
+            secret_key: None,
+            auto_reply: true,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ZaloConfigPublic {
+    pub oa_id: String,
+    pub has_access_token: bool,
+    pub token_hint: String,
+    pub has_secret_key: bool,
+    pub auto_reply: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ChatReply {
     pub reply: String,
     pub mode: String,
@@ -135,6 +171,7 @@ pub struct WorkspaceStore {
     profile: RwLock<ShopProfile>,
     orders: RwLock<Vec<CustomerOrder>>,
     chat_logs: RwLock<Vec<ChatLogEntry>>,
+    zalo_config: RwLock<ZaloConfig>,
     http: reqwest::Client,
 }
 
@@ -175,6 +212,11 @@ impl WorkspaceStore {
             .and_then(|d| load_json::<Vec<ChatLogEntry>>(&d.join("chat_logs.json")))
             .unwrap_or_default();
 
+        let zalo_config = dir
+            .as_ref()
+            .and_then(|d| load_json::<ZaloConfig>(&d.join("zalo_config.json")))
+            .unwrap_or_default();
+
         let http = reqwest::Client::builder()
             .timeout(Duration::from_secs(10))
             .build()
@@ -188,6 +230,7 @@ impl WorkspaceStore {
             profile: RwLock::new(profile),
             orders: RwLock::new(orders),
             chat_logs: RwLock::new(chat_logs),
+            zalo_config: RwLock::new(zalo_config),
             http,
         }
     }
@@ -706,6 +749,109 @@ impl WorkspaceStore {
         self.get_llm_public()
     }
 
+    pub fn get_zalo_public(&self) -> ZaloConfigPublic {
+        let cfg = self.zalo_config.read();
+        let tok = cfg.access_token.as_deref().unwrap_or("");
+        let hint = if tok.len() >= 8 {
+            format!("{}...{}", &tok[..4], &tok[tok.len() - 4..])
+        } else if tok.is_empty() {
+            "".into()
+        } else {
+            "****".into()
+        };
+        ZaloConfigPublic {
+            oa_id: cfg.oa_id.clone(),
+            has_access_token: !tok.is_empty(),
+            token_hint: hint,
+            has_secret_key: cfg
+                .secret_key
+                .as_deref()
+                .map(|s| !s.trim().is_empty())
+                .unwrap_or(false),
+            auto_reply: cfg.auto_reply,
+        }
+    }
+
+    pub fn set_zalo_config(&self, incoming: ZaloConfig) -> ZaloConfigPublic {
+        let mut guard = self.zalo_config.write();
+        guard.oa_id = incoming.oa_id.trim().to_string();
+        guard.auto_reply = incoming.auto_reply;
+        if let Some(t) = incoming.access_token {
+            let trimmed = t.trim().to_string();
+            if !trimmed.is_empty() {
+                guard.access_token = Some(trimmed);
+            }
+        }
+        if let Some(s) = incoming.secret_key {
+            let trimmed = s.trim().to_string();
+            if !trimmed.is_empty() {
+                guard.secret_key = Some(trimmed);
+            }
+        }
+        self.persist_json("zalo_config.json", &*guard);
+        drop(guard);
+        self.get_zalo_public()
+    }
+
+    /// Verify Zalo OA Webhook v3 signature (`X-ZEvent-Signature: mac=sha256(app_id + data + timestamp + secret_key)`).
+    pub fn verify_zalo_signature(
+        &self,
+        app_id: &str,
+        raw_body: &str,
+        timestamp: &str,
+        sig_header: Option<&str>,
+    ) -> bool {
+        let cfg = self.zalo_config.read();
+        let Some(ref secret) = cfg.secret_key else {
+            return true;
+        };
+        if secret.trim().is_empty() {
+            return true;
+        }
+        let Some(hdr) = sig_header else {
+            return false;
+        };
+        let provided = hdr.trim().strip_prefix("mac=").unwrap_or(hdr.trim());
+        let mut hasher = Sha256::new();
+        hasher.update(app_id.as_bytes());
+        hasher.update(raw_body.as_bytes());
+        hasher.update(timestamp.as_bytes());
+        hasher.update(secret.trim().as_bytes());
+        let expected = hex::encode(hasher.finalize());
+        expected.eq_ignore_ascii_case(provided)
+    }
+
+    pub async fn send_zalo_oa_reply(&self, user_id: &str, text: &str) -> Result<Value, String> {
+        let cfg = self.zalo_config.read().clone();
+        let Some(token) = cfg.access_token.filter(|t| !t.trim().is_empty()) else {
+            return Ok(json!({ "delivered": false, "mode": "dry_run_no_token" }));
+        };
+        if !cfg.auto_reply || user_id.trim().is_empty() {
+            return Ok(json!({ "delivered": false, "mode": "auto_reply_disabled" }));
+        }
+        let resp = self
+            .http
+            .post("https://openapi.zalo.me/v3.0/oa/message/cs")
+            .header("access_token", token)
+            .json(&json!({
+                "recipient": { "user_id": user_id },
+                "message": { "text": text }
+            }))
+            .send()
+            .await
+            .map_err(|e| format!("Zalo OpenAPI request failed: {e}"))?;
+        let status = resp.status().as_u16();
+        let body: Value = resp
+            .json()
+            .await
+            .unwrap_or_else(|_| json!({ "raw": "non-json" }));
+        Ok(json!({
+            "delivered": (200..300).contains(&status),
+            "http_status": status,
+            "zalo_response": body
+        }))
+    }
+
     pub async fn call_byok_llm(
         &self,
         system_prompt: &str,
@@ -1070,6 +1216,35 @@ pub fn answer_guide_question(question: &str, base_url: &str) -> Value {
     let base = base_url.trim_end_matches('/');
     let q = fold_vietnamese(question);
 
+    if q.contains("wordpress")
+        || q.contains("woocommerce")
+        || q.contains("wp")
+        || q.contains("plugin")
+    {
+        return json!({
+            "reply": "Nếu bạn dùng WordPress hoặc WooCommerce, KHÔNG cần sửa code hay mở theme!\n\n1. Bấm tải file Plugin WordPress (.zip) có sẵn nút tải bên dưới.\n2. Trong trang Quản trị WordPress: vào Plugin → Cài mới → Tải plugin lên (Upload Plugin) → chọn file vừa tải → Cài đặt & Kích hoạt.\n3. Bong bóng chat của Shop sẽ tự động hiện góc dưới bên phải toàn bộ website của bạn (chỉnh nhãn nút dễ dàng trong Cài đặt → AgentMesh Chat).",
+            "actions": [
+                {
+                    "label": "Tải Plugin WordPress (.zip) ↓",
+                    "href": format!("{base}/downloads/agentmesh-wordpress-plugin.zip"),
+                    "view": null,
+                    "trigger": null
+                },
+                {
+                    "label": "Mở Tab 2: WordPress Plugin",
+                    "href": format!("{base}/app?view=workspace"),
+                    "view": "workspace",
+                    "trigger": "embed-wp"
+                }
+            ],
+            "quick_replies": [
+                "Không có website dùng Zalo sao?",
+                "Cách thêm sản phẩm không cần gõ?",
+                "Xem thử Bong bóng Chat ngay"
+            ]
+        });
+    }
+
     if q.contains("zalo")
         || q.contains("facebook")
         || q.contains("tiktok")
@@ -1081,11 +1256,11 @@ pub fn answer_guide_question(question: &str, base_url: &str) -> Value {
     {
         return json!({
             "reply": format!(
-                "Không có website vẫn dùng được ngay trong 10 giây!\n\n1. Copy link khung chat trực tiếp: {base}/chat — dán vào Tiểu sử (Bio) TikTok/Facebook, tin nhắn chào mừng tự động trên Fanpage hoặc Zalo OA.\n2. Tải ảnh Mã QR (Tab 2 · Zalo / QR tại quầy) để in dán tại quầy thu ngân hoặc kèm đơn giao hàng — khách giơ điện thoại quét là hỏi giá, size, khuyến mãi được ngay."
+                "Không có website vẫn bán hàng tự động được ngay trên Zalo (2 cách):\n\n• Cách 1 (Zalo Cá nhân · 10 giây, không cần duyệt OA): Copy link {base}/chat hoặc tải ảnh Mã QR đặt trong Mẫu Tin Nhắn Nhanh Zalo / gửi cho khách. Khách bấm vào hỏi giá & bấm \"Đặt mua ngay\" là đơn tự chạy về mục Đơn khách đặt của bạn.\n• Cách 2 (Zalo OA tự trả lời ngay trong Zalo): Gắn Webhook URL {base}/api/v1/webhooks/zalo vào Zalo Developers + điền OA Access Token — khách nhắn trên Zalo OA là Bot đáp lại tức thì!"
             ),
             "actions": [
                 {
-                    "label": "Lấy Link & Tải Mã QR ngay",
+                    "label": "Mở Tab 1: Zalo Cá nhân & Zalo OA",
                     "href": format!("{base}/app?view=workspace"),
                     "view": "workspace",
                     "trigger": "embed-social"
@@ -1098,7 +1273,7 @@ pub fn answer_guide_question(question: &str, base_url: &str) -> Value {
                 }
             ],
             "quick_replies": [
-                "Nhúng bot lên Website thế nào?",
+                "Nhúng lên WordPress thì sao?",
                 "Cách thêm sản phẩm không cần gõ?",
                 "Bảo mật SĐT và duyệt giảm giá sao?"
             ]
@@ -1107,7 +1282,6 @@ pub fn answer_guide_question(question: &str, base_url: &str) -> Value {
 
     if q.contains("nhung")
         || q.contains("website")
-        || q.contains("wordpress")
         || q.contains("haravan")
         || q.contains("sapo")
         || q.contains("shopify")
@@ -1266,4 +1440,157 @@ pub fn answer_guide_question(question: &str, base_url: &str) -> Value {
             "Kỹ sư nối API / MCP dùng ra sao?"
         ]
     })
+}
+
+/// Build an installable WordPress plugin `.zip` (PKZIP Store + CRC-32, zero external deps).
+pub fn build_wordpress_plugin_zip(base_url: &str, shop_name: &str) -> Vec<u8> {
+    let clean_base = base_url
+        .trim_end_matches('/')
+        .replace(['\'', '"', '<', '>'], "");
+    let clean_shop = shop_name.replace(['\'', '"', '<', '>'], "");
+    let default_label = if clean_shop.is_empty() {
+        "Chat với Shop".to_string()
+    } else {
+        format!("Chat · {clean_shop}")
+    };
+
+    let plugin_php = format!(
+        r#"<?php
+/**
+ * Plugin Name: AgentMesh AI Chat & Đặt Hàng
+ * Description: Nhúng Bong bóng Chat AI tư vấn giá, tồn kho, tự ẩn SĐT và nhận đơn hàng trực tiếp trên WordPress / WooCommerce.
+ * Version: 1.0.0
+ * Author: AgentMesh-RS
+ * License: MIT
+ */
+if (!defined('ABSPATH')) {{ exit; }}
+
+function agentmesh_chat_defaults() {{
+    return array(
+        'enabled' => '1',
+        'base_url' => '{clean_base}',
+        'label' => '{default_label}',
+    );
+}}
+
+add_action('wp_footer', function() {{
+    $d = agentmesh_chat_defaults();
+    $enabled = get_option('agentmesh_chat_enabled', $d['enabled']);
+    if ($enabled !== '1') {{ return; }}
+    $base = rtrim(get_option('agentmesh_chat_base_url', $d['base_url']), '/');
+    $label = get_option('agentmesh_chat_label', $d['label']);
+    echo '<script src="' . esc_url($base . '/widget.js') . '" data-label="' . esc_attr($label) . '" defer></script>' . "\n";
+}});
+
+add_action('admin_menu', function() {{
+    add_options_page('AgentMesh Chat', 'AgentMesh Chat', 'manage_options', 'agentmesh-chat', 'agentmesh_chat_settings_page');
+}});
+
+add_action('admin_init', function() {{
+    register_setting('agentmesh_chat_group', 'agentmesh_chat_enabled');
+    register_setting('agentmesh_chat_group', 'agentmesh_chat_base_url');
+    register_setting('agentmesh_chat_group', 'agentmesh_chat_label');
+}});
+
+function agentmesh_chat_settings_page() {{
+    $d = agentmesh_chat_defaults();
+    $enabled = get_option('agentmesh_chat_enabled', $d['enabled']);
+    $base = get_option('agentmesh_chat_base_url', $d['base_url']);
+    $label = get_option('agentmesh_chat_label', $d['label']);
+    echo '<div class="wrap"><h1>Cài đặt Bong bóng Chat AI (AgentMesh-RS)</h1><form method="post" action="options.php">';
+    settings_fields('agentmesh_chat_group');
+    echo '<table class="form-table">';
+    echo '<tr><th>Bật Bong bóng Chat</th><td><label><input type="checkbox" name="agentmesh_chat_enabled" value="1" ' . checked('1', $enabled, false) . '/> Hiển thị trên website</label></td></tr>';
+    echo '<tr><th>Link Server AgentMesh</th><td><input type="url" name="agentmesh_chat_base_url" value="' . esc_attr($base) . '" class="regular-text" /></td></tr>';
+    echo '<tr><th>Chữ trên nút Chat</th><td><input type="text" name="agentmesh_chat_label" value="' . esc_attr($label) . '" class="regular-text" /></td></tr>';
+    echo '</table>';
+    submit_button('Lưu cài đặt');
+    echo '</form></div>';
+}}
+"#
+    );
+
+    let readme_txt = format!(
+        "=== AgentMesh AI Chat & Đặt Hàng ===\nRequires at least: 5.8\nTested up to: 6.7\nLicense: MIT\n\nHướng dẫn cài đặt (không cần biết code):\n1. Vào WordPress Admin -> Plugin -> Cài mới -> Tải plugin lên (Upload Plugin).\n2. Chọn file agentmesh-chat-wordpress.zip và bấm Cài đặt ngay -> Kích hoạt (Activate).\n3. Bong bóng chat của {clean_shop} sẽ tự động hiện góc dưới bên phải website!\n4. Chỉnh chữ nút hoặc tắt/bật tại: Cài đặt -> AgentMesh Chat.\n"
+    );
+
+    zip_store_archive(&[
+        ("agentmesh-chat/agentmesh-chat.php", plugin_php.as_bytes()),
+        ("agentmesh-chat/readme.txt", readme_txt.as_bytes()),
+    ])
+}
+
+fn crc32_ieee(data: &[u8]) -> u32 {
+    let mut crc = 0xFFFF_FFFFu32;
+    for &b in data {
+        crc ^= b as u32;
+        for _ in 0..8 {
+            let mask = (crc & 1).wrapping_neg();
+            crc = (crc >> 1) ^ (0xEDB8_8320u32 & mask);
+        }
+    }
+    !crc
+}
+
+fn zip_store_archive(entries: &[(&str, &[u8])]) -> Vec<u8> {
+    let mut out = Vec::new();
+    let mut central = Vec::new();
+
+    for &(name, data) in entries {
+        let name_bytes = name.as_bytes();
+        let crc = crc32_ieee(data);
+        let size = data.len() as u32;
+        let offset = out.len() as u32;
+
+        // Local File Header
+        out.extend_from_slice(&0x0403_4b50u32.to_le_bytes());
+        out.extend_from_slice(&20u16.to_le_bytes());
+        out.extend_from_slice(&0x0800u16.to_le_bytes());
+        out.extend_from_slice(&0u16.to_le_bytes());
+        out.extend_from_slice(&0u16.to_le_bytes());
+        out.extend_from_slice(&0x5421u16.to_le_bytes());
+        out.extend_from_slice(&crc.to_le_bytes());
+        out.extend_from_slice(&size.to_le_bytes());
+        out.extend_from_slice(&size.to_le_bytes());
+        out.extend_from_slice(&(name_bytes.len() as u16).to_le_bytes());
+        out.extend_from_slice(&0u16.to_le_bytes());
+        out.extend_from_slice(name_bytes);
+        out.extend_from_slice(data);
+
+        // Central Directory File Header
+        central.extend_from_slice(&0x0201_4b50u32.to_le_bytes());
+        central.extend_from_slice(&0x0314u16.to_le_bytes());
+        central.extend_from_slice(&20u16.to_le_bytes());
+        central.extend_from_slice(&0x0800u16.to_le_bytes());
+        central.extend_from_slice(&0u16.to_le_bytes());
+        central.extend_from_slice(&0u16.to_le_bytes());
+        central.extend_from_slice(&0x5421u16.to_le_bytes());
+        central.extend_from_slice(&crc.to_le_bytes());
+        central.extend_from_slice(&size.to_le_bytes());
+        central.extend_from_slice(&size.to_le_bytes());
+        central.extend_from_slice(&(name_bytes.len() as u16).to_le_bytes());
+        central.extend_from_slice(&0u16.to_le_bytes());
+        central.extend_from_slice(&0u16.to_le_bytes());
+        central.extend_from_slice(&0u16.to_le_bytes());
+        central.extend_from_slice(&0u16.to_le_bytes());
+        central.extend_from_slice(&0x81a4_0000u32.to_le_bytes());
+        central.extend_from_slice(&offset.to_le_bytes());
+        central.extend_from_slice(name_bytes);
+    }
+
+    let cd_offset = out.len() as u32;
+    let cd_size = central.len() as u32;
+    let count = entries.len() as u16;
+    out.extend_from_slice(&central);
+
+    // End of Central Directory Record
+    out.extend_from_slice(&0x0605_4b50u32.to_le_bytes());
+    out.extend_from_slice(&0u16.to_le_bytes());
+    out.extend_from_slice(&0u16.to_le_bytes());
+    out.extend_from_slice(&count.to_le_bytes());
+    out.extend_from_slice(&count.to_le_bytes());
+    out.extend_from_slice(&cd_size.to_le_bytes());
+    out.extend_from_slice(&cd_offset.to_le_bytes());
+    out.extend_from_slice(&0u16.to_le_bytes());
+    out
 }

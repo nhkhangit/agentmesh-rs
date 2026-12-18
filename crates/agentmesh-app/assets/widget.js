@@ -340,8 +340,8 @@
           'Chào bạn! Mình là Trợ lý Hướng dẫn dùng AgentMesh-RS.\nBạn muốn biết gắn bot lên Website, Zalo/Facebook/QR hay cách nạp sản phẩm nhanh bằng 3 Click? Bấm 1 câu bên dưới nhé:',
         actions: [],
         quick_replies: [
-          'Nhúng bot lên Website thế nào?',
-          'Không có website dùng Zalo / QR sao?',
+          'Không có website dùng Zalo sao?',
+          'Nhúng lên WordPress thì sao?',
           'Cách thêm sản phẩm không cần gõ?',
           'Bảo mật SĐT và duyệt giảm giá sao?',
           'Kỹ sư nối API / MCP dùng ra sao?',

@@ -5,8 +5,8 @@ use serde_json::json;
 
 use agentmesh_core::adapters::rag::{fold_vietnamese, HybridRagAdapter};
 use agentmesh_core::workspace::{
-    answer_guide_question, format_vnd, validate_public_http_url, CatalogItem, ChatLogEntry,
-    CustomHttpTool, ShopProfile, WorkspaceStore,
+    answer_guide_question, build_wordpress_plugin_zip, format_vnd, validate_public_http_url,
+    CatalogItem, ChatLogEntry, CustomHttpTool, ShopProfile, WorkspaceStore, ZaloConfig,
 };
 
 fn temp_dir(name: &str) -> PathBuf {
@@ -156,6 +156,29 @@ fn test_vietnamese_rag_csv_persistence_and_ssrf_guard() {
         latency_ms: 1,
     });
     assert_eq!(ws3.list_chat_logs(10).len(), 1);
+
+    // Verify WordPress Plugin ZIP builder & Zalo OA config + webhook signature check
+    let wp_zip = build_wordpress_plugin_zip("https://geometal.store/agentmesh", "Shop Nắng");
+    assert_eq!(&wp_zip[0..4], b"PK\x03\x04");
+    let wp_str = String::from_utf8_lossy(&wp_zip);
+    assert!(wp_str.contains("agentmesh-chat/agentmesh-chat.php"));
+    assert!(wp_str.contains("https://geometal.store/agentmesh"));
+
+    let guide_wp = answer_guide_question(
+        "Nhúng lên WordPress thì sao?",
+        "https://geometal.store/agentmesh",
+    );
+    assert!(guide_wp["reply"].as_str().unwrap().contains("WordPress"));
+
+    let zpub = ws3.set_zalo_config(ZaloConfig {
+        oa_id: "3249000111".into(),
+        access_token: Some("zalo-tok-12345678".into()),
+        secret_key: Some("my-secret".into()),
+        auto_reply: true,
+    });
+    assert!(zpub.has_access_token);
+    assert!(zpub.has_secret_key);
+    assert!(!ws3.verify_zalo_signature("app1", "{}", "100", Some("mac=badhex")));
 
     let _ = fs::remove_dir_all(&dir);
 }
