@@ -9,7 +9,7 @@ use axum::{
     http::{header, HeaderMap, StatusCode},
     response::{
         sse::{Event, KeepAlive, Sse},
-        Html, IntoResponse, Response,
+        Html, IntoResponse, Redirect, Response,
     },
     routing::{get, post},
     Json, Router,
@@ -39,7 +39,9 @@ fn default_role() -> String {
     "research_analyst".into()
 }
 
+const EMBEDDED_LANDING_HTML: &str = include_str!("../assets/landing.html");
 const EMBEDDED_INDEX_HTML: &str = include_str!("../assets/index.html");
+const EMBEDDED_DOCS_HTML: &str = include_str!("../assets/docs.html");
 const EMBEDDED_STYLES_CSS: &str = include_str!("../assets/styles.css");
 const EMBEDDED_APP_JS: &str = include_str!("../assets/app.js");
 const EMBEDDED_INSTALL_PS1: &str = include_str!("../../../scripts/install.ps1");
@@ -51,7 +53,11 @@ pub fn build_app_router(rt: Arc<AgentMeshRuntime>) -> Router {
 
 pub fn build_app_router_with_ui(rt: Arc<AgentMeshRuntime>, ui_html: &'static str) -> Router {
     Router::new()
-        .route("/", get(move || async move { Html(ui_html) }))
+        .route("/", get(|| async { Html(EMBEDDED_LANDING_HTML) }))
+        .route("/app", get(move || async move { Html(ui_html) }))
+        .route("/app/", get(|| async { Redirect::permanent("../app") }))
+        .route("/docs", get(|| async { Html(EMBEDDED_DOCS_HTML) }))
+        .route("/docs/", get(|| async { Redirect::permanent("../docs") }))
         .route(
             "/assets/styles.css",
             get(|| async {
