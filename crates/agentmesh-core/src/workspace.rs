@@ -2293,6 +2293,14 @@ fn detect_safe_image_type(
     None
 }
 
+fn xml_escape(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&apos;")
+}
+
 fn svg_card(
     accent: &str,
     badge: &str,
@@ -2301,6 +2309,9 @@ fn svg_card(
     rows: &[(&str, &str)],
     artwork: &str,
 ) -> String {
+    let badge = xml_escape(badge);
+    let title = xml_escape(title);
+    let subtitle = xml_escape(subtitle);
     let mut row_svg = String::new();
     for (idx, (k, v)) in rows.iter().enumerate() {
         let y = 176 + idx * 34;
@@ -2310,8 +2321,8 @@ fn svg_card(
 <text x="594" y="{yt}" text-anchor="end" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#0f172a">{v}</text>"##,
             y = y,
             yt = y + 18,
-            k = k,
-            v = v
+            k = xml_escape(k),
+            v = xml_escape(v)
         ));
     }
     format!(

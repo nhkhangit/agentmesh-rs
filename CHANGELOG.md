@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.112.1] - 2026-12-18
+- Fix XML escaping (`&amp;`, `&lt;`, `&gt;`, `&quot;`, `&apos;`) inside `svg_card(...)` so `size-chart.svg`, `cafe-menu.svg`, and `spa-guide.svg` render cleanly across Workspace, Omnichannel simulators, and `/chat` (`fix/svg-xml-escaping`)
+
 ## [v0.112.0] - 2026-12-18
 - Add visual consultation & rich-media image support across Product Catalog, Knowledge Base/Size Charts, PNG/JPG/WEBP/SVG image uploads, Customer Chat Lightbox + customer photo upload, and Zalo/Messenger/Telegram image delivery, plus auto-redirect from /agentmesh to https://agentmesh.geometal.store on SSL activation (`feature/visual-media-consultation-and-subdomain-redirect`)
 
