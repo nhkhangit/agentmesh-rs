@@ -40,7 +40,7 @@
         <h1 data-i18n="hero_title">Đội ngũ Trợ lý AI hiểu rõ khách hàng, đơn hàng và quy định của riêng công ty bạn</h1>
         <p class="hero-lead" data-i18n="hero_lead">Thay vì trả lời chung chung, AI tự động tra cứu đơn hàng đang trễ, hồ sơ khách hàng VIP và quy định nội bộ để soạn câu trả lời chuẩn xác trong 3 giây — luôn dừng lại chờ Quản lý bấm Đồng ý trước mọi quyết định tài chính hay sửa dữ liệu.</p>
         <div class="action-row">
-          <a href="./app?view=workspace" class="btn-primary" data-i18n="cta_ws">Nạp bảng giá CSV &amp; Mở Chat →</a>
+          <a href="./app?view=workspace" class="btn-primary" data-i18n="cta_ws">Thiết lập Bot 3 Click (Web / Zalo / QR) →</a>
           <a href="./chat" class="btn-subtle" data-i18n="cta_chat">Thử Khung Chat Khách (/chat)</a>
           <a href="./app?view=mcp" class="btn-subtle" data-i18n="cta_mcp">REST-to-MCP cho Kỹ sư</a>
           <a href="./docs" class="btn-subtle" data-i18n="cta_docs">Hướng dẫn</a>
@@ -110,11 +110,11 @@
           <span class="badge-chip badge-green" data-i18n="before_tag">Hộ kinh doanh · Shop nhỏ · BU / BO</span>
           <h3 data-i18n="before_title">Không cần biết code — Nạp CSV là có Khung Chat bán hàng trong 30 giây</h3>
           <ul class="clean-list">
-            <li data-i18n="b1">Up file bảng giá CSV &amp; chính sách đổi trả/freeship: AI trả lời đúng giá Việt Nam đồng từng mặt hàng.</li>
-            <li data-i18n="b2">Có sẵn link Khung Chat Khách hàng (/chat) &amp; mã nhúng iframe dán thẳng lên web bán hàng.</li>
-            <li data-i18n="b3">Không mất phí SaaS hàng tháng: chạy trực tiếp trên máy bạn hoặc VPS riêng, tự ẩn SĐT khách &amp; chờ chủ duyệt giảm giá.</li>
+            <li data-i18n="b1">Bấm chọn 1 trong 4 mẫu ngành hoặc upload CSV: AI trả lời đúng giá Việt Nam đồng từng mặt hàng, không cần biết code.</li>
+            <li data-i18n="b2">Hướng dẫn rõ ràng chỗ gắn: 1 dòng script bong bóng chat lên WordPress/Haravan/Sapo, link &amp; Mã QR cho Zalo/Facebook/tại quầy.</li>
+            <li data-i18n="b3">Có Trợ lý Hướng dẫn nổi ở góc phải giải thích từng bước; tự ẩn SĐT khách &amp; chờ chủ duyệt giảm giá.</li>
           </ul>
-          <a href="./app?view=workspace" class="btn-primary" data-i18n="cta_ws">Nạp bảng giá CSV &amp; Mở Chat →</a>
+          <a href="./app?view=workspace" class="btn-primary" data-i18n="cta_ws">Thiết lập Bot 3 Click (Web / Zalo / QR) →</a>
         </article>
         <article class="panel" style="border-color: color-mix(in srgb, var(--cyan) 35%, var(--border));">
           <span class="badge-chip" data-i18n="after_tag">Dân Kỹ thuật · Developer · CTO</span>
@@ -203,7 +203,7 @@
           badge_ram: 'An toàn · Luôn có Quản lý bấm Duyệt',
           hero_title: 'Đội ngũ Trợ lý AI hiểu rõ khách hàng, đơn hàng và quy định của riêng công ty bạn',
           hero_lead: 'Thay vì trả lời chung chung, AI tự động tra cứu đơn hàng đang trễ, hồ sơ khách hàng VIP và quy định nội bộ để soạn câu trả lời chuẩn xác trong 3 giây — luôn dừng lại chờ Quản lý bấm Đồng ý trước mọi quyết định tài chính hay sửa dữ liệu.',
-          cta_ws: 'Nạp bảng giá CSV & Mở Chat →',
+          cta_ws: 'Thiết lập Bot 3 Click (Web / Zalo / QR) →',
           cta_chat: 'Thử Khung Chat Khách (/chat)',
           cta_mcp: 'REST-to-MCP cho Kỹ sư',
           cta_docs: 'Hướng dẫn',
@@ -330,5 +330,6 @@
       setLang(qLang === 'en' || qLang === 'vi' ? qLang : saved);
     })();
   </script>
+  <script src="./widget.js" data-mode="guide" defer></script>
 </body>
 </html>

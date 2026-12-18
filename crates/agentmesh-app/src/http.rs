@@ -29,7 +29,9 @@ use agentmesh_core::mcp::{
     protocol::{jsonrpc_ok, tool_text_result},
 };
 use agentmesh_core::runtime::AgentMeshRuntime;
-use agentmesh_core::workspace::{ChatReply, CustomHttpTool, LlmConfig};
+use agentmesh_core::workspace::{
+    answer_guide_question, CatalogItem, ChatReply, CustomHttpTool, LlmConfig,
+};
 
 use crate::metrics::render_prometheus_metrics;
 use crate::ws::{events_ws_handler, voice_ws_handler};
@@ -52,6 +54,7 @@ const EMBEDDED_DOCS_HTML: &str = include_str!("../assets/docs.html");
 const EMBEDDED_CHAT_HTML: &str = include_str!("../assets/chat.html");
 const EMBEDDED_STYLES_CSS: &str = include_str!("../assets/styles.css");
 const EMBEDDED_APP_JS: &str = include_str!("../assets/app.js");
+const EMBEDDED_WIDGET_JS: &str = include_str!("../assets/widget.js");
 const EMBEDDED_INSTALL_PS1: &str = include_str!("../../../scripts/install.ps1");
 const EMBEDDED_INSTALL_SH: &str = include_str!("../../../scripts/install.sh");
 
@@ -86,6 +89,21 @@ pub fn build_app_router_with_ui(rt: Arc<AgentMeshRuntime>, ui_html: &'static str
                         "application/javascript; charset=utf-8",
                     )],
                     EMBEDDED_APP_JS,
+                )
+            }),
+        )
+        .route(
+            "/widget.js",
+            get(|| async {
+                (
+                    [
+                        (
+                            header::CONTENT_TYPE,
+                            "application/javascript; charset=utf-8",
+                        ),
+                        (header::CACHE_CONTROL, "public, max-age=120"),
+                    ],
+                    EMBEDDED_WIDGET_JS,
                 )
             }),
         )
@@ -144,7 +162,12 @@ pub fn build_app_router_with_ui(rt: Arc<AgentMeshRuntime>, ui_html: &'static str
         .route("/api/v1/voice/calls", get(voice_calls_handler))
         .route("/api/v1/evals/run", post(eval_run_handler))
         .route("/api/v1/chat", post(workspace_chat_handler))
+        .route("/api/v1/guide-chat", post(guide_chat_handler))
         .route("/api/v1/workspace/catalog", get(list_catalog_handler))
+        .route(
+            "/api/v1/workspace/catalog/item",
+            post(add_catalog_item_handler),
+        )
         .route(
             "/api/v1/workspace/catalog/import-csv",
             post(import_csv_handler),
@@ -153,6 +176,8 @@ pub fn build_app_router_with_ui(rt: Arc<AgentMeshRuntime>, ui_html: &'static str
             "/api/v1/workspace/catalog/preset",
             post(load_preset_handler),
         )
+        .route("/api/v1/workspace/sample.csv", get(sample_csv_handler))
+        .route("/api/v1/workspace/qr.svg", get(qr_svg_handler))
         .route(
             "/api/v1/workspace/kb",
             get(list_kb_handler).post(add_kb_handler),
@@ -845,6 +870,119 @@ async fn workspace_chat_handler(
 async fn list_catalog_handler(State(rt): State<Arc<AgentMeshRuntime>>) -> Json<Value> {
     let items = rt.workspace.list_catalog();
     Json(json!({ "items": items, "count": items.len() }))
+}
+
+#[derive(Debug, Deserialize)]
+struct QrQuery {
+    url: Option<String>,
+}
+
+async fn guide_chat_handler(headers: HeaderMap, Json(body): Json<Value>) -> Json<Value> {
+    let msg = body.get("message").and_then(|v| v.as_str()).unwrap_or("");
+    let base = public_base_url(&headers);
+    Json(answer_guide_question(msg, &base))
+}
+
+async fn add_catalog_item_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    Json(body): Json<Value>,
+) -> Response {
+    let name = body
+        .get("name")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim();
+    if name.is_empty() {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "name is required" })),
+        )
+            .into_response();
+    }
+    let price_vnd = body
+        .get("price_vnd")
+        .and_then(|v| {
+            v.as_u64().or_else(|| {
+                v.as_str().map(|s| {
+                    s.chars()
+                        .filter(|c| c.is_ascii_digit())
+                        .collect::<String>()
+                        .parse::<u64>()
+                        .unwrap_or(0)
+                })
+            })
+        })
+        .unwrap_or(0);
+    let stock = body.get("stock").and_then(|v| v.as_u64()).unwrap_or(20) as u32;
+    let item = CatalogItem {
+        sku: body
+            .get("sku")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .to_string(),
+        name: name.to_string(),
+        price_vnd,
+        stock,
+        category: body
+            .get("category")
+            .and_then(|v| v.as_str())
+            .unwrap_or("Sản phẩm")
+            .to_string(),
+        notes: body
+            .get("notes")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .to_string(),
+    };
+    let saved = rt.workspace.add_single_item(item);
+    let items = rt.workspace.list_catalog();
+    Json(json!({ "item": saved, "items": items, "count": items.len() })).into_response()
+}
+
+async fn sample_csv_handler() -> Response {
+    let csv = concat!(
+        "\u{FEFF}sku,name,price_vnd,stock,category,notes\n",
+        "AO-SO-MI,Áo Sơ Mi Oxford Trắng Chống Nhăn,349000,25,Áo Nam,Đủ size S-XL. Mặc đi làm thoáng mát.\n",
+        "GIAY-SNEAKER,Giày Thể Thao Vải Thoáng Khí,590000,18,Giày Dép,Đế êm nhẹ size 38-43.\n",
+        "TUI-TOTE,Túi Tote Canvas Đựng Laptop 14 inch,185000,40,Phụ kiện,Chống thấm nhẹ nhiều ngăn.\n"
+    );
+    (
+        [
+            (header::CONTENT_TYPE, "text/csv; charset=utf-8"),
+            (
+                header::CONTENT_DISPOSITION,
+                "attachment; filename=\"bang-gia-mau-agentmesh.csv\"",
+            ),
+        ],
+        csv,
+    )
+        .into_response()
+}
+
+async fn qr_svg_handler(headers: HeaderMap, Query(q): Query<QrQuery>) -> Response {
+    let default_target = format!("{}/chat", public_base_url(&headers));
+    let raw = q.url.unwrap_or(default_target);
+    let target = raw.trim();
+    match qrcode::QrCode::new(target.as_bytes()) {
+        Ok(code) => {
+            let svg = code
+                .render::<qrcode::render::svg::Color>()
+                .min_dimensions(180, 180)
+                .dark_color(qrcode::render::svg::Color("#0f172a"))
+                .light_color(qrcode::render::svg::Color("#ffffff"))
+                .build();
+            (
+                [(header::CONTENT_TYPE, "image/svg+xml; charset=utf-8")],
+                svg,
+            )
+                .into_response()
+        }
+        Err(e) => (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": format!("QR generation failed: {e}") })),
+        )
+            .into_response(),
+    }
 }
 
 async fn import_csv_handler(

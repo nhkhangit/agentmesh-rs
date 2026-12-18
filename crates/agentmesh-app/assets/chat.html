@@ -143,9 +143,34 @@
         e.preventDefault();
         sendMessage(input.value);
       });
-      document.querySelectorAll('#chat-suggestions [data-ask]').forEach((b) => {
-        b.addEventListener('click', () => sendMessage(b.dataset.ask));
-      });
+      function bindChips() {
+        document.querySelectorAll('#chat-suggestions [data-ask]').forEach((b) => {
+          b.addEventListener('click', () => sendMessage(b.dataset.ask));
+        });
+      }
+      bindChips();
+
+      // Hydrate quick suggestions dynamically from active shop catalog so non-tech users don't type
+      fetch(`${BASE}/api/v1/workspace/catalog`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          const items = data && Array.isArray(data.items) ? data.items : [];
+          if (!items.length) return;
+          const sug = document.getElementById('chat-suggestions');
+          if (!sug) return;
+          const p1 = items[0];
+          const p2 = items[1];
+          const chips = [
+            `${p1.name} giá bao nhiêu và còn hàng không?`,
+            p2 ? `Tư vấn giúp mình ${p2.name} nhé` : 'Chính sách đổi trả & freeship của shop?',
+            'Đơn của mình giao chậm, cho xin giảm giá 20% nhé, SĐT 0909123456',
+          ];
+          sug.innerHTML = chips
+            .map((q) => `<button type="button" class="chip" data-ask="${esc(q)}">${esc(q.length > 42 ? q.slice(0, 42) + '…' : q)}</button>`)
+            .join('');
+          bindChips();
+        })
+        .catch(() => {});
     })();
   </script>
 </body>

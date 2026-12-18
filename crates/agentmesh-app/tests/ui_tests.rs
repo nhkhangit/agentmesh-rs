@@ -230,5 +230,78 @@ async fn test_embedded_control_plane_ui_and_accessibility() {
         .iter()
         .any(|t| t["name"] == "public_order_api"));
 
+    // Verify v0.107.0 3-click wizard assets, widget.js, QR SVG, Sample CSV, Single-Item Quick Add & Guide Chatbot
+    assert!(landing_html.contains("./widget.js"));
+    assert!(docs_html.contains("./widget.js"));
+    assert!(html.contains("./widget.js"));
+    assert!(html.contains("tab-embed-web"));
+    assert!(html.contains("tab-embed-social"));
+
+    let widget_js = reqwest::get(format!("{base}/widget.js"))
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(widget_js.contains("attachShadow"));
+    assert!(widget_js.contains("/api/v1/guide-chat"));
+
+    let qr_resp = reqwest::get(format!("{base}/api/v1/workspace/qr.svg"))
+        .await
+        .unwrap();
+    assert_eq!(
+        qr_resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or(""),
+        "image/svg+xml; charset=utf-8"
+    );
+    let qr_svg = qr_resp.text().await.unwrap();
+    assert!(qr_svg.contains("<svg"));
+
+    let sample_csv = reqwest::get(format!("{base}/api/v1/workspace/sample.csv"))
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(sample_csv.contains("AO-SO-MI"));
+
+    let add_item_resp: serde_json::Value = client
+        .post(format!("{base}/api/v1/workspace/catalog/item"))
+        .json(&serde_json::json!({
+            "name": "Cà Phê Sữa Đá Sài Gòn",
+            "price_vnd": 35000
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(add_item_resp["item"]["name"], "Cà Phê Sữa Đá Sài Gòn");
+    assert!(add_item_resp["item"]["sku"]
+        .as_str()
+        .unwrap()
+        .starts_with("SP-"));
+
+    let guide_resp: serde_json::Value = client
+        .post(format!("{base}/api/v1/guide-chat"))
+        .header("X-Forwarded-Proto", "https")
+        .header("Host", "geometal.store")
+        .header("X-Forwarded-Prefix", "/agentmesh")
+        .json(&serde_json::json!({ "message": "Nhúng bot lên Website thế nào?" }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert!(guide_resp["reply"]
+        .as_str()
+        .unwrap()
+        .contains("https://geometal.store/agentmesh/widget.js"));
+
     server.abort();
 }

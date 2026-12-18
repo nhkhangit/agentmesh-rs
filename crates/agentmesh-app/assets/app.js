@@ -106,6 +106,28 @@
     if (drawer && drawer.matches(':popover-open')) drawer.hidePopover();
   }
 
+  function activateEmbedTab(tabKey) {
+    const tabs = Array.from(document.querySelectorAll('[data-embed-tab]'));
+    tabs.forEach((t) => {
+      const active = t.dataset.embedTab === tabKey;
+      t.setAttribute('aria-selected', active ? 'true' : 'false');
+      const panel = document.getElementById(`panel-${t.dataset.embedTab}`);
+      if (panel) panel.hidden = !active;
+    });
+  }
+
+  window.agentmeshJumpView = function (viewName, trigger) {
+    switchView(viewName);
+    if (viewName === 'workspace' && trigger) {
+      if (trigger === 'embed-web' || trigger === 'embed-social' || trigger === 'embed-iframe' || trigger === 'embed-mcp') {
+        activateEmbedTab(trigger);
+        document.getElementById('ws-step-2')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        document.getElementById('ws-step-1')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  };
+
   document.querySelectorAll('.nav-item').forEach((btn) => {
     btn.addEventListener('click', () => switchView(btn.dataset.view));
   });
@@ -395,10 +417,16 @@ let tools = client.list_mcp_tools().await?;`;
 
     // Workspace Catalog, KB, Custom REST Tools & BYOK LLM
     const pubBase = `${window.location.origin}${BASE}`;
+    const widgetEl = document.getElementById('ws-widget-code');
     const chatUrlEl = document.getElementById('ws-chat-url');
     const iframeEl = document.getElementById('ws-iframe-code');
+    const qrImg = document.getElementById('ws-qr-img');
+    const qrDl = document.getElementById('ws-qr-download');
+    if (widgetEl) widgetEl.textContent = `<script src="${pubBase}/widget.js" data-label="Chat với Shop" defer></` + 'script>';
     if (chatUrlEl) chatUrlEl.textContent = `${pubBase}/chat`;
     if (iframeEl) iframeEl.textContent = `<iframe src="${pubBase}/chat?embed=1" width="100%" height="560" style="border:0;border-radius:14px;"></iframe>`;
+    if (qrImg) qrImg.src = `${BASE}/api/v1/workspace/qr.svg?url=${encodeURIComponent(`${pubBase}/chat`)}`;
+    if (qrDl) qrDl.href = `${BASE}/api/v1/workspace/qr.svg?url=${encodeURIComponent(`${pubBase}/chat`)}`;
 
     const catBody = document.getElementById('ws-catalog-body');
     if (catBody) {
@@ -732,7 +760,7 @@ let tools = client.list_mcp_tools().await?;`;
       rail_biz: 'CHO QUẢN LÝ & KINH DOANH',
       rail_it: 'CHO KỸ THUẬT & IT',
       nav_overview: 'Bắt đầu nhanh',
-      nav_workspace: 'Dữ liệu Shop & CSV',
+      nav_workspace: 'Thiết lập Shop (3 Click)',
       nav_a2a: 'Hỏi Trợ lý AI',
       nav_workflows: 'Chờ bạn duyệt',
       nav_traces: 'Lịch sử AI xử lý',
@@ -745,7 +773,7 @@ let tools = client.list_mcp_tools().await?;`;
       hero_title: 'Đội ngũ Trợ lý AI hiểu rõ khách hàng, đơn hàng và quy định của riêng công ty bạn',
       hero_desc: 'Thay vì AI chỉ trả lời lý thuyết chung chung, hệ thống này nối AI vào Đơn hàng, Hồ sơ Khách hàng (CRM) và Tài liệu nội bộ để tự động chăm sóc khách, tư vấn bán hàng & nghe tổng đài — luôn có sếp duyệt trước khi thực hiện lệnh quan trọng.',
       hero_cta_try: 'Chạy thử 1 tình huống ngay (10 giây)',
-      hero_cta_ws: 'Nạp CSV Bảng giá & Mở Chat →',
+      hero_cta_ws: 'Thiết lập Bot 3 Click (Web / Zalo / QR) →',
       hero_cta_chat: 'Mở Khung Chat Khách (/chat)',
       hero_cta_install: 'Tải về chạy trên máy riêng',
       hero_cta_mcp: 'Cách cắm vào Claude / Cursor',
@@ -1012,10 +1040,12 @@ let tools = client.list_mcp_tools().await?;`;
   });
   document.getElementById('hero-mcp-btn')?.addEventListener('click', openMcpConfigModal);
 
-  // Workspace CSV, Presets, KB, BYOK LLM & Dynamic REST-to-MCP Studio Handlers
+  // Workspace CSV, 1-Click Presets, Quick Policies, Embed Tabs, BYOK LLM & REST-to-MCP Presets
   document.querySelectorAll('.ws-preset-btn').forEach((b) => {
     b.addEventListener('click', async () => {
       try {
+        document.querySelectorAll('.ws-preset-btn').forEach((btn) => btn.classList.remove('is-selected'));
+        b.classList.add('is-selected');
         const res = await apiPost('/api/v1/workspace/catalog/preset', { preset: b.dataset.presetId });
         showToast(`Đã nạp mẫu ${res.preset} (${res.catalog_count} SP, ${res.kb_count} quy định)`, 'ok');
         await refreshAll();
@@ -1025,16 +1055,120 @@ let tools = client.list_mcp_tools().await?;`;
     });
   });
 
+  document.querySelectorAll('.ws-quick-policy').forEach((b) => {
+    b.addEventListener('click', async () => {
+      try {
+        await apiPost('/api/v1/workspace/kb', { title: b.dataset.title, content: b.dataset.content });
+        showToast(`Đã thêm quy định: ${b.dataset.title}`, 'ok');
+        await refreshAll();
+      } catch (err) {
+        showToast(err.message, 'err');
+      }
+    });
+  });
+
+  document.getElementById('ws-item-add-btn')?.addEventListener('click', async () => {
+    try {
+      const name = document.getElementById('ws-item-name')?.value || '';
+      const price_vnd = Number(document.getElementById('ws-item-price')?.value || 0);
+      const stock = Number(document.getElementById('ws-item-stock')?.value || 20);
+      const res = await apiPost('/api/v1/workspace/catalog/item', { name, price_vnd, stock });
+      document.getElementById('ws-item-name').value = '';
+      document.getElementById('ws-item-price').value = '';
+      showToast(`Đã thêm món ${res.item.name} (${res.item.sku})`, 'ok');
+      await refreshAll();
+    } catch (err) {
+      showToast(err.message, 'err');
+    }
+  });
+
+  const embedTabs = Array.from(document.querySelectorAll('[data-embed-tab]'));
+  embedTabs.forEach((tab, idx) => {
+    tab.addEventListener('click', () => activateEmbedTab(tab.dataset.embedTab));
+    tab.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        const nextIdx = e.key === 'ArrowRight' ? (idx + 1) % embedTabs.length : (idx - 1 + embedTabs.length) % embedTabs.length;
+        const nextTab = embedTabs[nextIdx];
+        activateEmbedTab(nextTab.dataset.embedTab);
+        nextTab.focus();
+      }
+    });
+  });
+
   document.getElementById('ws-csv-file')?.addEventListener('change', (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
+      const csv = String(reader.result || '');
       const box = document.getElementById('ws-csv-input');
-      if (box) box.value = String(reader.result || '');
-      showToast(`Đã đọc file ${file.name} — bấm "Nạp vào Bảng giá"`, 'ok');
+      if (box) box.value = csv;
+      try {
+        const res = await apiPost('/api/v1/workspace/catalog/import-csv', { csv });
+        showToast(`Đã tự động nạp ${res.imported} sản phẩm từ ${file.name}`, 'ok');
+        await refreshAll();
+      } catch (err) {
+        showToast(`Lỗi đọc CSV ${file.name}: ${err.message}`, 'err');
+      }
     };
     reader.readAsText(file);
+  });
+
+  document.getElementById('ws-copy-widget-btn')?.addEventListener('click', () => {
+    navigator.clipboard?.writeText(document.getElementById('ws-widget-code')?.textContent || '');
+    showToast('Đã copy 1 dòng mã gắn Website (widget.js)', 'ok');
+  });
+
+  document.getElementById('ws-copy-chat-url-btn')?.addEventListener('click', () => {
+    navigator.clipboard?.writeText(document.getElementById('ws-chat-url')?.textContent || '');
+    showToast('Đã copy link Chat gửi Zalo / Facebook / TikTok', 'ok');
+  });
+
+  document.getElementById('ws-preview-widget-btn')?.addEventListener('click', () => {
+    if (window.AgentMeshWidget && typeof window.AgentMeshWidget.openCustomerPreview === 'function') {
+      window.AgentMeshWidget.openCustomerPreview();
+    } else {
+      window.open(`${BASE}/chat`, '_blank', 'noopener');
+    }
+  });
+
+  document.getElementById('ws-open-mcp-cfg-btn')?.addEventListener('click', openMcpConfigModal);
+
+  const CT_PRESETS = {
+    github: {
+      name: 'lookup_github_repo',
+      method: 'GET',
+      scope: 'read:*',
+      url: 'https://api.github.com/repos/{{owner}}/{{repo}}',
+      desc: 'Tra cứu stars, mô tả và ngôn ngữ của 1 GitHub repository',
+    },
+    httpbin: {
+      name: 'check_public_order_api',
+      method: 'GET',
+      scope: 'read:*',
+      url: 'https://httpbin.org/get?order={{order_id}}',
+      desc: 'Kiểm tra kết nối REST API đơn hàng trực tuyến (Live HTTP)',
+    },
+    erp: {
+      name: 'sync_crm_lead_note',
+      method: 'POST',
+      scope: 'crm:write',
+      url: 'https://httpbin.org/post',
+      desc: 'Ghi chú lịch sử chăm sóc khách hàng (yêu cầu scope ghi)',
+    },
+  };
+  document.querySelectorAll('.ct-preset-btn').forEach((b) => {
+    b.addEventListener('click', () => {
+      const p = CT_PRESETS[b.dataset.ctPreset];
+      if (!p) return;
+      document.getElementById('ct-name').value = p.name;
+      document.getElementById('ct-method').value = p.method;
+      document.getElementById('ct-scope').value = p.scope;
+      document.getElementById('ct-url').value = p.url;
+      document.getElementById('ct-desc').value = p.desc;
+      showToast(`Đã điền sẵn mẫu ${p.name} — bấm "+ Đăng ký MCP Tool"`, 'ok');
+    });
   });
 
   document.getElementById('ws-csv-btn')?.addEventListener('click', async () => {
