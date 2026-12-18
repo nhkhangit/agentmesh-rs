@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.107.1] - 2026-12-18
+- Fix embed tab [hidden] visibility, toast position above guide widget, and embedded chat bubble fit (`feature/fix-embed-tab-hidden-toast-and-widget-fit`)
+
 ## [v0.107.0] - 2026-12-18
 - Add 3-click setup wizard, embeddable floating widget.js, Zalo/QR destination picker, and interactive Guide Chatbot (`feature/three-click-embed-wizard-widget-and-guide-bot`)
 
