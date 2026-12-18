@@ -23,7 +23,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
+          - os: ubuntu-22.04
             bin: target/release/agentmesh
             asset: agentmesh-linux-x86_64
           - os: windows-latest
