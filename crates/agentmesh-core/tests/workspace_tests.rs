@@ -252,3 +252,40 @@ fn test_vietnamese_rag_csv_persistence_and_ssrf_guard() {
 
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn all_preset_visual_svgs_are_valid_xml() {
+    let slugs = [
+        "polo-01",
+        "jean-02",
+        "vay-03",
+        "size-chart",
+        "cf-muoi",
+        "ts-olong",
+        "cafe-menu",
+        "spa-skin-01",
+        "spa-mass-02",
+        "spa-guide",
+        "ent-seat-100",
+        "sme-starter",
+        "b2b-arch",
+    ];
+    for slug in slugs {
+        let svg = agentmesh_core::workspace::render_preset_visual_svg(slug)
+            .unwrap_or_else(|| panic!("missing preset svg for {slug}"));
+        assert!(svg.starts_with("<svg"), "{slug} does not start with <svg");
+        assert!(svg.ends_with("</svg>"), "{slug} does not end with </svg>");
+        for (idx, _) in svg.match_indices('&') {
+            let tail = &svg[idx..];
+            assert!(
+                tail.starts_with("&amp;")
+                    || tail.starts_with("&lt;")
+                    || tail.starts_with("&gt;")
+                    || tail.starts_with("&quot;")
+                    || tail.starts_with("&apos;"),
+                "unescaped '&' in {slug} SVG near: {}",
+                &tail[..tail.len().min(24)]
+            );
+        }
+    }
+}
