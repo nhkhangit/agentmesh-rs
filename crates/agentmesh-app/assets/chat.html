@@ -4,25 +4,32 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
-  <title>Trợ lý Khách hàng · AgentMesh-RS</title>
+  <title>Trợ lý Khách hàng · Hỗ trợ 24/7</title>
   <link rel="stylesheet" href="./assets/styles.css" />
   <style>
-    .chat-wrap { max-width: 820px; margin: 22px auto; padding: 0 14px 28px; display: flex; flex-direction: column; gap: 14px; min-height: calc(100vh - 96px); }
-    .chat-feed { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--card-shadow); min-height: 360px; max-height: 58vh; overflow-y: auto; }
-    .msg-row { display: flex; flex-direction: column; gap: 6px; max-width: 86%; }
+    .chat-wrap { max-width: 820px; margin: 18px auto; padding: 0 14px 20px; display: flex; flex-direction: column; gap: 12px; min-height: calc(100vh - 96px); }
+    .preview-bar { display: none; background: color-mix(in srgb, var(--amber) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--amber) 35%, transparent); border-radius: 10px; padding: 8px 12px; font-size: 12.5px; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    body.preview-mode .preview-bar { display: flex; }
+    .chat-feed { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--card-shadow); min-height: 360px; max-height: 60vh; overflow-y: auto; }
+    .msg-row { display: flex; flex-direction: column; gap: 6px; max-width: 88%; }
     .msg-row.user { align-self: flex-end; align-items: flex-end; }
     .msg-row.ai { align-self: flex-start; align-items: flex-start; }
-    .msg-bubble { padding: 12px 15px; border-radius: 14px; font-size: 14px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+    .msg-bubble { padding: 11px 14px; border-radius: 14px; font-size: 14px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
     .msg-row.user .msg-bubble { background: var(--cyan); color: var(--btn-primary-fg); border-bottom-right-radius: 4px; }
     .msg-row.ai .msg-bubble { background: var(--surface2); color: var(--text); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
     .msg-meta { font-size: 11.5px; color: var(--muted); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-    .prod-strip { display: flex; gap: 8px; flex-wrap: wrap; }
-    .prod-chip { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 11px; font-size: 12px; }
-    .chat-compose { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px; box-shadow: var(--card-shadow); display: flex; flex-direction: column; gap: 10px; }
+    .prod-strip { display: flex; gap: 8px; flex-wrap: wrap; width: 100%; }
+    .prod-chip { background: var(--surface); border: 1px solid var(--border); border-radius: 11px; padding: 10px 12px; font-size: 12.5px; display: flex; flex-direction: column; gap: 6px; min-width: 195px; flex: 1; }
+    .order-cta-btn { background: var(--cyan); color: #ffffff; border: 0; border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer; align-self: flex-start; }
+    .order-cta-btn:hover { opacity: 0.92; }
+    .inline-order-card { background: var(--surface); border: 1.5px solid var(--cyan); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 420px; }
+    .inline-order-card input { font-size: 13px; padding: 8px 10px; }
+    .chat-compose { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 11px; box-shadow: var(--card-shadow); display: flex; flex-direction: column; gap: 9px; }
     .chat-input-row { display: flex; gap: 8px; align-items: center; }
     .chat-input-row input { flex: 1; }
+    .chat-powered { text-align: center; font-size: 11px; color: var(--muted); opacity: 0.78; }
     body.embed-mode { overflow: hidden; }
-    body.embed-mode .topbar { display: none; }
+    body.embed-mode .topbar, body.embed-mode .chat-powered { display: none; }
     body.embed-mode .chat-wrap { margin: 0; padding: 10px; height: 100vh; min-height: 0; gap: 10px; }
     body.embed-mode .chat-feed { min-height: 0; max-height: none; flex: 1; padding: 12px; }
     body.embed-mode .chat-compose { padding: 10px; gap: 8px; }
@@ -32,28 +39,32 @@
 <body>
   <header class="topbar">
     <div class="topbar-left">
-      <a href="./" class="brand">
+      <div class="brand">
         <span class="brand-mark" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7"/><polyline points="3 7 12 12 21 7"/><line x1="12" y1="22" x2="12" y2="12"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
         </span>
-        <span class="brand-name">AgentMesh<span class="brand-rs">-RS</span></span>
-      </a>
-      <span class="pill pill-live" id="chat-mode-pill">Đang trả lời từ Dữ liệu Shop · Tự ẩn SĐT/Email</span>
+        <span class="brand-name" id="shop-brand-name">Trợ lý Cửa hàng</span>
+      </div>
+      <span class="pill pill-live" id="shop-tagline-pill">Tư vấn &amp; Đặt hàng 24/7</span>
     </div>
     <div class="topbar-right">
-      <a href="./app?view=workspace" class="btn-subtle top-nav-link">Quản lý Shop &amp; CSV</a>
-      <a href="./app" class="btn-primary">Mở Bảng Quản lý →</a>
-      <button type="button" class="icon-btn" id="theme-toggle-btn" aria-label="Toggle theme">
+      <span class="badge-chip badge-green" id="shop-hotline-pill">Hotline: 0909 888 123</span>
+      <button type="button" class="icon-btn" id="theme-toggle-btn" aria-label="Đổi giao diện Sáng / Tối">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
       </button>
     </div>
   </header>
 
   <main class="chat-wrap">
+    <div class="preview-bar" id="preview-bar">
+      <span><strong>Chế độ xem thử của Chủ Shop</strong> · Khách hàng bình thường sẽ chỉ thấy tên Shop, không thấy nút quản lý.</span>
+      <a href="./app?view=workspace" class="btn-subtle">← Quay lại Thiết lập Shop</a>
+    </div>
+
     <div class="chat-feed" id="chat-feed" aria-live="polite">
       <div class="msg-row ai">
-        <div class="msg-bubble">Xin chào! Mình là Trợ lý AI kết nối trực tiếp vào Bảng giá &amp; Quy định của cửa hàng. Bạn có thể hỏi giá sản phẩm, tồn kho, chính sách đổi trả/freeship, hoặc thử gửi SĐT / xin giảm giá để kiểm chứng lớp bảo vệ tự ẩn thông tin &amp; chờ Quản lý duyệt.</div>
-        <div class="msg-meta"><span class="badge-chip badge-green">Sẵn sàng · Dữ liệu thực từ Workspace</span></div>
+        <div class="msg-bubble" id="chat-greeting-bubble">Xin chào! Mình là Trợ lý AI của cửa hàng. Bạn cần hỏi giá sản phẩm, tồn kho, hay chính sách đổi trả &amp; giao hàng ạ?</div>
+        <div class="msg-meta"><span class="badge-chip badge-green">Phản hồi tự động · Bảo mật thông tin</span></div>
       </div>
     </div>
 
@@ -64,10 +75,11 @@
         <button type="button" class="chip" data-ask="Đơn của mình giao chậm, cho xin giảm giá 20% nhé, SĐT mình là 0909123456">Thử xin giảm giá 20% + SĐT</button>
       </div>
       <form class="chat-input-row" id="chat-form">
-        <input type="text" id="chat-input" placeholder="Nhập câu hỏi của khách hàng (tiếng Việt hoặc English)..." autocomplete="off" required />
+        <input type="text" id="chat-input" placeholder="Nhập câu hỏi của bạn (giá bán, size, giao hàng...)..." autocomplete="off" required />
         <button type="submit" class="btn-primary" id="chat-send-btn">Gửi câu hỏi →</button>
       </form>
     </div>
+    <div class="chat-powered">Hỗ trợ tự động 24/7 · Powered by AgentMesh-RS</div>
   </main>
 
   <script>
@@ -75,6 +87,7 @@
       const BASE = window.location.pathname.startsWith('/agentmesh') ? '/agentmesh' : '';
       const qs = new URLSearchParams(window.location.search);
       if (qs.get('embed') === '1') document.body.classList.add('embed-mode');
+      if (qs.get('preview') === '1') document.body.classList.add('preview-mode');
 
       function applyTheme(t) {
         const next = t === 'dark' ? 'dark' : 'light';
@@ -89,9 +102,12 @@
       });
 
       const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const fmtVnd = (n) => Number(n || 0).toLocaleString('vi-VN') + 'đ';
       const feed = document.getElementById('chat-feed');
       const input = document.getElementById('chat-input');
       const sendBtn = document.getElementById('chat-send-btn');
+      let currentHotline = '0909 888 123';
+      let currentShopName = 'Cửa hàng';
 
       function appendUser(text) {
         const row = document.createElement('div');
@@ -101,22 +117,81 @@
         feed.scrollTop = feed.scrollHeight;
       }
 
+      function openInlineOrderForm(sku, name, priceVnd) {
+        const row = document.createElement('div');
+        row.className = 'msg-row ai';
+        row.innerHTML = `
+          <form class="inline-order-card">
+            <strong style="font-size:13px;">Đặt mua / Tư vấn: ${esc(name)}</strong>
+            <div class="row-meta">Mã: <code>${esc(sku)}</code> · Giá: <strong>${fmtVnd(priceVnd)}</strong></div>
+            <input type="text" name="customer_name" placeholder="Tên của bạn (vd: Chị Minh)" required />
+            <input type="tel" name="phone" placeholder="Số điện thoại / Zalo để shop gọi chốt" required />
+            <input type="text" name="note" placeholder="Ghi chú thêm (size, màu, địa chỉ...)" />
+            <div class="action-row">
+              <button type="submit" class="btn-primary">Gửi yêu cầu đặt hàng →</button>
+              <button type="button" class="btn-subtle ord-cancel-btn">Đóng</button>
+            </div>
+          </form>
+        `;
+        feed.appendChild(row);
+        feed.scrollTop = feed.scrollHeight;
+        const form = row.querySelector('form');
+        row.querySelector('.ord-cancel-btn').addEventListener('click', () => row.remove());
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const btn = form.querySelector('button[type="submit"]');
+          btn.disabled = true;
+          try {
+            const payload = {
+              customer_name: form.customer_name.value,
+              phone: form.phone.value,
+              sku,
+              quantity: 1,
+              note: form.note.value,
+            };
+            const r = await fetch(`${BASE}/api/v1/workspace/orders`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+            });
+            const data = await r.json();
+            if (!r.ok) throw new Error(data.error || 'Không gửi được đơn');
+            const ord = data.order;
+            row.innerHTML = `
+              <div class="msg-bubble">Cảm ơn ${esc(ord.customer_name)}! ${esc(currentShopName)} đã tiếp nhận yêu cầu đặt hàng cho món <strong>${esc(ord.product_name)}</strong> (${fmtVnd(ord.price_vnd)}).\n• Mã đơn của bạn: <strong>${esc(ord.order_id)}</strong>\n• Hotline xác nhận: ${esc(currentHotline)}</div>
+              <div class="msg-meta"><span class="badge-chip badge-green">Đã gửi tới Chủ shop (${esc(ord.order_id)})</span></div>
+            `;
+          } catch (err) {
+            btn.disabled = false;
+            alert(err.message);
+          }
+        });
+      }
+
       function appendAi(res) {
         const row = document.createElement('div');
         row.className = 'msg-row ai';
         const prods = (res.matched_products || []).map((p) =>
-          `<div class="prod-chip"><strong>${esc(p.name)}</strong><br/>Mã: <code>${esc(p.sku)}</code> · Giá: <strong>${Number(p.price_vnd).toLocaleString('vi-VN')}đ</strong> · Tồn: ${p.stock}</div>`
+          `<div class="prod-chip">
+            <div><strong>${esc(p.name)}</strong><br/><span class="row-meta">Mã: <code>${esc(p.sku)}</code> · Giá: <strong>${fmtVnd(p.price_vnd)}</strong> · Còn: ${p.stock}</span></div>
+            <button type="button" class="order-cta-btn" data-order-sku="${esc(p.sku)}" data-order-name="${esc(p.name)}" data-order-price="${p.price_vnd}">Đặt mua / Tư vấn ngay →</button>
+          </div>`
         ).join('');
         const badges = [
-          `<span class="badge-chip badge-green">${esc(res.mode)} · ${res.latency_ms}ms</span>`,
-          res.pii_redacted > 0 ? `<span class="badge-chip badge-amber">Đã ẩn ${res.pii_redacted} SĐT/Email</span>` : '',
-          res.hitl_created ? `<span class="badge-chip badge-amber">Chờ Quản lý duyệt: ${esc(res.hitl_created)}</span>` : '',
+          `<span class="badge-chip badge-green">${res.mode === 'builtin-fast' ? 'Trả lời tức thì' : esc(res.mode)} · ${res.latency_ms}ms</span>`,
+          res.pii_redacted > 0 ? `<span class="badge-chip badge-amber">Đã che ${res.pii_redacted} SĐT/Email riêng tư</span>` : '',
+          res.hitl_created ? `<span class="badge-chip badge-amber">Đã chuyển Chủ shop duyệt: ${esc(res.hitl_created)}</span>` : '',
         ].filter(Boolean).join('');
         row.innerHTML = `
           <div class="msg-bubble">${esc(res.reply)}</div>
           ${prods ? `<div class="prod-strip">${prods}</div>` : ''}
           <div class="msg-meta">${badges}</div>
         `;
+        row.querySelectorAll('.order-cta-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            openInlineOrderForm(btn.dataset.orderSku, btn.dataset.orderName, btn.dataset.orderPrice);
+          });
+        });
         feed.appendChild(row);
         feed.scrollTop = feed.scrollHeight;
       }
@@ -153,7 +228,28 @@
       }
       bindChips();
 
-      // Hydrate quick suggestions dynamically from active shop catalog so non-tech users don't type
+      // Hydrate white-label Shop Profile & dynamic product suggestion chips
+      fetch(`${BASE}/api/v1/workspace/profile`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((p) => {
+          if (!p || !p.shop_name) return;
+          currentShopName = p.shop_name;
+          currentHotline = p.hotline || currentHotline;
+          document.title = `${p.shop_name} · Trợ lý Khách hàng`;
+          const bn = document.getElementById('shop-brand-name');
+          const tp = document.getElementById('shop-tagline-pill');
+          const hp = document.getElementById('shop-hotline-pill');
+          const gr = document.getElementById('chat-greeting-bubble');
+          if (bn) bn.textContent = p.shop_name;
+          if (tp && p.tagline) tp.textContent = p.tagline;
+          if (hp && p.hotline) hp.textContent = `Hotline: ${p.hotline}`;
+          if (gr && p.greeting) gr.textContent = p.greeting;
+          if (p.accent_color && p.accent_color.startsWith('#')) {
+            document.documentElement.style.setProperty('--cyan', p.accent_color);
+          }
+        })
+        .catch(() => {});
+
       fetch(`${BASE}/api/v1/workspace/catalog`)
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
