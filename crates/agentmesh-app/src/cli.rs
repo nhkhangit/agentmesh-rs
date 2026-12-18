@@ -161,9 +161,13 @@ pub async fn run_cli_from_args(args: &[String]) -> Result<(), String> {
             );
             Ok(())
         }
+        "--version" | "-V" | "version" => {
+            println!("agentmesh v{}", agentmesh_core::VERSION);
+            Ok(())
+        }
         "--help" | "-h" | "help" => {
             println!(
-                "AgentMesh-RS v{} CLI\n\nCommands:\n  serve [--port 8090] [--demo]\n  mcp-stdio [--profile cto-admin|ops-copilot|readonly-analyst]\n  doctor\n  call \"<prompt>\"\n  benchmark [--iters 500]\n  export-openapi",
+                "AgentMesh-RS v{} CLI\n\nCommands:\n  serve [--host 127.0.0.1] [--port 8090] [--data-dir PATH] [--demo] [--open]\n  mcp-stdio [--profile cto-admin|ops-copilot|readonly-analyst]\n  doctor\n  call \"<prompt>\"\n  benchmark [--iters 500]\n  export-openapi\n  version",
                 agentmesh_core::VERSION
             );
             Ok(())
