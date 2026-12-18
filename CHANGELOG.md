@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.101.0] - 2026-12-18
+- Add /agentmesh subpath support, Install Local dialog & endpoints, --open flag, and VPS deploy templates (`feature/subpath-hosting-and-local-installer`)
+
 ## [v0.100.0] - 2026-12-18
 - Cut 100th GitFlow minor release v0.100.0 GA for Pure-Rust Enterprise AI Fabric (`feature/release-v0-100-0-ga`)
 
