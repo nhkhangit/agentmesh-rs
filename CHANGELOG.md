@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.104.1] - 2026-12-18
+- Remove underlines on link buttons, refine mobile topbar CTA sizing, and show exact 67s video duration (`feature/landing-button-polish`)
+
 ## [v0.104.0] - 2026-12-18
 - Add dedicated Product Landing Page (/), Step-by-Step Docs Portal (/docs), /app Control Plane route, Vietnamese/English guides, and Nginx video media proxy (`feature/landing-page-docs-and-video`)
 
