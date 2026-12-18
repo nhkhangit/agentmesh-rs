@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.111.1] - 2026-12-18
+- Polish mobile topbar switcher fit (390px), single-line video chrome bar, live green dot preservation on i18n, and single-row hero CTAs (`feature/ui-visual-audit-polish-v111-1`)
+
 ## [v0.111.0] - 2026-12-18
 - Redesign UI/UX across Landing, Control Plane, Boutique Customer Chat, Docs & Widget (`Space Grotesk` + `Plus Jakarta Sans` + `JetBrains Mono`, aurora mesh Daylight & Obsidian themes, fix badge stretching & top-right toast placement, single-row branded channel tabs) and add dedicated subdomain Nginx blueprint `agentmesh.geometal.store` (`feature/dedicated-subdomain-and-expert-ui-redesign`)
 
