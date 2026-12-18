@@ -9,8 +9,8 @@
     <a href="https://github.com/nhkhangit/agentmesh-rs/actions/workflows/ci.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/nhkhangit/agentmesh-rs/ci.yml?branch=main&label=CI&style=flat-square" alt="CI" />
     </a>
-    <a href="https://github.com/nhkhangit/agentmesh-rs/releases/tag/v0.100.0">
-      <img src="https://img.shields.io/badge/release-v0.100.0-38bdf8?style=flat-square" alt="Release v0.100.0" />
+    <a href="https://github.com/nhkhangit/agentmesh-rs/releases/latest">
+      <img src="https://img.shields.io/badge/release-v0.104.0-38bdf8?style=flat-square" alt="Release v0.104.0" />
     </a>
     <a href="./LICENSE">
       <img src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square" alt="MIT License" />
@@ -22,7 +22,16 @@
 
 ---
 
-**AgentMesh-RS** connects your enterprise systems (**CRM, ERP, Hybrid RAG Knowledge Bases, Read-Only SQL, Helpdesk, OpenAPI/REST, Outbound Webhooks**) into governed **Multi-Agent (`A2A v1.0`)**, **Chatbot Control (`MCP 2025-03-26`)**, and **Real-Time Voice (`VAD + Barge-In`)** channels — packaged as a **`9.26 MiB` single binary**, a **Rust SDK (`agentmesh-sdk`)**, and an **embedded zero-CDN Control Plane UI**.
+**AgentMesh-RS** connects your enterprise systems (**CRM, ERP, Hybrid RAG Knowledge Bases, Read-Only SQL, Helpdesk, OpenAPI/REST, Outbound Webhooks**) into governed **Multi-Agent (`A2A v1.0`)**, **Chatbot Control (`MCP 2025-03-26`)**, and **Real-Time Voice (`VAD + Barge-In`)** channels — packaged as a **`~9.3 MiB` single binary**, a **Rust SDK (`agentmesh-sdk`)**, and an **embedded zero-CDN Control Plane UI**.
+
+### Live Product Portal, Video & Step-by-Step Guides
+
+| Resource | Link | Description |
+| :--- | :--- | :--- |
+| **Product Landing Page & Intro Video** | [**geometal.store/agentmesh/**](https://geometal.store/agentmesh/) | Plain-language overview, 1280×720 Vietnamese/captioned intro video, benchmarks & quick install |
+| **Live Interactive Control Plane App** | [**geometal.store/agentmesh/app**](https://geometal.store/agentmesh/app) | Live sandbox with 1-click guided business scenarios, MCP 26-tool playground, Voice WS & HITL queue |
+| **Step-by-Step Documentation Portal** | [**geometal.store/agentmesh/docs**](https://geometal.store/agentmesh/docs) | Interactive bilingual (VI / EN) walkthrough from 0 to production self-hosting |
+| **Markdown Guides (Repo)** | [`STEP_BY_STEP_GUIDE_VI.md`](./docs/STEP_BY_STEP_GUIDE_VI.md) · [`EN`](./docs/STEP_BY_STEP_GUIDE_EN.md) | Printable & GitHub-browsable step-by-step manuals |
 
 ---
 

@@ -22,7 +22,30 @@ async fn test_embedded_control_plane_ui_and_accessibility() {
     });
 
     let base = format!("http://{addr}");
-    let html = reqwest::get(format!("{base}/"))
+    let landing_html = reqwest::get(format!("{base}/"))
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(landing_html.contains("<video"));
+    assert!(landing_html.contains("agentmesh-intro.mp4"));
+    assert!(landing_html.contains("./app"));
+    assert!(landing_html.contains("./docs"));
+    assert!(landing_html.contains(r#"id="lang-toggle-btn""#));
+
+    let docs_html = reqwest::get(format!("{base}/docs"))
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(docs_html.contains(r#"id="docs-toc""#));
+    assert!(docs_html.contains("step-1"));
+    assert!(docs_html.contains("step-6"));
+    assert!(docs_html.contains("install.ps1"));
+
+    let html = reqwest::get(format!("{base}/app"))
         .await
         .unwrap()
         .text()

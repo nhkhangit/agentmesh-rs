@@ -646,6 +646,8 @@ let tools = client.list_mcp_tools().await?;`;
 
   const I18N = {
     vi: {
+      top_home: 'Giới thiệu',
+      top_docs: 'Hướng dẫn',
       top_cmd: 'Tìm nhanh',
       top_mcp: 'Cắm Chatbot (MCP)',
       top_install: 'Cài về máy',
@@ -727,6 +729,8 @@ let tools = client.list_mcp_tools().await?;`;
       dlg_install_sub: 'Không cần cài sẵn Rust: mở Terminal / PowerShell trên máy bạn và dán 1 dòng lệnh dưới đây để tải bản chạy trực tiếp:',
     },
     en: {
+      top_home: 'Overview',
+      top_docs: 'Guide',
       top_cmd: 'Command Palette',
       top_mcp: 'MCP Config',
       top_install: 'Install Local',

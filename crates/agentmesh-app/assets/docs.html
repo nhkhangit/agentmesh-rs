@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Hướng dẫn từng bước · AgentMesh-RS Documentation</title>
+  <link rel="stylesheet" href="./assets/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a href="./" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7"/><polyline points="3 7 12 12 21 7"/><line x1="12" y1="22" x2="12" y2="12"/></svg>
+        </span>
+        <span class="brand-name">AgentMesh<span class="brand-rs">-RS</span></span>
+      </a>
+      <span class="pill pill-live" data-i18n="doc_pill">Tài liệu Hướng dẫn Thực hành</span>
+    </div>
+    <div class="topbar-right">
+      <a href="./" class="btn-subtle top-nav-link" data-i18n="nav_landing">Giới thiệu &amp; Video</a>
+      <a href="./app" class="btn-primary" data-i18n="nav_open_app">Mở Live Demo App →</a>
+      <button type="button" class="btn-subtle lang-pill" id="lang-toggle-btn" aria-label="Switch language">EN</button>
+      <button type="button" class="icon-btn" id="theme-toggle-btn" aria-label="Toggle color theme" title="Toggle Obsidian / Daylight">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="docs-shell">
+    <aside class="docs-toc" id="docs-toc" aria-label="Documentation Sections">
+      <div class="rail-section" data-i18n="toc_head">MỤC LỤC TỪNG BƯỚC</div>
+      <div class="nav-list">
+        <a href="#step-0" class="nav-item" data-i18n="toc_0">0. Hiểu nhanh khái niệm</a>
+        <a href="#step-1" class="nav-item" data-i18n="toc_1">Bước 1 · Dùng thử trên Web</a>
+        <a href="#step-2" class="nav-item" data-i18n="toc_2">Bước 2 · Cài về máy Local</a>
+        <a href="#step-3" class="nav-item" data-i18n="toc_3">Bước 3 · Cắm Claude / Cursor</a>
+        <a href="#step-4" class="nav-item" data-i18n="toc_4">Bước 4 · Nối Dữ liệu Công ty</a>
+        <a href="#step-5" class="nav-item" data-i18n="toc_5">Bước 5 · Gọi bằng Code &amp; SDK</a>
+        <a href="#step-6" class="nav-item" data-i18n="toc_6">Bước 6 · Tự Host lên VPS</a>
+      </div>
+    </aside>
+
+    <main class="docs-content">
+      <div class="section-head">
+        <div>
+          <h1 data-i18n="doc_title">Hướng dẫn Từng Bước Sử dụng &amp; Triển khai AgentMesh-RS</h1>
+          <p class="sub" data-i18n="doc_sub">Đi từ người mới (chạy thử bằng 1 cú bấm trên trình duyệt) đến cài đặt local, cắm vào chatbot và tự host production lên VPS riêng.</p>
+        </div>
+        <div class="action-row">
+          <a href="./" class="btn-subtle" data-i18n="nav_landing">Giới thiệu &amp; Video</a>
+          <a href="./app" class="btn-primary" data-i18n="nav_open_app">Mở Live Demo App →</a>
+        </div>
+      </div>
+
+      <!-- STEP 0 -->
+      <article class="panel doc-card" id="step-0">
+        <span class="badge-chip badge-green" data-i18n="s0_badge">Bắt đầu · Không cần biết kỹ thuật</span>
+        <h2 data-i18n="s0_title">0. Giải thích dễ hiểu các thành phần trong sản phẩm</h2>
+        <div class="step-grid">
+          <div class="pillar-box">
+            <strong>Multi-Agent (A2A v1.0)</strong>
+            <span data-i18n="g_a2a">Thay vì 1 AI làm hết, 4 AI chuyên gia (CSKH, Nghiên cứu, Sales, Tuân thủ) tự phối hợp kiểm tra đơn hàng và trả lời chính xác.</span>
+          </div>
+          <div class="pillar-box">
+            <strong>MCP Chatbot Hub (26 Tools)</strong>
+            <span data-i18n="g_mcp">Cổng chuẩn quốc tế cho phép Claude Desktop, Cursor hay Windsurf bấm dùng 26 công cụ dữ liệu công ty theo đúng quyền Read/Write.</span>
+          </div>
+          <div class="pillar-box">
+            <strong>HITL Approval &amp; SHA-256</strong>
+            <span data-i18n="g_hitl">Mọi lệnh nhạy cảm (đền bù tiền SLA, sửa CRM) tự tạm dừng chờ sếp bấm Duyệt (Approve), và mọi thao tác đều ký hash chống sửa log.</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- STEP 1 -->
+      <article class="panel doc-card" id="step-1">
+        <span class="badge-chip">Bước 1 · 1 phút</span>
+        <h2 data-i18n="s1_title">Bước 1: Dùng thử ngay trên Live Web App (Không cần cài đặt)</h2>
+        <ol class="clean-list num-list">
+          <li data-i18n="s1_l1">Mở <code>https://geometal.store/agentmesh/app</code> (hoặc bấm nút "Mở Live Demo App →" ở góc trên bên phải).</li>
+          <li data-i18n="s1_l2">Chọn 1 trong 3 tình huống thực tế ở ngay đầu trang (ví dụ: <strong>Khách hỏi đơn hàng bị giao trễ ORD-1001</strong>) rồi bấm <strong>"Thử tình huống này →"</strong>.</li>
+          <li data-i18n="s1_l3">Xem AI tự tra hệ thống nào, mất bao nhiêu mili-giây và soạn câu trả lời hoàn chỉnh ngay bên dưới.</li>
+          <li data-i18n="s1_l4">Chuyển sang tab <strong>Quy trình &amp; Duyệt</strong> để thử bấm <em>Approve / Reject</em> lệnh đền bù SLA, hoặc tab <strong>Cắm Chatbot (MCP)</strong> chọn <code>readonly-analyst</code> để kiểm chứng cơ chế chặn ghi dữ liệu trái phép.</li>
+        </ol>
+      </article>
+
+      <!-- STEP 2 -->
+      <article class="panel doc-card" id="step-2">
+        <span class="badge-chip">Bước 2 · 30 giây</span>
+        <h2 data-i18n="s2_title">Bước 2: Cài đặt &amp; Chạy Local trên máy của bạn (Không cần cài Rust)</h2>
+        <p class="row-meta" data-i18n="s2_p">Mở PowerShell (Windows) hoặc Terminal (Linux/WSL2) và chạy đúng lệnh bên dưới. File nhị phân sẽ tự tải về và cấu hình PATH.</p>
+        <div class="subhead">Windows (PowerShell)</div>
+        <div class="code-block-wrap">
+          <pre class="code-surface mono" id="doc-win">irm https://geometal.store/agentmesh/install.ps1 | iex
+agentmesh serve --port 8090 --demo --open</pre>
+          <button type="button" class="btn-subtle copy-mini-btn" data-copy-target="doc-win">Copy</button>
+        </div>
+        <div class="subhead">Linux x86_64 / WSL2 Ubuntu</div>
+        <div class="code-block-wrap">
+          <pre class="code-surface mono" id="doc-lnx">curl -fsSL https://geometal.store/agentmesh/install.sh | sh
+agentmesh serve --port 8090 --demo --open</pre>
+          <button type="button" class="btn-subtle copy-mini-btn" data-copy-target="doc-lnx">Copy</button>
+        </div>
+        <div class="subhead" data-i18n="s2_mac">macOS / ARM64 (Biên dịch từ mã nguồn Rust) &amp; Kiểm tra sức khỏe</div>
+        <div class="code-block-wrap">
+          <pre class="code-surface mono" id="doc-mac">git clone https://github.com/nhkhangit/agentmesh-rs &amp;&amp; cd agentmesh-rs
+cargo run --release --bin agentmesh -- serve --port 8090 --demo --open
+# Kiểm tra CLI sau khi cài:
+agentmesh --version &amp;&amp; agentmesh doctor &amp;&amp; agentmesh benchmark --iters 500</pre>
+          <button type="button" class="btn-subtle copy-mini-btn" data-copy-target="doc-mac">Copy</button>
+        </div>
+      </article>
+
+      <!-- STEP 3 -->
+      <article class="panel doc-card" id="step-3">
+        <span class="badge-chip">Bước 3 · Kết nối Chatbot</span>
+        <h2 data-i18n="s3_title">Bước 3: Cắm vào Claude Desktop, Cursor, Windsurf hoặc Antigravity</h2>
+        <p class="row-meta" data-i18n="s3_p">Chọn chế độ <code>mcp-stdio</code> nếu chạy ngay trên máy bạn, hoặc <code>streamable-http</code> nếu kết nối vào VPS công ty:</p>
+        <div class="code-block-wrap">
+          <pre class="code-surface mono" id="doc-mcp">{
+  "mcpServers": {
+    "agentmesh-local-stdio": {
+      "command": "agentmesh",
+      "args": ["mcp-stdio", "--profile", "cto-admin"],
+      "env": { "AGENTMESH_TENANT": "acme-enterprise" }
+    },
+    "agentmesh-remote-http": {
+      "transport": "streamable-http",
+      "url": "https://geometal.store/agentmesh/mcp",
+      "headers": { "X-MCP-Profile": "ops-copilot" }
+    }
+  }
+}</pre>
+          <button type="button" class="btn-subtle copy-mini-btn" data-copy-target="doc-mcp">Copy</button>
+        </div>
+        <p class="row-meta" data-i18n="s3_note">Mẹo phân quyền: Đổi profile giữa <code>cto-admin</code> (toàn quyền), <code>ops-copilot</code> (vận hành) và <code>readonly-analyst</code> (chỉ đọc, tự động chặn mọi lệnh ghi).</p>
+      </article>
+
+      <!-- STEP 4 -->
+      <article class="panel doc-card" id="step-4">
+        <span class="badge-chip">Bước 4 · Dữ liệu Doanh nghiệp</span>
+        <h2 data-i18n="s4_title">Bước 4: Cấu hình dữ liệu thật (CRM, ERP, Hybrid RAG, HITL)</h2>
+        <p class="row-meta" data-i18n="s4_p">Tất cả adapter trong <code>crates/agentmesh-core/src/adapters/</code> triển khai trait chuẩn để bạn thay bằng PostgreSQL, SAP/Odoo, Salesforce hoặc kho tài liệu nội bộ mà không cần sửa UI hay lớp điều phối AI. Các thao tác ghi đều đi qua <strong>Dry-Run Diff</strong> và <strong>HITL Approval Gate</strong>.</p>
+      </article>
+
+      <!-- STEP 5 -->
+      <article class="panel doc-card" id="step-5">
+        <span class="badge-chip">Bước 5 · Dành cho Developer</span>
+        <h2 data-i18n="s5_title">Bước 5: Tích hợp bằng Code (Rust SDK, HTTP JSON-RPC &amp; Voice WebSocket)</h2>
+        <div class="subhead">Rust SDK (In-Process Embedded hoặc Remote Client)</div>
+        <div class="code-block-wrap">
+          <pre class="code-surface mono" id="doc-sdk">use agentmesh_sdk::{AgentMeshClient, EmbeddedAgentMesh};
+
+let mesh = EmbeddedAgentMesh::boot(true)?;
+let res = mesh.ask_agents("Check ORD-1001 SLA")?;
+
+let client = AgentMeshClient::connect("https://geometal.store/agentmesh");
+let tools = client.list_mcp_tools().await?;</pre>
+          <button type="button" class="btn-subtle copy-mini-btn" data-copy-target="doc-sdk">Copy</button>
+        </div>
+        <div class="subhead">HTTP JSON-RPC (A2A &amp; MCP)</div>
+        <div class="code-block-wrap">
+          <pre class="code-surface mono" id="doc-curl">curl -X POST https://geometal.store/agentmesh/a2a/jsonrpc \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"message/send","params":{"prompt":"Check order ORD-1001 SLA"}}'
+
+curl -X POST https://geometal.store/agentmesh/mcp \
+  -H "Content-Type: application/json" -H "X-MCP-Profile: cto-admin" \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"erp_lookup_order","arguments":{"order_id":"ORD-1001"}}}'</pre>
+          <button type="button" class="btn-subtle copy-mini-btn" data-copy-target="doc-curl">Copy</button>
+        </div>
+      </article>
+
+      <!-- STEP 6 -->
+      <article class="panel doc-card" id="step-6">
+        <span class="badge-chip badge-green">Bước 6 · Production Self-Host</span>
+        <h2 data-i18n="s6_title">Bước 6: Tự Host Production lên VPS riêng (Systemd + Nginx HTTPS)</h2>
+        <div class="code-block-wrap">
+          <pre class="code-surface mono" id="doc-vps">sudo mkdir -p /opt/agentmesh-rs/data /opt/agentmesh-rs/media
+curl -fsSL https://github.com/nhkhangit/agentmesh-rs/releases/latest/download/agentmesh-linux-x86_64 -o /opt/agentmesh-rs/agentmesh
+chmod +x /opt/agentmesh-rs/agentmesh
+# Gắn file deploy/systemd/agentmesh-rs.service &amp; deploy/nginx/agentmesh-subpath.conf
+sudo systemctl daemon-reload &amp;&amp; sudo systemctl enable --now agentmesh-rs
+sudo nginx -t &amp;&amp; sudo systemctl reload nginx</pre>
+          <button type="button" class="btn-subtle copy-mini-btn" data-copy-target="doc-vps">Copy</button>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const BASE = window.location.pathname.startsWith('/agentmesh') ? '/agentmesh' : '';
+      document.getElementById('theme-toggle-btn')?.addEventListener('click', () => {
+        const html = document.documentElement;
+        html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark';
+      });
+      document.querySelectorAll('.copy-mini-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = document.getElementById(btn.dataset.copyTarget);
+          if (!target) return;
+          navigator.clipboard?.writeText(target.textContent.trim());
+          const prev = btn.textContent;
+          btn.textContent = 'Copied!';
+          setTimeout(() => { btn.textContent = prev; }, 1600);
+        });
+      });
+
+      const pub = `${window.location.origin}${BASE}`;
+      const winEl = document.getElementById('doc-win');
+      const lnxEl = document.getElementById('doc-lnx');
+      if (winEl) winEl.textContent = `irm ${pub}/install.ps1 | iex\nagentmesh serve --port 8090 --demo --open`;
+      if (lnxEl) lnxEl.textContent = `curl -fsSL ${pub}/install.sh | sh\nagentmesh serve --port 8090 --demo --open`;
+
+      const DICT = {
+        vi: {
+          doc_pill: 'Tài liệu Hướng dẫn Thực hành',
+          nav_landing: 'Giới thiệu & Video',
+          nav_open_app: 'Mở Live Demo App →',
+          toc_head: 'MỤC LỤC TỪNG BƯỚC',
+          toc_0: '0. Hiểu nhanh khái niệm',
+          toc_1: 'Bước 1 · Dùng thử trên Web',
+          toc_2: 'Bước 2 · Cài về máy Local',
+          toc_3: 'Bước 3 · Cắm Claude / Cursor',
+          toc_4: 'Bước 4 · Nối Dữ liệu Công ty',
+          toc_5: 'Bước 5 · Gọi bằng Code & SDK',
+          toc_6: 'Bước 6 · Tự Host lên VPS',
+          doc_title: 'Hướng dẫn Từng Bước Sử dụng & Triển khai AgentMesh-RS',
+          doc_sub: 'Đi từ người mới (chạy thử bằng 1 cú bấm trên trình duyệt) đến cài đặt local, cắm vào chatbot và tự host production lên VPS riêng.',
+          s0_badge: 'Bắt đầu · Không cần biết kỹ thuật',
+          s0_title: '0. Giải thích dễ hiểu các thành phần trong sản phẩm',
+          g_a2a: 'Thay vì 1 AI làm hết, 4 AI chuyên gia (CSKH, Nghiên cứu, Sales, Tuân thủ) tự phối hợp kiểm tra đơn hàng và trả lời chính xác.',
+          g_mcp: 'Cổng chuẩn quốc tế cho phép Claude Desktop, Cursor hay Windsurf bấm dùng 26 công cụ dữ liệu công ty theo đúng quyền Read/Write.',
+          g_hitl: 'Mọi lệnh nhạy cảm (đền bù tiền SLA, sửa CRM) tự tạm dừng chờ sếp bấm Duyệt (Approve), và mọi thao tác đều ký hash chống sửa log.',
+          s1_title: 'Bước 1: Dùng thử ngay trên Live Web App (Không cần cài đặt)',
+          s2_title: 'Bước 2: Cài đặt & Chạy Local trên máy của bạn (Không cần cài Rust)',
+          s2_p: 'Mở PowerShell (Windows) hoặc Terminal (Linux/WSL2) và chạy đúng lệnh bên dưới. File nhị phân sẽ tự tải về và cấu hình PATH.',
+          s2_mac: 'macOS / ARM64 (Biên dịch từ mã nguồn Rust) & Kiểm tra sức khỏe',
+          s3_title: 'Bước 3: Cắm vào Claude Desktop, Cursor, Windsurf hoặc Antigravity',
+          s3_note: 'Mẹo phân quyền: Đổi profile giữa cto-admin (toàn quyền), ops-copilot (vận hành) và readonly-analyst (chỉ đọc, tự động chặn mọi lệnh ghi).',
+          s4_title: 'Bước 4: Cấu hình dữ liệu thật (CRM, ERP, Hybrid RAG, HITL)',
+          s5_title: 'Bước 5: Tích hợp bằng Code (Rust SDK, HTTP JSON-RPC & Voice WebSocket)',
+          s6_title: 'Bước 6: Tự Host Production lên VPS riêng (Systemd + Nginx HTTPS)',
+        },
+        en: {
+          doc_pill: 'Step-by-Step Guide',
+          nav_landing: 'Overview & Video',
+          nav_open_app: 'Open Live Demo App →',
+          toc_head: 'DOCUMENTATION STEPS',
+          toc_0: '0. Core Concepts',
+          toc_1: 'Step 1 · Try Web App',
+          toc_2: 'Step 2 · Install Locally',
+          toc_3: 'Step 3 · Connect Chatbots',
+          toc_4: 'Step 4 · Company Adapters',
+          toc_5: 'Step 5 · Rust SDK & API',
+          toc_6: 'Step 6 · Self-Host on VPS',
+          doc_title: 'Step-by-Step User & Deployment Guide for AgentMesh-RS',
+          doc_sub: 'Start with a 1-click browser demo, install locally on Windows/Linux, wire into Claude or Cursor, and deploy to your own VPS.',
+          s0_badge: 'Getting Started · Zero Jargon',
+          s0_title: '0. Plain-Language Overview of What Each Module Does',
+          g_a2a: 'Four specialist agents (Customer Care, Research, Sales, Compliance) collaborate automatically and cite real company records.',
+          g_mcp: 'Standard MCP 2025-03-26 gateway letting Claude Desktop, Cursor, or Windsurf run 26 scoped enterprise tools safely.',
+          g_hitl: 'Sensitive mutations pause for human Approve/Reject with diff previews, while every hop is locked in a SHA-256 audit chain.',
+          s1_title: 'Step 1: Try Live on the Web App (Zero Setup)',
+          s2_title: 'Step 2: Install & Run Locally in One Command (No Rust Required)',
+          s2_p: 'Run the command for your OS below. Prebuilt binaries download cleanly and start the local UI at 127.0.0.1:8090.',
+          s2_mac: 'macOS / ARM64 (Build from Source) & CLI Health Checks',
+          s3_title: 'Step 3: Connect Claude Desktop, Cursor, Windsurf, or Antigravity',
+          s3_note: 'RBAC Tip: Switch profiles between cto-admin, ops-copilot, and readonly-analyst (blocks write tools automatically).',
+          s4_title: 'Step 4: Wire Your Own Enterprise Data (CRM, ERP, Hybrid RAG, HITL)',
+          s5_title: 'Step 5: Integrate Programmatically (Rust SDK, JSON-RPC & Voice WS)',
+          s6_title: 'Step 6: Self-Host Production on Your Own VPS (Systemd + Nginx HTTPS)',
+        },
+      };
+
+      let lang = 'vi';
+      function setLang(next) {
+        lang = next === 'en' ? 'en' : 'vi';
+        document.documentElement.lang = lang;
+        const d = DICT[lang];
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const k = el.getAttribute('data-i18n');
+          if (d[k]) el.textContent = d[k];
+        });
+        const btn = document.getElementById('lang-toggle-btn');
+        if (btn) btn.textContent = lang === 'vi' ? 'EN' : 'VI';
+        try { localStorage.setItem('am_lang', lang); } catch (_) {}
+      }
+
+      document.getElementById('lang-toggle-btn')?.addEventListener('click', () => {
+        setLang(lang === 'vi' ? 'en' : 'vi');
+      });
+
+      const qs = new URLSearchParams(window.location.search);
+      const qLang = qs.get('lang');
+      let saved = 'vi';
+      try { saved = localStorage.getItem('am_lang') || 'vi'; } catch (_) {}
+      setLang(qLang === 'en' || qLang === 'vi' ? qLang : saved);
+    })();
+  </script>
+</body>
+</html>
