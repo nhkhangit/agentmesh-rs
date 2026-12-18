@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.103.0] - 2026-12-18
+- Add plain-language VI/EN onboarding hero, 3 guided 1-click scenarios, in-place results, and plain nav labels (`feature/first-time-user-onboarding-vi-en`)
+
 ## [v0.102.0] - 2026-12-18
 - Fix 9 real-user QA issues across MCP playground, light-mode contrast, live WS voice streaming, feature toggles, A2A eval keywords, and installer guards (`feature/real-user-ux-polish-and-ws`)
 
