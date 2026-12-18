@@ -1,16 +1,16 @@
 # GitHub Actions workflow
-name: Release Binaries (v0.100.0)
+name: Release Binaries
 
 on:
   push:
     tags:
-      - "v0.100.0"
+      - "v0.*"
   workflow_dispatch:
     inputs:
       tag:
         description: "Release tag to attach binaries to"
         required: true
-        default: "v0.100.0"
+        default: "v0.101.0"
 
 permissions:
   contents: write

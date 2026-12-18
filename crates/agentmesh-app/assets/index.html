@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
   <title>AgentMesh-RS — Enterprise AI Control Plane</title>
-  <link rel="stylesheet" href="/assets/styles.css" />
+  <link rel="stylesheet" href="./assets/styles.css" />
 </head>
 <body>
   <header class="topbar">
@@ -13,7 +13,7 @@
       <button type="button" class="icon-btn mobile-only" popovertarget="mobile-nav" aria-label="Open navigation menu">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
       </button>
-      <a href="/" class="brand">
+      <a href="./" class="brand">
         <span class="brand-mark" aria-hidden="true">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7"/><polyline points="3 7 12 12 21 7"/><line x1="12" y1="22" x2="12" y2="12"/></svg>
         </span>
@@ -31,6 +31,7 @@
         <kbd>Ctrl+K</kbd>
       </button>
       <button type="button" class="btn-subtle" id="open-mcp-modal-btn">MCP Config</button>
+      <button type="button" class="btn-primary" id="open-install-modal-btn">Install Local</button>
       <button type="button" class="icon-btn" id="theme-toggle-btn" aria-label="Toggle color theme" title="Toggle Obsidian / Daylight">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
       </button>
@@ -43,6 +44,9 @@
       <button type="button" class="icon-btn" popovertarget="mobile-nav" popovertargetaction="hide" aria-label="Close menu">✕</button>
     </div>
     <div class="nav-list" id="mobile-nav-list"></div>
+    <div style="margin-top:12px;">
+      <button type="button" class="btn-primary" id="mobile-install-btn" style="width:100%;">Install Local</button>
+    </div>
   </nav>
 
   <div class="shell">
@@ -118,6 +122,7 @@
           </div>
           <div class="head-actions">
             <button type="button" class="btn-primary" id="quick-dispatch-btn">Run Live Scenario</button>
+            <button type="button" class="btn-subtle" id="overview-install-btn">Download / Run Local</button>
             <button type="button" class="btn-subtle" id="refresh-all-btn">Sync State</button>
           </div>
         </div>
@@ -447,6 +452,32 @@ let tools = client.list_mcp_tools().await?;</pre>
     </div>
   </dialog>
 
-  <script src="/assets/app.js"></script>
+  <!-- Native Install Local Dialog -->
+  <dialog id="install-local-dialog" closedby="any" aria-labelledby="install-dlg-title">
+    <div class="dialog-box">
+      <div class="dialog-head">
+        <h1 id="install-dlg-title">Install &amp; Run AgentMesh-RS Locally</h1>
+        <form method="dialog"><button type="submit" class="icon-btn" aria-label="Close">✕</button></form>
+      </div>
+      <p class="sub">Run this entire 50-feature Pure-Rust platform + Control Plane UI + MCP Stdio locally on your machine with one command:</p>
+      <div class="subhead">Windows (PowerShell)</div>
+      <pre id="install-ps-cmd" class="code-surface mono">irm https://geometal.store/agentmesh/install.ps1 | iex</pre>
+      <div class="subhead">Linux / macOS (Terminal)</div>
+      <pre id="install-sh-cmd" class="code-surface mono">curl -fsSL https://geometal.store/agentmesh/install.sh | sh</pre>
+      <div class="subhead">Direct Single-Binary Downloads</div>
+      <div class="action-row">
+        <a class="btn-subtle" href="https://github.com/nhkhangit/agentmesh-rs/releases/latest/download/agentmesh-windows-x86_64.exe" target="_blank" rel="noopener">Windows (.exe · 6.9 MB)</a>
+        <a class="btn-subtle" href="https://github.com/nhkhangit/agentmesh-rs/releases/latest/download/agentmesh-linux-x86_64" target="_blank" rel="noopener">Linux x86_64 (9.3 MB)</a>
+        <a class="btn-subtle" href="https://github.com/nhkhangit/agentmesh-rs" target="_blank" rel="noopener">GitHub Source (MIT)</a>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn-primary" id="copy-install-ps-btn">Copy PowerShell</button>
+        <button type="button" class="btn-subtle" id="copy-install-sh-btn">Copy Bash</button>
+        <form method="dialog"><button type="submit" class="btn-subtle">Close</button></form>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="./assets/app.js"></script>
 </body>
 </html>
