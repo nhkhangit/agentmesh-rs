@@ -2,6 +2,9 @@
 
 All minor versions (`v0.1.0` through `v0.100.0`) follow strict GitFlow (`feature/*` -> `develop` -> `release/v*` -> `main` + annotated tag -> back-merge `develop`).
 
+## [v0.101.1] - 2026-12-18
+- Copy scripts directory into Docker builder image so embedded installers compile cleanly in CI (`feature/docker-copy-scripts`)
+
 ## [v0.101.0] - 2026-12-18
 - Add /agentmesh subpath support, Install Local dialog & endpoints, --open flag, and VPS deploy templates (`feature/subpath-hosting-and-local-installer`)
 
