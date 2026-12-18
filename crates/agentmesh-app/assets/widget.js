@@ -28,32 +28,32 @@
   const BASE = resolveBase();
   const host = document.createElement('div');
   host.id = 'agentmesh-widget-host';
-  host.style.cssText = 'position:fixed;bottom:18px;right:18px;z-index:2147483000;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;';
+  host.style.cssText = 'position:fixed;bottom:18px;right:18px;z-index:2147483000;font-family:"Plus Jakarta Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;';
   document.body.appendChild(host);
 
   const shadow = host.attachShadow({ mode: 'open' });
   shadow.innerHTML = `
     <style>
-      :host { all: initial; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #0f172a; }
+      :host { all: initial; font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #0f172a; }
       * { box-sizing: border-box; }
       .wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
       .panel {
-        width: min(390px, calc(100vw - 24px));
+        width: min(392px, calc(100vw - 24px));
         height: min(560px, calc(100vh - 96px));
         background: #ffffff;
         color: #0f172a;
-        border: 1px solid #cbd5e1;
-        border-radius: 18px;
-        box-shadow: 0 22px 48px rgba(15, 23, 42, 0.22);
+        border: 1px solid rgba(15, 23, 42, 0.12);
+        border-radius: 20px;
+        box-shadow: 0 24px 54px -12px rgba(15, 23, 42, 0.28);
         display: none;
         flex-direction: column;
         overflow: hidden;
       }
       .panel.open { display: flex; }
       .panel-head {
-        background: linear-gradient(135deg, #0284c7, #0ea5e9);
+        background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
         color: #ffffff;
-        padding: 12px 14px;
+        padding: 13px 15px;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -61,37 +61,38 @@
       }
       .head-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
       .head-title strong { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .head-title span { font-size: 11.5px; opacity: 0.9; }
+      .head-title span { font-size: 11.5px; opacity: 0.92; }
       .close-btn {
         background: rgba(255,255,255,0.2);
         color: #ffffff;
         border: 0;
-        width: 30px;
-        height: 30px;
+        width: 32px;
+        height: 32px;
         border-radius: 999px;
         cursor: pointer;
-        font-size: 15px;
+        font-size: 14px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
       }
-      .close-btn:hover { background: rgba(255,255,255,0.32); }
+      .close-btn:hover { background: rgba(255,255,255,0.34); }
       .feed {
         flex: 1;
         overflow-y: auto;
-        padding: 12px;
+        padding: 13px;
         display: flex;
         flex-direction: column;
         gap: 10px;
-        background: #f8fafc;
+        background: #f6f8fc;
+        scrollbar-width: thin;
       }
       .msg {
         max-width: 90%;
-        padding: 10px 12px;
-        border-radius: 13px;
+        padding: 10px 13px;
+        border-radius: 14px;
         font-size: 13px;
-        line-height: 1.5;
+        line-height: 1.52;
         white-space: pre-wrap;
         word-break: break-word;
       }
@@ -101,16 +102,17 @@
         border: 1px solid #e2e8f0;
         color: #0f172a;
         border-bottom-left-radius: 4px;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
       }
       .msg.user {
         align-self: flex-end;
-        background: #0284c7;
+        background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
         color: #ffffff;
         border-bottom-right-radius: 4px;
       }
-      .actions-row, .chips-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+      .actions-row, .chips-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
       .action-btn {
-        background: #0284c7;
+        background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
         color: #ffffff;
         border: 0;
         border-radius: 9px;
@@ -123,11 +125,11 @@
         align-items: center;
         gap: 4px;
       }
-      .action-btn:hover { background: #0369a1; }
+      .action-btn:hover { filter: brightness(1.08); }
       .chip-btn {
-        background: #eff6ff;
-        color: #0369a1;
-        border: 1px solid #bae6fd;
+        background: #eef2ff;
+        color: #3730a3;
+        border: 1px solid #c7d2fe;
         border-radius: 999px;
         padding: 6px 10px;
         font-size: 11.5px;
@@ -135,31 +137,31 @@
         cursor: pointer;
         text-align: left;
       }
-      .chip-btn:hover { background: #dbeafe; }
+      .chip-btn:hover { background: #e0e7ff; }
       .compose {
         padding: 10px;
         background: #ffffff;
         border-top: 1px solid #e2e8f0;
         display: flex;
-        gap: 6px;
+        gap: 7px;
       }
       .compose input {
         flex: 1;
         border: 1px solid #cbd5e1;
         border-radius: 10px;
-        padding: 8px 10px;
+        padding: 8px 11px;
         font-size: 13px;
         color: #0f172a;
         background: #ffffff;
         min-width: 0;
       }
-      .compose input:focus { outline: 2px solid #0284c7; border-color: #0284c7; }
+      .compose input:focus { outline: 2px solid #2563eb; border-color: #2563eb; }
       .compose button {
-        background: #0284c7;
+        background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
         color: #ffffff;
         border: 0;
         border-radius: 10px;
-        padding: 8px 13px;
+        padding: 8px 14px;
         font-size: 13px;
         font-weight: 600;
         cursor: pointer;
@@ -167,11 +169,11 @@
       }
       .launcher-row { display: flex; gap: 8px; align-items: center; }
       .launcher {
-        min-height: 48px;
-        padding: 0 16px;
+        min-height: 46px;
+        padding: 0 17px;
         border-radius: 999px;
-        border: 0;
-        background: #0284c7;
+        border: 1px solid rgba(255,255,255,0.22);
+        background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
         color: #ffffff;
         font-size: 13.5px;
         font-weight: 700;
@@ -179,11 +181,12 @@
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        box-shadow: 0 10px 26px rgba(2, 132, 199, 0.36);
+        box-shadow: 0 12px 28px -6px rgba(37, 99, 235, 0.5);
         white-space: nowrap;
+        transition: transform 140ms ease, filter 140ms ease;
       }
-      .launcher:hover { background: #0369a1; }
-      .launcher.preview-pill { background: #0f766e; box-shadow: 0 10px 24px rgba(15, 118, 110, 0.32); }
+      .launcher:hover { filter: brightness(1.08); transform: translateY(-1px); }
+      .launcher:active { transform: scale(0.98); }
       .launcher svg { flex-shrink: 0; }
       iframe { width: 100%; height: 100%; border: 0; flex: 1; background: #ffffff; }
       @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
@@ -201,7 +204,7 @@
       </section>
       <div class="launcher-row">
         <button type="button" class="launcher" id="am-launcher" aria-expanded="false" aria-controls="am-panel">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
           <span id="am-launcher-label">${customLabel}</span>
         </button>
       </div>
@@ -337,7 +340,7 @@
       });
       appendGuideBot({
         reply:
-          'Chào bạn! Mình là Trợ lý Hướng dẫn dùng AgentMesh-RS.\nBạn muốn biết gắn bot lên Website, Zalo/Facebook/QR hay cách nạp sản phẩm nhanh bằng 3 Click? Bấm 1 câu bên dưới nhé:',
+          'Chào bạn! Mình là Trợ lý Hướng dẫn dùng AgentMesh-RS.\nBạn muốn biết gắn bot lên Zalo, Facebook Messenger, Telegram hay cách nạp sản phẩm nhanh bằng 3 Click? Bấm 1 câu bên dưới nhé:',
         actions: [],
         quick_replies: [
           'Không có website dùng Zalo sao?',

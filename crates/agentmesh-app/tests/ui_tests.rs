@@ -485,5 +485,67 @@ async fn test_embedded_control_plane_ui_and_accessibility() {
         .iter()
         .any(|p| p["sku"] == "POLO-01"));
 
+    // Verify Dedicated Subdomain URL generation (Host: agentmesh.geometal.store, no X-Forwarded-Prefix)
+    let sub_mcp_cfg: serde_json::Value = client
+        .get(format!("{base}/api/v1/mcp/configs"))
+        .header("X-Forwarded-Proto", "https")
+        .header("Host", "agentmesh.geometal.store")
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(
+        sub_mcp_cfg["http_cursor_windsurf_antigravity"]["mcpServers"]["agentmesh-rs-http"]["url"],
+        "https://agentmesh.geometal.store/mcp"
+    );
+
+    let sub_tg: serde_json::Value = client
+        .get(format!("{base}/api/v1/integrations/telegram"))
+        .header("X-Forwarded-Proto", "https")
+        .header("Host", "agentmesh.geometal.store")
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(
+        sub_tg["webhook_url"],
+        "https://agentmesh.geometal.store/api/v1/webhooks/telegram"
+    );
+
+    let sub_fb: serde_json::Value = client
+        .get(format!("{base}/api/v1/integrations/facebook"))
+        .header("X-Forwarded-Proto", "https")
+        .header("Host", "agentmesh.geometal.store")
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(
+        sub_fb["webhook_url"],
+        "https://agentmesh.geometal.store/api/v1/webhooks/facebook"
+    );
+
+    let sub_guide: serde_json::Value = client
+        .post(format!("{base}/api/v1/guide-chat"))
+        .header("X-Forwarded-Proto", "https")
+        .header("Host", "agentmesh.geometal.store")
+        .json(&serde_json::json!({ "message": "Nhúng bot lên Website thế nào?" }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert!(sub_guide["reply"]
+        .as_str()
+        .unwrap()
+        .contains("https://agentmesh.geometal.store/widget.js"));
+
     server.abort();
 }

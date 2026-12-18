@@ -10,27 +10,28 @@
       <img src="https://img.shields.io/github/actions/workflow/status/nhkhangit/agentmesh-rs/ci.yml?branch=main&label=CI&style=flat-square" alt="CI" />
     </a>
     <a href="https://github.com/nhkhangit/agentmesh-rs/releases/latest">
-      <img src="https://img.shields.io/badge/release-v0.104.0-38bdf8?style=flat-square" alt="Release v0.104.0" />
+      <img src="https://img.shields.io/badge/release-v0.111.0-38bdf8?style=flat-square" alt="Release v0.111.0" />
     </a>
     <a href="./LICENSE">
       <img src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square" alt="MIT License" />
     </a>
     <img src="https://img.shields.io/badge/rust-100%25%20Pure%20Rust-f59e0b?style=flat-square" alt="Pure Rust" />
-    <img src="https://img.shields.io/badge/GitFlow-100%20minor%20releases-0ea5e9?style=flat-square" alt="GitFlow 100 Releases" />
+    <img src="https://img.shields.io/badge/GitFlow-111%2B%20releases-0ea5e9?style=flat-square" alt="GitFlow Releases" />
   </p>
 </div>
 
 ---
 
-**AgentMesh-RS** connects your enterprise systems (**CRM, ERP, Hybrid RAG Knowledge Bases, Read-Only SQL, Helpdesk, OpenAPI/REST, Outbound Webhooks**) into governed **Multi-Agent (`A2A v1.0`)**, **Chatbot Control (`MCP 2025-03-26`)**, and **Real-Time Voice (`VAD + Barge-In`)** channels — packaged as a **`~9.3 MiB` single binary**, a **Rust SDK (`agentmesh-sdk`)**, and an **embedded zero-CDN Control Plane UI**.
+**AgentMesh-RS** connects your enterprise systems (**CRM, ERP, Hybrid RAG Knowledge Bases, Read-Only SQL, Helpdesk, OpenAPI/REST, Outbound Webhooks**) AND omnichannel storefronts (**Zalo OA/Personal, Facebook Messenger Fanpage, Telegram Bot, WordPress 1-Click .zip, Web Widget**) into governed **Multi-Agent (`A2A v1.0`)**, **Chatbot Control (`MCP 2025-03-26`)**, and **Real-Time Voice (`VAD + Barge-In`)** channels — packaged as a **`~9.5 MiB` single binary**, a **Rust SDK (`agentmesh-sdk`)**, and an **embedded Control Plane UI**.
 
-### Live Product Portal, Video & Step-by-Step Guides
+### Live Product Portal, Subdomain, Video & Step-by-Step Guides
 
 | Resource | Link | Description |
 | :--- | :--- | :--- |
-| **Product Landing Page & Intro Video** | [**geometal.store/agentmesh/**](https://geometal.store/agentmesh/) | Plain-language overview, 1280×720 Vietnamese/captioned intro video, benchmarks & quick install |
-| **Live Interactive Control Plane App** | [**geometal.store/agentmesh/app**](https://geometal.store/agentmesh/app) | Live sandbox with 1-click guided business scenarios, MCP 26-tool playground, Voice WS & HITL queue |
-| **Step-by-Step Documentation Portal** | [**geometal.store/agentmesh/docs**](https://geometal.store/agentmesh/docs) | Interactive bilingual (VI / EN) walkthrough from 0 to production self-hosting |
+| **Dedicated Subdomain & Portal** | [**agentmesh.geometal.store**](https://agentmesh.geometal.store) *(also at [geometal.store/agentmesh/](https://geometal.store/agentmesh/))* | Flagship Product Landing Page, 1280×720 Vietnamese/captioned intro video & quick launch |
+| **3-Click Shop Workspace & Studio** | [**agentmesh.geometal.store/app**](https://agentmesh.geometal.store/app) | Dual-Mode Control Plane (Shop Owner & Engineer/CTO), Zalo/Messenger/Telegram webhooks, MCP 26+ tools & HITL queue |
+| **Boutique Customer Chat** | [**agentmesh.geometal.store/chat**](https://agentmesh.geometal.store/chat) | Embeddable customer concierge with live inventory pricing, PII masking & one-tap lead orders |
+| **Step-by-Step Documentation Portal** | [**agentmesh.geometal.store/docs**](https://agentmesh.geometal.store/docs) | Interactive bilingual (VI / EN) walkthrough from 0 to dedicated subdomain hosting |
 | **Markdown Guides (Repo)** | [`STEP_BY_STEP_GUIDE_VI.md`](./docs/STEP_BY_STEP_GUIDE_VI.md) · [`EN`](./docs/STEP_BY_STEP_GUIDE_EN.md) | Printable & GitHub-browsable step-by-step manuals |
 
 ---
