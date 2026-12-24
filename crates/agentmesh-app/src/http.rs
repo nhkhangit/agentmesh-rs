@@ -5,13 +5,14 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use axum::{
-    extract::{DefaultBodyLimit, Path, Query, State},
-    http::{header, HeaderMap, StatusCode},
+    extract::{DefaultBodyLimit, Path, Query, Request, State},
+    http::{header, HeaderMap, Method, StatusCode},
+    middleware::{self, Next},
     response::{
         sse::{Event, KeepAlive, Sse},
         Html, IntoResponse, Redirect, Response,
     },
-    routing::{delete, get, post},
+    routing::{delete, get, post, put},
     Json, Router,
 };
 use futures_util::stream;
@@ -19,21 +20,18 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use tower_http::cors::CorsLayer;
 
-use agentmesh_core::a2a::hitl::TriageState;
+use agentmesh_core::a2a::hitl::{HitlTriageItem, TriageState};
 use agentmesh_core::adapters::diff::compute_json_diff;
 use agentmesh_core::adapters::rag::KnowledgeDoc;
 use agentmesh_core::governance::pii::redact_pii_and_secrets;
-use agentmesh_core::mcp::{
-    config_gen::generate_client_configs,
-    policy::ChatbotProfile,
-    protocol::{jsonrpc_ok, tool_text_result},
-};
+use agentmesh_core::mcp::{config_gen::generate_client_configs, policy::ChatbotProfile};
 use agentmesh_core::runtime::AgentMeshRuntime;
 use agentmesh_core::workspace::{
     answer_guide_question, build_wordpress_plugin_zip, format_vnd, render_preset_visual_svg,
     CatalogItem, ChatLogEntry, ChatReply, CustomHttpTool, FacebookConfig, LlmConfig,
     MediaAttachment, TelegramConfig, ZaloConfig,
 };
+use agentmesh_core::MeshError;
 
 use crate::metrics::render_prometheus_metrics;
 use crate::ws::{events_ws_handler, voice_ws_handler};
@@ -52,23 +50,69 @@ fn default_role() -> String {
 
 const EMBEDDED_LANDING_HTML: &str = include_str!("../assets/landing.html");
 const EMBEDDED_INDEX_HTML: &str = include_str!("../assets/index.html");
+const EMBEDDED_SHOP_HTML: &str = include_str!("../assets/shop.html");
+const EMBEDDED_START_HTML: &str = include_str!("../assets/start.html");
+const EMBEDDED_DEV_HTML: &str = include_str!("../assets/dev.html");
 const EMBEDDED_DOCS_HTML: &str = include_str!("../assets/docs.html");
 const EMBEDDED_CHAT_HTML: &str = include_str!("../assets/chat.html");
 const EMBEDDED_STYLES_CSS: &str = include_str!("../assets/styles.css");
+const EMBEDDED_UI_JS: &str = include_str!("../assets/ui.js");
 const EMBEDDED_APP_JS: &str = include_str!("../assets/app.js");
+const EMBEDDED_SHOP_JS: &str = include_str!("../assets/shop.js");
+const EMBEDDED_DEV_JS: &str = include_str!("../assets/dev.js");
 const EMBEDDED_WIDGET_JS: &str = include_str!("../assets/widget.js");
 const EMBEDDED_INSTALL_PS1: &str = include_str!("../../../scripts/install.ps1");
 const EMBEDDED_INSTALL_SH: &str = include_str!("../../../scripts/install.sh");
 
+fn javascript(script: &'static str) -> impl IntoResponse {
+    (
+        [(
+            header::CONTENT_TYPE,
+            "application/javascript; charset=utf-8",
+        )],
+        script,
+    )
+}
+
 pub fn build_app_router(rt: Arc<AgentMeshRuntime>) -> Router {
-    build_app_router_with_ui(rt, EMBEDDED_INDEX_HTML)
+    build_app_router_with_ui(rt, EMBEDDED_SHOP_HTML)
+}
+
+#[derive(Deserialize)]
+struct AppPage {
+    view: Option<String>,
 }
 
 pub fn build_app_router_with_ui(rt: Arc<AgentMeshRuntime>, ui_html: &'static str) -> Router {
     Router::new()
         .route("/", get(|| async { Html(EMBEDDED_LANDING_HTML) }))
-        .route("/app", get(move || async move { Html(ui_html) }))
+        .route(
+            "/app",
+            get(move |Query(page): Query<AppPage>| async move {
+                // Bookmarks to the original control plane still open their selected view.
+                match page.view.as_deref() {
+                    Some(
+                        "workspace" | "inbox" | "workflows" | "overview" | "mcp" | "a2a" | "voice"
+                        | "adapters" | "traces" | "governance",
+                    ) => Html(EMBEDDED_INDEX_HTML),
+                    _ => Html(ui_html),
+                }
+            }),
+        )
         .route("/app/", get(|| async { Redirect::permanent("../app") }))
+        .route("/console", get(|| async { Html(EMBEDDED_INDEX_HTML) }))
+        .route(
+            "/console/",
+            get(|| async { Redirect::permanent("../console") }),
+        )
+        .route("/start", get(|| async { Html(EMBEDDED_START_HTML) }))
+        .route("/start/", get(|| async { Redirect::permanent("../start") }))
+        .route("/dev", get(|| async { Html(EMBEDDED_DEV_HTML) }))
+        .route("/dev/", get(|| async { Redirect::permanent("../dev") }))
+        .route(
+            "/mcp-studio",
+            get(|| async { Redirect::permanent("./dev") }),
+        )
         .route("/docs", get(|| async { Html(EMBEDDED_DOCS_HTML) }))
         .route("/docs/", get(|| async { Redirect::permanent("../docs") }))
         .route("/chat", get(|| async { Html(EMBEDDED_CHAT_HTML) }))
@@ -84,15 +128,19 @@ pub fn build_app_router_with_ui(rt: Arc<AgentMeshRuntime>, ui_html: &'static str
         )
         .route(
             "/assets/app.js",
-            get(|| async {
-                (
-                    [(
-                        header::CONTENT_TYPE,
-                        "application/javascript; charset=utf-8",
-                    )],
-                    EMBEDDED_APP_JS,
-                )
-            }),
+            get(|| async { javascript(EMBEDDED_APP_JS) }),
+        )
+        .route(
+            "/assets/shop.js",
+            get(|| async { javascript(EMBEDDED_SHOP_JS) }),
+        )
+        .route(
+            "/assets/dev.js",
+            get(|| async { javascript(EMBEDDED_DEV_JS) }),
+        )
+        .route(
+            "/assets/ui.js",
+            get(|| async { javascript(EMBEDDED_UI_JS) }),
         )
         .route(
             "/widget.js",
@@ -227,7 +275,7 @@ pub fn build_app_router_with_ui(rt: Arc<AgentMeshRuntime>, ui_html: &'static str
         )
         .route(
             "/api/v1/workspace/catalog/:sku",
-            delete(delete_catalog_item_handler),
+            put(update_catalog_item_handler).delete(delete_catalog_item_handler),
         )
         .route(
             "/api/v1/workspace/kb",
@@ -238,11 +286,27 @@ pub fn build_app_router_with_ui(rt: Arc<AgentMeshRuntime>, ui_html: &'static str
             "/api/v1/workspace/orders",
             get(list_orders_handler).post(create_order_handler),
         )
+        .route("/api/v1/workspace/orders.csv", get(orders_csv_handler))
+        .route("/api/v1/workspace/orders/:id", delete(delete_order_handler))
         .route(
             "/api/v1/workspace/orders/:id/status",
             post(update_order_status_handler),
         )
         .route("/api/v1/workspace/chat-logs", get(list_chat_logs_handler))
+        .route(
+            "/api/v1/workspace/simulate/:channel",
+            post(simulate_channel_handler),
+        )
+        .route("/api/v1/auth/status", get(auth_status_handler))
+        .route("/api/v1/auth/login", post(auth_login_handler))
+        .route("/api/v1/auth/logout", post(auth_logout_handler))
+        .route("/api/v1/auth/password", post(auth_password_handler))
+        .route(
+            "/api/v1/dev/apikeys",
+            get(list_apikeys_handler).post(create_apikey_handler),
+        )
+        .route("/api/v1/dev/apikeys/:id", delete(delete_apikey_handler))
+        .route("/api/v1/dev/ratelimit", get(ratelimit_stats_handler))
         .route(
             "/api/v1/custom-tools",
             get(list_custom_tools_handler).post(register_custom_tool_handler),
@@ -255,6 +319,10 @@ pub fn build_app_router_with_ui(rt: Arc<AgentMeshRuntime>, ui_html: &'static str
             "/api/v1/llm/config",
             get(get_llm_config_handler).post(set_llm_config_handler),
         )
+        .layer(middleware::from_fn_with_state(
+            rt.clone(),
+            admin_auth_middleware,
+        ))
         .layer(CorsLayer::permissive())
         .with_state(rt)
 }
@@ -327,6 +395,17 @@ async fn mcp_http_handler(
     headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Response {
+    if rt
+        .rate_limiter
+        .check_and_consume(&format!("mcp:{}", rt.default_tenant.tenant_id), 1)
+        .is_err()
+    {
+        return (
+            StatusCode::TOO_MANY_REQUESTS,
+            Json(json!({ "error": "Rate limit exceeded for MCP endpoint" })),
+        )
+            .into_response();
+    }
     let profile = match headers
         .get("x-mcp-profile")
         .and_then(|v| v.to_str().ok())
@@ -337,130 +416,36 @@ async fn mcp_http_handler(
         _ => ChatbotProfile::CtoAdmin,
     };
 
-    if body.get("method").and_then(|v| v.as_str()) == Some("tools/call") {
-        let name = body
-            .pointer("/params/name")
-            .and_then(|v| v.as_str())
-            .unwrap_or("");
-        if let Some(tool) = rt.workspace.get_custom_tool(name) {
-            let t0 = Instant::now();
-            let id = body.get("id").cloned().unwrap_or(json!(1));
-            let args = body
-                .pointer("/params/arguments")
-                .cloned()
-                .unwrap_or_else(|| json!({}));
+    let t0 = Instant::now();
+    let called_tool =
+        (body.get("method").and_then(Value::as_str) == Some("tools/call")).then(|| {
+            body.pointer("/params/name")
+                .and_then(Value::as_str)
+                .unwrap_or("tools/call")
+                .to_owned()
+        });
 
-            if let Err(err) = profile.authorize_tool(&rt.default_tenant, &tool.required_scope) {
-                let dur = t0.elapsed().as_millis().max(1) as u64;
-                rt.mcp.inspector.record(
-                    &format!("{profile:?}"),
-                    "tools/call",
-                    name,
-                    args,
-                    false,
-                    dur,
-                );
-                rt.audit.record(
-                    &rt.default_tenant.tenant_id,
-                    &format!("{profile:?}"),
-                    &tool.required_scope,
-                    "mcp.custom_tool",
-                    name,
-                    "denied",
-                    0,
-                    dur,
-                );
-                return Json(jsonrpc_ok(
-                    id,
-                    tool_text_result(json!({ "error": err.to_string() }), true),
-                ))
-                .into_response();
-            }
-
-            if tool.requires_approval {
-                let item = rt.hitl.submit(
-                    &rt.default_tenant.tenant_id,
-                    &format!("Approve custom REST tool `{}` call", tool.name),
-                    &format!("{profile:?}"),
-                    &tool.name,
-                    "P1",
-                    json!({
-                        "tool": tool.name,
-                        "method": tool.method,
-                        "url_template": tool.url_template,
-                        "arguments": args
-                    }),
-                );
-                let dur = t0.elapsed().as_millis().max(1) as u64;
-                rt.mcp.inspector.record(
-                    &format!("{profile:?}"),
-                    "tools/call",
-                    name,
-                    json!({ "hitl_id": item.item_id }),
-                    true,
-                    dur,
-                );
-                return Json(jsonrpc_ok(
-                    id,
-                    tool_text_result(
-                        json!({
-                            "status": "pending_approval",
-                            "hitl_id": item.item_id,
-                            "message": format!("Tool '{}' paused in Approval Queue ({})", tool.name, item.item_id)
-                        }),
-                        false,
-                    ),
-                ))
-                .into_response();
-            }
-
-            let res = match rt.workspace.execute_custom_tool(&tool, &args).await {
-                Ok(val) => {
-                    let dur = t0.elapsed().as_millis().max(1) as u64;
-                    let raw_text = serde_json::to_string(&val).unwrap_or_default();
-                    let pii = redact_pii_and_secrets(&raw_text);
-                    rt.mcp.inspector.record(
-                        &format!("{profile:?}"),
-                        "tools/call",
-                        name,
-                        args,
-                        true,
-                        dur,
-                    );
-                    rt.audit.record(
-                        &rt.default_tenant.tenant_id,
-                        &format!("{profile:?}"),
-                        &tool.required_scope,
-                        "mcp.custom_tool",
-                        name,
-                        "ok",
-                        pii.redactions,
-                        dur,
-                    );
-                    let clean_val: Value = serde_json::from_str(&pii.sanitized).unwrap_or(val);
-                    jsonrpc_ok(id, tool_text_result(clean_val, false))
-                }
-                Err(err) => {
-                    let dur = t0.elapsed().as_millis().max(1) as u64;
-                    rt.mcp.inspector.record(
-                        &format!("{profile:?}"),
-                        "tools/call",
-                        name,
-                        args,
-                        false,
-                        dur,
-                    );
-                    jsonrpc_ok(
-                        id,
-                        tool_text_result(json!({ "error": err.to_string() }), true),
-                    )
-                }
-            };
-            return Json(res).into_response();
-        }
+    let out = rt.mcp.handle_payload(&rt.default_tenant, profile, body);
+    let dur = t0.elapsed().as_millis().max(1) as u64;
+    if let Some(tool_name) = called_tool {
+        let is_err = out
+            .as_ref()
+            .and_then(|v| v.pointer("/result/isError"))
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false);
+        rt.audit.record(
+            &rt.default_tenant.tenant_id,
+            &format!("{profile:?}"),
+            "mcp",
+            "mcp.tools/call",
+            &tool_name,
+            if is_err { "error" } else { "ok" },
+            0,
+            dur,
+        );
     }
 
-    match rt.mcp.handle_payload(&rt.default_tenant, profile, body) {
+    match out {
         Some(val) => Json(val).into_response(),
         None => StatusCode::ACCEPTED.into_response(),
     }
@@ -637,23 +622,109 @@ async fn decide_hitl_handler(
     Path(id): Path<String>,
     Json(body): Json<Value>,
 ) -> Response {
-    let state = match body
-        .get("decision")
-        .and_then(|v| v.as_str())
-        .unwrap_or("approved")
-    {
-        "rejected" => TriageState::Rejected,
-        "steered" => TriageState::Steered,
-        _ => TriageState::Approved,
+    let state = match body.get("decision").and_then(Value::as_str) {
+        Some("approved") => TriageState::Approved,
+        Some("rejected") => TriageState::Rejected,
+        Some("steered") => TriageState::Steered,
+        _ => return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "An explicit approval, rejection or steering decision is required" })),
+        ).into_response(),
     };
-    let note = body.get("note").and_then(|v| v.as_str());
-    match rt.hitl.decide(&id, state, note) {
-        Ok(item) => Json(serde_json::to_value(item).unwrap_or(Value::Null)).into_response(),
-        Err(e) => (
-            StatusCode::NOT_FOUND,
-            Json(json!({ "error": e.to_string() })),
-        )
-            .into_response(),
+    let note = body.get("note").and_then(Value::as_str);
+    let mut item = match rt.hitl.decide(&id, state, note) {
+        Ok(item) => item,
+        Err(error) => {
+            let status = match error {
+                MeshError::NotFound(_) => StatusCode::NOT_FOUND,
+                MeshError::Validation(_) => StatusCode::CONFLICT,
+                _ => StatusCode::INTERNAL_SERVER_ERROR,
+            };
+            return (status, Json(json!({ "error": error.to_string() }))).into_response();
+        }
+    };
+    rt.audit.record(
+        &rt.default_tenant.tenant_id,
+        "admin",
+        "owner",
+        "hitl.decide",
+        &id,
+        &format!("{state:?}"),
+        0,
+        1,
+    );
+    if state == TriageState::Approved {
+        let result = run_approved_action(&rt, &item).await;
+        item = match rt.hitl.record_action_result(&id, result) {
+            Ok(saved) => saved,
+            Err(_) => return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": "Decision recorded but action outcome could not be saved" })),
+            )
+                .into_response(),
+        };
+    }
+    Json(item).into_response()
+}
+
+async fn run_approved_action(rt: &AgentMeshRuntime, item: &HitlTriageItem) -> String {
+    let recipient = item.recipient_id.as_str();
+    if recipient == "simulator-user" {
+        return "Đã duyệt trong chế độ chạy thử".into();
+    }
+    if item.diff_preview["tool"] == item.target_adapter {
+        let Some(tool) = rt.workspace.get_custom_tool(&item.target_adapter) else {
+            return "Công cụ đã bị xóa".into();
+        };
+        if item.diff_preview["method"] != tool.method
+            || item.diff_preview["url_template"] != tool.url_template
+        {
+            return "Cấu hình công cụ đã thay đổi. Cần tạo yêu cầu mới.".into();
+        }
+        return match rt
+            .workspace
+            .execute_custom_tool(&tool, &item.diff_preview["arguments"])
+            .await
+        {
+            Ok(response) => format!("{} trả về HTTP {}", tool.name, response["status"]),
+            Err(_) => format!("Lỗi khi gọi {}", tool.name),
+        };
+    }
+    if recipient.is_empty() {
+        return "Đã ghi nhận duyệt nội bộ".into();
+    }
+    let reply = item
+        .reviewer_note
+        .as_deref()
+        .filter(|s| !s.trim().is_empty())
+        .map(|s| format!("Quản lý shop đã duyệt yêu cầu của bạn: {s}"))
+        .unwrap_or_else(|| "Quản lý shop đã đồng ý duyệt yêu cầu của bạn ạ!".into());
+    let delivery = match item.channel.as_str() {
+        "zalo_oa" => {
+            rt.workspace
+                .send_zalo_oa_reply(recipient, &reply, None)
+                .await
+        }
+        "facebook_messenger" => {
+            rt.workspace
+                .send_facebook_reply(recipient, &reply, None, None, None)
+                .await
+        }
+        "telegram" => match recipient.parse() {
+            Ok(id) => rt.workspace.send_telegram_reply(id, &reply, None).await,
+            Err(_) => return "Mã người nhận Telegram không hợp lệ".into(),
+        },
+        _ => return "Đã ghi nhận duyệt nội bộ".into(),
+    };
+    match delivery {
+        Ok(response) if response["delivered"] == true => "Đã gửi phản hồi".into(),
+        Ok(response) if response["mode"] == "dry_run_no_token" => {
+            "Chưa gửi phản hồi vì thiếu token".into()
+        }
+        Ok(response) if response["mode"] == "auto_reply_disabled" => {
+            "Đã tắt trả lời tự động".into()
+        }
+        _ => "Gửi phản hồi thất bại".into(),
     }
 }
 
@@ -843,6 +914,66 @@ fn truncate_clean(s: &str, max_chars: usize) -> String {
     format!("{base}…")
 }
 
+fn should_trigger_hitl(clean_msg: &str) -> bool {
+    let folded = agentmesh_core::adapters::rag::fold_vietnamese(clean_msg);
+    let has = |phrases: &[&str]| phrases.iter().any(|phrase| folded.contains(phrase));
+    let asks_policy = has(&[
+        "chinh sach",
+        "quy dinh",
+        "the nao",
+        "ra sao",
+        "refund policy",
+    ]);
+    let asks_for_action = has(&[
+        "xin ",
+        "yeu cau",
+        "cho em",
+        "cho minh",
+        "cho anh",
+        "cho chi",
+        "muon hoan tien",
+        "duoc khong",
+        "duoc ko",
+        "request refund",
+        "refund request",
+    ]);
+    if asks_policy && !asks_for_action {
+        return false;
+    }
+
+    if has(&[
+        "xin hoan tien",
+        "yeu cau hoan tien",
+        "muon hoan tien",
+        "hoan tien cho",
+        "boi thuong",
+        "den bu",
+        "refund request",
+        "request refund",
+    ]) {
+        return true;
+    }
+
+    if !has(&["giam ", "chiet khau", "discount"]) {
+        return false;
+    }
+
+    // Keep spaces between order quantities and percentages from joining their digits.
+    for (pos, _) in folded.match_indices('%') {
+        let number = folded[..pos]
+            .trim_end()
+            .rsplit(|c: char| !c.is_ascii_digit() && c != '.' && c != ',')
+            .next()
+            .unwrap_or_default()
+            .trim_start_matches([',', '.'])
+            .replace(',', ".");
+        if number.parse::<f64>().is_ok_and(|percent| percent > 10.0) {
+            return true;
+        }
+    }
+    false
+}
+
 async fn run_workspace_chat(
     rt: &Arc<AgentMeshRuntime>,
     raw_msg: &str,
@@ -850,7 +981,21 @@ async fn run_workspace_chat(
     public_base: &str,
     customer_image_url: Option<&str>,
 ) -> ChatReply {
+    run_workspace_chat_ctx(rt, raw_msg, channel, public_base, customer_image_url, "").await
+}
+
+async fn run_workspace_chat_ctx(
+    rt: &Arc<AgentMeshRuntime>,
+    raw_msg: &str,
+    channel: &str,
+    public_base: &str,
+    customer_image_url: Option<&str>,
+    recipient_id: &str,
+) -> ChatReply {
     let t0 = Instant::now();
+    let _ = rt
+        .rate_limiter
+        .check_and_consume(&format!("chat:{channel}"), 1);
     let pii = redact_pii_and_secrets(raw_msg);
     let clean_msg = &pii.sanitized;
 
@@ -869,23 +1014,10 @@ async fn run_workspace_chat(
         .map(|h| format!("{} — {}", h.title, h.snippet))
         .collect();
 
-    let lower = clean_msg.to_ascii_lowercase();
-    let folded = agentmesh_core::adapters::rag::fold_vietnamese(clean_msg);
-    let needs_approval = [
-        "hoan tien",
-        "giam gia",
-        "chiet khau",
-        "boi thuong",
-        "den bu",
-        "refund",
-        "discount",
-        "credit",
-    ]
-    .iter()
-    .any(|kw| folded.contains(kw) || lower.contains(kw));
+    let needs_approval = should_trigger_hitl(clean_msg);
 
     let hitl_created = if needs_approval {
-        let item = rt.hitl.submit(
+        let item = rt.hitl.submit_with_context(
             &rt.default_tenant.tenant_id,
             &format!(
                 "Khách xin giảm giá / hoàn tiền: {}",
@@ -896,8 +1028,11 @@ async fn run_workspace_chat(
             "P1",
             json!({
                 "tin_nhan_khach_da_che_sdt": clean_msg,
+                "kenh": channel,
                 "san_pham_lien_quan": matched_products.iter().map(|p| p.sku.clone()).collect::<Vec<_>>()
             }),
+            channel,
+            recipient_id,
         );
         Some(item.item_id)
     } else {
@@ -944,8 +1079,16 @@ async fn run_workspace_chat(
     } else {
         let mut parts = Vec::new();
         if !matched_products.is_empty() {
+            let cta_line = match channel {
+                "zalo_oa" | "facebook_messenger" | "telegram" => {
+                    "👉 Nhắn lại Tên sản phẩm + Số lượng + SĐT của bạn, shop sẽ liên hệ chốt đơn ngay nhé!"
+                }
+                _ => {
+                    "👉 Bấm nút \"Đặt mua / Tư vấn ngay\" bên dưới nếu bạn muốn giữ hàng và để lại SĐT để shop gọi chốt đơn nhé!"
+                }
+            };
             parts.push(format!(
-                "Dạ chào bạn! {} gửi bạn thông tin sản phẩm phù hợp ạ:\n{catalog_ctx}\n\n👉 Bấm nút \"Đặt mua / Tư vấn ngay\" bên dưới nếu bạn muốn giữ hàng và để lại SĐT để shop gọi chốt đơn nhé!",
+                "Dạ chào bạn! {} gửi bạn thông tin sản phẩm phù hợp ạ:\n{catalog_ctx}\n\n{cta_line}",
                 profile.shop_name
             ));
         }
@@ -1021,11 +1164,12 @@ async fn run_workspace_chat(
         log_id: agentmesh_core::kernel::trace::new_id("LOG"),
         created_at: String::new(),
         message_redacted: logged_msg,
-        reply_preview: reply.chars().take(180).collect(),
+        reply_preview: reply.chars().take(300).collect(),
         matched_skus: matched_products.iter().map(|p| p.sku.clone()).collect(),
         pii_redacted: pii.redactions,
         hitl_created: hitl_created.clone(),
         latency_ms,
+        channel: channel.to_string(),
     });
     rt.roi.record(
         &rt.default_tenant.tenant_id,
@@ -1253,9 +1397,23 @@ async fn sample_csv_handler() -> Response {
 }
 
 async fn qr_svg_handler(headers: HeaderMap, Query(q): Query<QrQuery>) -> Response {
-    let default_target = format!("{}/chat", public_base_url(&headers));
-    let raw = q.url.unwrap_or(default_target);
+    let base = public_base_url(&headers);
+    let default_target = format!("{base}/chat");
+    let raw = q.url.unwrap_or(default_target.clone());
     let target = raw.trim();
+    let allowed = target.starts_with(&base)
+        || target.starts_with("https://agentmesh.geometal.store")
+        || target.starts_with("https://geometal.store")
+        || target.starts_with("https://zalo.me/")
+        || target.starts_with("https://t.me/")
+        || target.starts_with("https://m.me/");
+    if !allowed {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "QR target URL domain is not allowed" })),
+        )
+            .into_response();
+    }
     match qrcode::QrCode::new(target.as_bytes()) {
         Ok(code) => {
             let svg = code
@@ -1651,7 +1809,7 @@ async fn zalo_webhook_event_handler(
     }
 
     let base = public_base_url(&headers);
-    let chat_reply = run_workspace_chat(&rt, text, "zalo_oa", &base, None).await;
+    let chat_reply = run_workspace_chat_ctx(&rt, text, "zalo_oa", &base, None, sender_id).await;
     let first_img = chat_reply.attachments.first().map(|a| a.url.as_str());
     let delivery = rt
         .workspace
@@ -1750,7 +1908,9 @@ async fn telegram_webhook_event_handler(
 
     let base = public_base_url(&headers);
     let query_text = if text == "/start" { "menu" } else { text };
-    let chat_reply = run_workspace_chat(&rt, query_text, "telegram", &base, None).await;
+    let cid_str = chat_id.to_string();
+    let chat_reply =
+        run_workspace_chat_ctx(&rt, query_text, "telegram", &base, None, &cid_str).await;
     let first_img = chat_reply.attachments.first().map(|a| a.url.as_str());
     let delivery = rt
         .workspace
@@ -1863,7 +2023,8 @@ async fn facebook_webhook_event_handler(
     }
 
     let base = public_base_url(&headers);
-    let chat_reply = run_workspace_chat(&rt, text, "facebook_messenger", &base, None).await;
+    let chat_reply =
+        run_workspace_chat_ctx(&rt, text, "facebook_messenger", &base, None, psid).await;
     let first_att = chat_reply.attachments.first();
     let delivery = rt
         .workspace
@@ -1890,26 +2051,376 @@ async fn facebook_webhook_event_handler(
     .into_response()
 }
 
+async fn update_catalog_item_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    Path(sku): Path<String>,
+    Json(body): Json<Value>,
+) -> Response {
+    match rt.workspace.update_catalog_item(&sku, &body) {
+        Some(item) => {
+            let items = rt.workspace.list_catalog();
+            Json(json!({ "item": item, "items": items, "count": items.len() })).into_response()
+        }
+        None => (
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": format!("SKU '{sku}' not found") })),
+        )
+            .into_response(),
+    }
+}
+
+async fn delete_order_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    Path(order_id): Path<String>,
+) -> Response {
+    if rt.workspace.delete_order(&order_id) {
+        Json(json!({ "deleted": order_id, "orders": rt.workspace.list_orders() })).into_response()
+    } else {
+        (
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": format!("Order '{order_id}' not found") })),
+        )
+            .into_response()
+    }
+}
+
+async fn orders_csv_handler(State(rt): State<Arc<AgentMeshRuntime>>) -> Response {
+    let csv = rt.workspace.orders_csv();
+    (
+        [
+            (header::CONTENT_TYPE, "text/csv; charset=utf-8"),
+            (
+                header::CONTENT_DISPOSITION,
+                "attachment; filename=\"don-hang-shop.csv\"",
+            ),
+        ],
+        csv,
+    )
+        .into_response()
+}
+
+async fn simulate_channel_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    headers: HeaderMap,
+    Path(channel): Path<String>,
+    Json(body): Json<Value>,
+) -> Response {
+    let norm = match channel.as_str() {
+        "zalo" | "zalo_oa" => "zalo_oa",
+        "facebook" | "messenger" | "facebook_messenger" => "facebook_messenger",
+        "telegram" => "telegram",
+        _ => {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(json!({ "error": "Unsupported channel simulator" })),
+            )
+                .into_response();
+        }
+    };
+    let text = body
+        .get("message")
+        .and_then(|v| v.as_str())
+        .unwrap_or("Áo polo giá bao nhiêu?")
+        .trim();
+    let base = public_base_url(&headers);
+    let reply = run_workspace_chat_ctx(&rt, text, norm, &base, None, "simulator-user").await;
+    Json(json!({
+        "ok": true,
+        "simulated": true,
+        "channel": norm,
+        "reply": reply.reply,
+        "matched_products": reply.matched_products,
+        "attachments": reply.attachments,
+        "hitl_created": reply.hitl_created,
+        "pii_redacted": reply.pii_redacted,
+        "latency_ms": reply.latency_ms
+    }))
+    .into_response()
+}
+
+fn extract_cookie(headers: &HeaderMap, name: &str) -> Option<String> {
+    let raw = headers.get(header::COOKIE)?.to_str().ok()?;
+    for part in raw.split(';') {
+        let trimmed = part.trim();
+        if let Some(val) = trimmed.strip_prefix(&format!("{name}=")) {
+            if !val.trim().is_empty() {
+                return Some(val.trim().to_string());
+            }
+        }
+    }
+    None
+}
+
+fn is_request_authenticated(rt: &AgentMeshRuntime, headers: &HeaderMap) -> bool {
+    if !rt.workspace.auth_required() {
+        return true;
+    }
+    if let Some(tok) = extract_cookie(headers, "am_session") {
+        if rt.workspace.verify_session_token(&tok) {
+            return true;
+        }
+    }
+    if let Some(auth) = headers
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+    {
+        if let Some(tok) = auth.strip_prefix("Bearer ") {
+            if rt.workspace.verify_session_token(tok) || rt.api_keys.verify(tok).is_ok() {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+async fn admin_auth_middleware(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    req: Request,
+    next: Next,
+) -> Response {
+    if !rt.workspace.auth_required() {
+        return next.run(req).await;
+    }
+    let path = req.uri().path();
+    let method = req.method();
+    let is_protected = (path.starts_with("/api/v1/workspace/")
+        && !matches!(
+            (method, path),
+            (&Method::GET, "/api/v1/workspace/profile")
+                | (&Method::GET, "/api/v1/workspace/catalog")
+                | (&Method::GET, "/api/v1/workspace/qr.svg")
+                | (&Method::POST, "/api/v1/workspace/orders")
+                | (&Method::POST, "/api/v1/workspace/media/upload")
+        ))
+        || path.starts_with("/api/v1/integrations/")
+        || path.starts_with("/api/v1/dev/")
+        || path.starts_with("/api/v1/custom-tools")
+        || path.starts_with("/api/v1/llm/")
+        || path.starts_with("/api/v1/hitl")
+        || path.starts_with("/api/v1/audit/")
+        || (path == "/api/v1/auth/password");
+
+    if !is_protected || is_request_authenticated(&rt, req.headers()) {
+        return next.run(req).await;
+    }
+    (
+        StatusCode::UNAUTHORIZED,
+        Json(json!({ "error": "Authentication required", "auth_required": true })),
+    )
+        .into_response()
+}
+
+async fn auth_status_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    headers: HeaderMap,
+) -> Json<Value> {
+    let mut status = rt.workspace.auth_status();
+    let authed = is_request_authenticated(&rt, &headers);
+    if let Some(obj) = status.as_object_mut() {
+        obj.insert("authenticated".into(), json!(authed));
+    }
+    Json(status)
+}
+
+async fn auth_login_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    Json(body): Json<Value>,
+) -> Response {
+    let pw = body.get("password").and_then(|v| v.as_str()).unwrap_or("");
+    if !rt.workspace.verify_admin_password(pw) {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "Mật khẩu quản trị không đúng" })),
+        )
+            .into_response();
+    }
+    let tok = rt.workspace.issue_session_token();
+    let cookie = format!("am_session={tok}; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200");
+    (
+        [(header::SET_COOKIE, cookie)],
+        Json(json!({ "ok": true, "token": tok })),
+    )
+        .into_response()
+}
+
+async fn auth_logout_handler() -> Response {
+    let cookie = "am_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0".to_string();
+    ([(header::SET_COOKIE, cookie)], Json(json!({ "ok": true }))).into_response()
+}
+
+async fn auth_password_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    Json(body): Json<Value>,
+) -> Response {
+    let action = body.get("action").and_then(|v| v.as_str()).unwrap_or("set");
+    if action == "clear" {
+        return match rt.workspace.clear_admin_password() {
+            Ok(()) => {
+                Json(json!({ "ok": true, "auth": rt.workspace.auth_status() })).into_response()
+            }
+            Err(e) => (
+                StatusCode::BAD_REQUEST,
+                Json(json!({ "error": e.to_string() })),
+            )
+                .into_response(),
+        };
+    }
+    let pw = body.get("password").and_then(|v| v.as_str()).unwrap_or("");
+    match rt.workspace.set_admin_password(pw) {
+        Ok(()) => {
+            let tok = rt.workspace.issue_session_token();
+            let cookie = format!("am_session={tok}; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200");
+            (
+                [(header::SET_COOKIE, cookie)],
+                Json(json!({ "ok": true, "auth": rt.workspace.auth_status() })),
+            )
+                .into_response()
+        }
+        Err(e) => (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": e.to_string() })),
+        )
+            .into_response(),
+    }
+}
+
+async fn list_apikeys_handler(State(rt): State<Arc<AgentMeshRuntime>>) -> Json<Value> {
+    let keys = rt.api_keys.list_redacted();
+    Json(json!({ "keys": keys, "count": keys.len() }))
+}
+
+async fn create_apikey_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    Json(body): Json<Value>,
+) -> Response {
+    let id = body
+        .get("id")
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(ToString::to_string)
+        .unwrap_or_else(|| agentmesh_core::kernel::trace::new_id("key"));
+    let role = match body
+        .get("role")
+        .and_then(|v| v.as_str())
+        .unwrap_or("research_analyst")
+    {
+        "cto_admin" | "admin" => ChatbotProfile::CtoAdmin,
+        "ops_copilot" | "operator" => ChatbotProfile::OpsCopilot,
+        _ => ChatbotProfile::ReadonlyAnalyst,
+    }
+    .to_role();
+    let (token, rec) = rt.api_keys.issue(&id, &rt.default_tenant.tenant_id, role);
+    rt.audit.record(
+        &rt.default_tenant.tenant_id,
+        "admin",
+        "security",
+        "apikey.issue",
+        &rec.id,
+        "ok",
+        0,
+        1,
+    );
+    Json(json!({ "token": token, "record": rec })).into_response()
+}
+
+async fn delete_apikey_handler(
+    State(rt): State<Arc<AgentMeshRuntime>>,
+    Path(id): Path<String>,
+) -> Response {
+    match rt.api_keys.delete(&id) {
+        Ok(()) => {
+            rt.audit.record(
+                &rt.default_tenant.tenant_id,
+                "admin",
+                "security",
+                "apikey.delete",
+                &id,
+                "ok",
+                0,
+                1,
+            );
+            Json(json!({ "deleted": id, "keys": rt.api_keys.list_redacted() })).into_response()
+        }
+        Err(e) => (
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": e.to_string() })),
+        )
+            .into_response(),
+    }
+}
+
+async fn ratelimit_stats_handler(State(rt): State<Arc<AgentMeshRuntime>>) -> Json<Value> {
+    Json(rt.rate_limiter.stats())
+}
+
 pub fn openapi_spec() -> Value {
     json!({
         "openapi": "3.1.0",
         "info": {
-            "title": "AgentMesh-RS Enterprise AI Fabric API",
+            "title": "AgentMesh-RS API",
             "version": agentmesh_core::VERSION,
-            "description": "100% Pure-Rust A2A v1.0, MCP 2025-03-26, Full-Duplex Voice AI, Durable Workflows & Pluggable Enterprise Adapters"
+            "description": "Split Architecture: Shop Omnichannel Assistant (/app) + Pure-Rust MCP Security Gateway (/dev)"
         },
         "paths": {
-            "/health": { "get": { "summary": "Liveness, readiness & feature inventory" } },
+            "/health": { "get": { "summary": "Liveness, readiness & MCP tool count" } },
             "/metrics": { "get": { "summary": "Prometheus OpenMetrics telemetry" } },
-            "/.well-known/agent-card.json": { "get": { "summary": "A2A v1.0 AgentCard discovery" } },
-            "/a2a/jsonrpc": { "post": { "summary": "A2A message/send, message/stream (SSE), tasks/get, tasks/cancel" } },
-            "/mcp": { "post": { "summary": "MCP 2025-03-26 Streamable HTTP endpoint (26 tools, 6 resources, 6 prompts)" } },
-            "/ws/voice/{session_id}": { "get": { "summary": "Full-Duplex Voice AI WebSocket (VAD + Barge-In)" } },
-            "/ws/events": { "get": { "summary": "Real-time Event Bus WebSocket stream" } },
-            "/api/v1/workflows/start": { "post": { "summary": "Start Durable DAG workflow run" } },
-            "/api/v1/workflows/{id}/steer": { "post": { "summary": "Inject operator steer & resume paused workflow" } },
-            "/api/v1/hitl/{id}/decide": { "post": { "summary": "Approve, reject, or steer HITL triage item" } },
-            "/api/v1/roi/summary": { "get": { "summary": "Cumulative Business ROI & FinOps ledger" } }
+            "/mcp": { "post": { "summary": "MCP 2025-03-26 Streamable HTTP (built-in + shop + custom REST tools)" } },
+            "/api/v1/chat": { "post": { "summary": "Grounded Vietnamese/English customer chat with PII masking & images" } },
+            "/api/v1/workspace/profile": { "get": { "summary": "Get shop profile" }, "post": { "summary": "Atomic partial update of shop profile" } },
+            "/api/v1/workspace/catalog": { "get": { "summary": "List shop catalog" } },
+            "/api/v1/workspace/catalog/item": { "post": { "summary": "Add product item" } },
+            "/api/v1/workspace/catalog/{sku}": { "put": { "summary": "Edit product item" }, "delete": { "summary": "Delete product item" } },
+            "/api/v1/workspace/kb": { "get": { "summary": "List shop policies & FAQs" }, "post": { "summary": "Add policy/FAQ doc" } },
+            "/api/v1/workspace/orders": { "get": { "summary": "List orders" }, "post": { "summary": "Create customer order (qty 1..=999)" } },
+            "/api/v1/workspace/orders/{id}": { "delete": { "summary": "Delete order" } },
+            "/api/v1/workspace/orders.csv": { "get": { "summary": "Export orders CSV" } },
+            "/api/v1/workspace/media/upload": { "post": { "summary": "Upload safe PNG/JPG/WEBP/GIF/SVG image" } },
+            "/api/v1/workspace/simulate/{channel}": { "post": { "summary": "Internal simulator (zalo/facebook/telegram) without HMAC 403" } },
+            "/api/v1/webhooks/zalo": { "get": { "summary": "Verify Zalo webhook" }, "post": { "summary": "Zalo OA webhook events" } },
+            "/api/v1/webhooks/facebook": { "get": { "summary": "Verify Meta Messenger webhook" }, "post": { "summary": "Messenger events" } },
+            "/api/v1/webhooks/telegram": { "get": { "summary": "Verify Telegram webhook" }, "post": { "summary": "Telegram Bot events" } },
+            "/api/v1/hitl": { "get": { "summary": "List approval queue items" } },
+            "/api/v1/hitl/{id}/decide": { "post": { "summary": "Approve/reject HITL item with action dispatch" } },
+            "/api/v1/custom-tools": { "get": { "summary": "List custom REST-to-MCP tools" }, "post": { "summary": "Register SSRF-guarded custom tool" } },
+            "/api/v1/audit/recent": { "get": { "summary": "WAL-persisted SHA-256 audit log" } },
+            "/api/v1/dev/apikeys": { "get": { "summary": "List scoped API keys" }, "post": { "summary": "Issue SHA-256 hashed API key" } },
+            "/api/v1/dev/ratelimit": { "get": { "summary": "Live token-bucket rate limiter telemetry" } },
+            "/api/v1/auth/status": { "get": { "summary": "Admin auth status" } },
+            "/api/v1/auth/login": { "post": { "summary": "Sign in to admin session" } },
+            "/api/v1/auth/password": { "post": { "summary": "Set or clear optional admin password" } }
         }
     })
+}
+
+#[cfg(test)]
+mod approval_tests {
+    use super::should_trigger_hitl;
+
+    #[test]
+    fn escalate_requests_above_the_discount_limit_and_refunds() {
+        for question in [
+            "Đổi trả ra sao, giảm giá 20% được không?",
+            "Giảm 10,5 % cho em được không?",
+            "Chiết khấu 11%",
+            "Can I have a 15% discount?",
+            "Tôi muốn hoàn tiền",
+        ] {
+            assert!(should_trigger_hitl(question), "{question}");
+        }
+    }
+
+    #[test]
+    fn leave_policy_questions_and_small_discounts_in_chat() {
+        for question in [
+            "Chính sách giảm giá 20% thế nào?",
+            "Quy định hoàn tiền ra sao?",
+            "Cho xin giảm giá 10%",
+            "Giảm 5.5% được không?",
+            "Tồn kho còn 20%?",
+            "Áo giảm size 40 5%",
+        ] {
+            assert!(!should_trigger_hitl(question), "{question}");
+        }
+    }
 }

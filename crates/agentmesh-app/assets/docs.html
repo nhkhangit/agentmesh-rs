@@ -4,13 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
-  <title>Hướng dẫn từng bước · AgentMesh-RS Documentation</title>
+  <title>Cài đặt AgentMesh-RS và kết nối MCP, Zalo, Messenger</title>
+  <meta name="description" content="Hướng dẫn dùng thử trợ lý bán hàng, kết nối kênh chat, triển khai AgentMesh-RS trên VPS và tích hợp công cụ MCP với Claude hoặc Cursor." />
+  <meta property="og:title" content="Cài đặt AgentMesh-RS và kết nối MCP, Zalo, Messenger" />
+  <meta property="og:description" content="Hướng dẫn dùng thử trợ lý bán hàng, kết nối kênh chat, triển khai AgentMesh-RS trên VPS và tích hợp công cụ MCP với Claude hoặc Cursor." />
+  <meta property="og:type" content="website" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./assets/styles.css" />
 </head>
-<body>
+<body class="docs-body">
   <header class="topbar">
     <div class="topbar-left">
       <a href="./" class="brand">
@@ -23,7 +27,7 @@
     </div>
     <div class="topbar-right">
       <a href="./" class="btn-subtle top-nav-link" data-i18n="nav_landing">Giới thiệu &amp; Video</a>
-      <a href="./app" class="btn-primary" data-i18n="nav_open_app">Mở Live Demo App →</a>
+      <a href="./console" class="btn-primary" data-i18n="nav_open_app">Mở Live Demo App →</a>
       <button type="button" class="btn-subtle lang-pill" id="lang-toggle-btn" aria-label="Switch language">EN</button>
       <button type="button" class="icon-btn" id="theme-toggle-btn" aria-label="Toggle color theme" title="Toggle Obsidian / Daylight">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
@@ -53,11 +57,16 @@
         </div>
         <div class="action-row">
           <a href="./" class="btn-subtle" data-i18n="nav_landing">Giới thiệu &amp; Video</a>
-          <a href="./app" class="btn-primary" data-i18n="nav_open_app">Mở Live Demo App →</a>
+          <a href="./console" class="btn-primary" data-i18n="nav_open_app">Mở Live Demo App →</a>
         </div>
       </div>
 
       <!-- Friendly Role Path Chooser -->
+      <nav class="action-row" aria-label="AgentMesh-RS">
+        <a href="./start" class="btn-subtle" data-i18n="quick_start">Hướng dẫn nhanh</a>
+        <a href="./app" class="btn-subtle" data-i18n="shop_app">Quản lý cửa hàng</a>
+        <a href="./dev" class="btn-subtle">MCP Gateway</a>
+      </nav>
       <section class="persona-path-grid" aria-label="Choose your reading path">
         <article class="panel" style="border-color: color-mix(in srgb, var(--cyan) 34%, var(--border));">
           <span class="badge-chip badge-green" data-i18n="path_bu_tag">Dành cho Chủ Shop · Kinh doanh (BU/BO) · 2 phút</span>
@@ -283,6 +292,7 @@ sudo certbot --nginx -d agentmesh.geometal.store --non-interactive --agree-tos -
 
       const DICT = {
         vi: {
+          quick_start: 'Hướng dẫn nhanh', shop_app: 'Quản lý cửa hàng',
           doc_pill: 'Tài liệu Thực hành',
           nav_landing: 'Giới thiệu & Video',
           nav_open_app: 'Mở Live Demo App →',
@@ -334,6 +344,7 @@ sudo certbot --nginx -d agentmesh.geometal.store --non-interactive --agree-tos -
           s6_title: 'Bước 6: Tự Host lên Subdomain riêng (Systemd + Nginx + Let\'s Encrypt SSL)',
         },
         en: {
+          quick_start: 'Quick start', shop_app: 'Manage shop',
           doc_pill: 'Step-by-Step Guide',
           nav_landing: 'Overview & Video',
           nav_open_app: 'Open Live Demo App →',

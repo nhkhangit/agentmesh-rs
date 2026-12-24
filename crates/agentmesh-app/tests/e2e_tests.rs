@@ -30,7 +30,8 @@ async fn test_live_http_sdk_mcp_workflow_hitl_voice_and_metrics() {
     let health = client.health().await.unwrap();
     assert_eq!(health["status"], "ok");
     assert_eq!(health["features_enabled"], 50);
-    assert_eq!(health["mcp_tools"], 26);
+    // The demo runtime includes 26 core tools and a live shop workspace.
+    assert_eq!(health["mcp_tools"], 29);
 
     let card = client.agent_card().await.unwrap();
     assert_eq!(card["skills"].as_array().unwrap().len(), 5);
@@ -47,7 +48,11 @@ async fn test_live_http_sdk_mcp_workflow_hitl_voice_and_metrics() {
 
     // 3. MCP Tools List & Intervention
     let tools = client.list_mcp_tools().await.unwrap();
-    assert_eq!(tools["result"]["tools"].as_array().unwrap().len(), 26);
+    let registered = tools["result"]["tools"].as_array().unwrap();
+    assert_eq!(health["mcp_tools"], registered.len());
+    for name in ["shop_list_catalog", "shop_search_kb", "shop_list_orders"] {
+        assert!(registered.iter().any(|tool| tool["name"] == name));
+    }
     let mcp_call = client
         .call_mcp_tool("erp_lookup_order", json!({ "order_id": "ORD-1001" }))
         .await

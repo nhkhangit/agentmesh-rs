@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="robots" content="noindex" />
+  <title>MCP Security Gateway (/dev) — AgentMesh-RS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./assets/styles.css" />
+  <script src="./assets/ui.js"></script>
+</head>
+<body class="app-body">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button type="button" id="dev-mobile-btn" class="icon-btn mobile-only" aria-label="Menu">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <a href="./" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3"/><line x1="13" y1="15" x2="17" y2="15"/></svg>
+        </span>
+        <span class="brand-name">AgentMesh<span class="brand-rs">-RS</span> · MCP Gateway</span>
+      </a>
+    </div>
+    <div class="topbar-right">
+      <a href="./app" class="btn-subtle btn-sm" style="display:inline-flex;align-items:center;text-decoration:none">← Shop App</a>
+      <a href="./start#step-3" class="link-subtle" lang="vi" hreflang="vi">Hướng dẫn</a>
+      <button type="button" id="dev-theme-btn" class="icon-btn" aria-label="Toggle theme">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <dialog id="dev-drawer" class="mobile-drawer" closedby="any">
+    <div class="drawer-head">
+      <span>MCP Gateway</span>
+      <button type="button" class="icon-btn" data-close-dialog="dev-drawer">✕</button>
+    </div>
+    <nav class="nav-list">
+      <button type="button" class="nav-item is-active" data-dev-view="studio">1. REST-to-MCP Studio</button>
+      <button type="button" class="nav-item" data-dev-view="playground">2. Playground &amp; Config</button>
+      <button type="button" class="nav-item" data-dev-view="security">3. Audit, Keys &amp; Limits</button>
+    </nav>
+    <div class="rail-footer-link">
+        <a href="./console?view=overview" class="link-subtle">Control Plane</a>
+      <a href="./app" class="link-subtle">← Shop App (/app)</a>
+      <a href="./start#step-3" class="link-subtle">Self-host / CLI Docs</a>
+      <a href="./openapi.json" target="_blank" rel="noopener" class="link-subtle">OpenAPI 3.1 JSON ↗</a>
+    </div>
+  </dialog>
+
+  <div class="shell">
+    <aside class="rail app-rail-sticky">
+      <div class="rail-section">MCP SECURITY GATEWAY</div>
+      <nav class="nav-list" aria-label="Developer navigation">
+        <button type="button" class="nav-item is-active" data-dev-view="studio">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+          </span>
+          <span>REST-to-MCP Studio</span>
+        </button>
+        <button type="button" class="nav-item" data-dev-view="playground">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          </span>
+          <span>Playground &amp; Config</span>
+        </button>
+        <button type="button" class="nav-item" data-dev-view="security">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>
+          </span>
+          <span>Audit, Keys &amp; Limits</span>
+        </button>
+      </nav>
+      <div class="rail-footer-link">
+        <a href="./console?view=overview" class="link-subtle">Control Plane</a>
+        <a href="./app" class="link-subtle">← Shop App (/app)</a>
+        <a href="./start#step-3" class="link-subtle">Self-host / CLI Docs</a>
+        <a href="./openapi.json" target="_blank" rel="noopener" class="link-subtle">OpenAPI 3.1 JSON ↗</a>
+      </div>
+    </aside>
+
+    <main class="clean-stage" aria-live="polite">
+      <!-- 1. REST-TO-MCP STUDIO -->
+      <section id="dev-studio" class="dev-section">
+        <div class="page-head">
+          <div>
+            <h1>REST-to-MCP Studio</h1>
+            <p>Turn any public REST API into an SSRF-guarded MCP tool usable over HTTP, JSON-RPC batch, and <code>agentmesh mcp-stdio</code>.</p>
+          </div>
+          <span class="badge-chip badge-green" id="dev-tool-count">0 tools</span>
+        </div>
+
+        <div class="panel" style="margin-top:16px">
+          <h2 style="font-size:15px;margin-bottom:12px">Register Custom REST Tool</h2>
+          <form id="ct-form" class="form-grid-2">
+            <div class="field">
+              <label for="ct-name">Tool Name (snake_case) *</label>
+              <input type="text" id="ct-name" placeholder="check_shipping_fee" required />
+            </div>
+            <div class="field">
+              <label for="ct-method">HTTP Method &amp; Scope</label>
+              <div class="action-row">
+                <select id="ct-method" style="width:110px">
+                  <option value="GET">GET</option>
+                  <option value="POST">POST</option>
+                </select>
+                <select id="ct-scope" style="flex:1">
+                  <option value="read:*">read:* (all profiles)</option>
+                  <option value="write:erp">write:erp (Ops / Admin)</option>
+                  <option value="admin:*">admin:* (Admin only)</option>
+                </select>
+              </div>
+            </div>
+            <div class="field field-full">
+              <label for="ct-url">URL Template (HTTPS, SSRF-guarded against private IPs) *</label>
+              <input type="text" id="ct-url" placeholder="https://httpbin.org/get?order={{order_id}}" required />
+            </div>
+            <div class="field field-full">
+              <label for="ct-desc">Description *</label>
+              <input type="text" id="ct-desc" placeholder="Look up live external order status from ERP REST API" required />
+            </div>
+            <div class="field field-full">
+              <div class="action-row" style="justify-content:space-between">
+                <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text);cursor:pointer">
+                  <input type="checkbox" id="ct-approval" /> Require human approval (HITL) before calling
+                </label>
+                <button type="submit" class="btn-primary btn-sm">Register MCP Tool</button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel" style="margin-top:14px">
+          <div class="row-top" style="margin-bottom:10px">
+            <h2 style="font-size:15px">Registered Custom Tools</h2>
+            <span style="font-size:12px;color:var(--muted)">Persisted in <code>custom_tools.json</code></span>
+          </div>
+          <div class="table-wrapper" style="max-block-size:none">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Method</th>
+                  <th>Endpoint Template</th>
+                  <th>Scope</th>
+                  <th>HITL</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="ct-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. PLAYGROUND & CLIENT CONFIG -->
+      <section id="dev-playground" class="dev-section" hidden>
+        <div class="page-head">
+          <div>
+            <h1>MCP Playground &amp; Client Config</h1>
+            <p>Invoke built-in tools, live shop tools (<code>shop_list_catalog</code>, <code>shop_search_kb</code>, <code>shop_list_orders</code>), and custom REST tools under RBAC profiles.</p>
+          </div>
+          <button type="button" id="open-cfg-btn" class="btn-primary btn-sm">Claude / Cursor JSON</button>
+        </div>
+
+        <div class="split-panels" style="margin-top:16px">
+          <div class="panel">
+            <div class="row-top" style="margin-bottom:10px">
+              <h2 style="font-size:15px">Available Tools</h2>
+              <input type="search" id="tool-search" placeholder="Filter tools..." class="compact-input" style="max-width:170px" />
+            </div>
+            <div id="tool-list" class="tool-grid" style="max-height:480px"></div>
+          </div>
+
+          <div class="panel">
+            <h2 style="font-size:15px;margin-bottom:10px">Invoke Tool via <code>POST /mcp</code></h2>
+            <form id="pg-form" class="stack-list">
+              <div class="form-grid-2">
+                <div class="field">
+                  <label for="pg-tool-name">Tool Name</label>
+                  <input type="text" id="pg-tool-name" value="shop_list_catalog" required />
+                </div>
+                <div class="field">
+                  <label for="pg-profile">RBAC Profile</label>
+                  <select id="pg-profile">
+                    <option value="cto-admin">CtoAdmin (*)</option>
+                    <option value="ops-copilot">OpsCopilot (read + write)</option>
+                    <option value="readonly-analyst">ReadonlyAnalyst (read only)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label for="pg-args">Arguments JSON</label>
+                <textarea id="pg-args" rows="4" class="mono">{}</textarea>
+              </div>
+              <div class="action-row">
+                <button type="submit" class="btn-primary btn-sm">Run tools/call</button>
+                <button type="button" id="pg-list-btn" class="btn-subtle btn-sm">Run tools/list</button>
+              </div>
+            </form>
+            <div class="code-card" style="margin-top:12px">
+              <div class="code-card-head"><span>JSON-RPC Response</span></div>
+              <pre id="pg-output" style="max-height:260px">Select a tool and click "Run tools/call".</pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:14px">
+          <h2 style="font-size:15px;margin-bottom:10px">Recent MCP Inspector Calls</h2>
+          <div id="inspector-list" class="stack-list"></div>
+        </div>
+      </section>
+
+      <!-- 3. AUDIT, API KEYS & RATE LIMIT -->
+      <section id="dev-security" class="dev-section" hidden>
+        <div class="page-head">
+          <div>
+            <h1>Audit SHA-256, API Keys &amp; Rate Limit</h1>
+            <p>WAL-backed tamper-evident audit chain (survives restarts), SHA-256 hashed API keys, and live token-bucket telemetry.</p>
+          </div>
+          <button type="button" id="verify-chain-btn" class="btn-primary btn-sm">Verify Hash Chain</button>
+        </div>
+
+        <div class="stat-row" style="margin-top:16px">
+          <div class="stat-card"><small>Audit Chain</small><strong id="sec-chain-state">—</strong></div>
+          <div class="stat-card"><small>Audit Entries (WAL)</small><strong id="sec-audit-count">0</strong></div>
+          <div class="stat-card"><small>Rate Limit (RPM)</small><strong id="sec-rl-rpm">—</strong></div>
+          <div class="stat-card"><small>Allowed / Blocked</small><strong id="sec-rl-ab">0 / 0</strong></div>
+        </div>
+
+        <div class="panel" style="margin-top:14px">
+          <div class="row-top" style="margin-bottom:10px">
+            <h2 style="font-size:15px">Scoped API Keys (SHA-256 Hashed on Disk)</h2>
+          </div>
+          <form id="ak-form" class="action-row" style="margin-bottom:12px">
+            <input type="text" id="ak-id" placeholder="Key label (e.g. cursor-ci)" style="max-width:220px" />
+            <select id="ak-role" style="max-width:200px">
+              <option value="research_analyst">Readonly Analyst</option>
+              <option value="ops_copilot">Ops Copilot</option>
+              <option value="cto_admin">CTO Admin</option>
+            </select>
+            <button type="submit" class="btn-primary btn-sm">Issue API Key</button>
+          </form>
+          <div id="ak-new-banner" class="code-card" hidden style="margin-bottom:12px">
+            <div class="code-card-head"><span>Copy token now (shown once)</span><button type="button" class="copy-mini-btn" id="ak-copy-btn">Copy</button></div>
+            <pre id="ak-new-token"></pre>
+          </div>
+          <div id="ak-list" class="stack-list"></div>
+        </div>
+
+        <div class="panel" style="margin-top:14px">
+          <h2 style="font-size:15px;margin-bottom:10px">Recent SHA-256 Audit Events</h2>
+          <div id="audit-list" class="stack-list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="mcp-config-dialog" closedby="any">
+    <div class="dialog-box">
+      <div class="dialog-head">
+        <h1>Connect Claude Desktop / Cursor / Windsurf</h1>
+        <button type="button" class="icon-btn" data-close-dialog="mcp-config-dialog">✕</button>
+      </div>
+      <div class="code-card">
+        <div class="code-card-head"><span>Streamable HTTP (Cursor / Windsurf / Antigravity)</span><button type="button" class="copy-mini-btn" id="copy-http-cfg">Copy</button></div>
+        <pre id="cfg-http-pre"></pre>
+      </div>
+      <div class="code-card">
+        <div class="code-card-head"><span>Stdio (Claude Desktop — supports custom REST tools!)</span><button type="button" class="copy-mini-btn" id="copy-stdio-cfg">Copy</button></div>
+        <pre id="cfg-stdio-pre"></pre>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="auth-overlay" class="auth-overlay" hidden>
+    <form class="auth-box" id="dev-login-form">
+      <h1 style="font-size:20px;font-weight:800">Admin Sign In</h1>
+      <p style="font-size:13px;color:var(--muted)">Enter the admin password configured in Shop Settings.</p>
+      <input type="password" id="dev-login-pw" placeholder="Admin password" required />
+      <div id="dev-login-err" style="font-size:12.5px;color:#dc2626" hidden></div>
+      <button type="submit" class="btn-primary">Sign In</button>
+    </form>
+  </div>
+
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <script src="./assets/dev.js"></script>
+</body>
+</html>

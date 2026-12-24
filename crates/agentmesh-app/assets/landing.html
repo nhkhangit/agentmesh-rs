@@ -1,459 +1,178 @@
-<!DOCTYPE html>
-<html lang="vi" data-theme="light">
+<!doctype html>
+<html lang="vi">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="color-scheme" content="light dark" />
-  <title>AgentMesh-RS — Đội ngũ Trợ lý AI bán hàng &amp; CSKH đa kênh cho Doanh nghiệp</title>
+  <title>Trợ lý AI bán hàng đa kênh và cổng MCP | AgentMesh-RS</title>
+  <meta name="description" content="Dùng thử trợ lý AI trả lời khách theo giá, tồn kho và chính sách của cửa hàng. Kết nối Zalo, Messenger, Telegram hoặc tích hợp API qua MCP." />
+  <meta property="og:title" content="Trợ lý AI bán hàng đa kênh và cổng MCP | AgentMesh-RS" />
+  <meta property="og:description" content="Dùng thử trợ lý AI trả lời khách theo giá, tồn kho và chính sách của cửa hàng. Kết nối Zalo, Messenger, Telegram hoặc tích hợp API qua MCP." />
+  <meta property="og:type" content="website" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./assets/styles.css" />
+  <script src="./assets/ui.js"></script>
 </head>
-<body>
+<body class="landing-body">
   <header class="topbar">
     <div class="topbar-left">
       <a href="./" class="brand">
         <span class="brand-mark" aria-hidden="true">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7"/><polyline points="3 7 12 12 21 7"/><line x1="12" y1="22" x2="12" y2="12"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5Z"/><path d="M3 7l9 5 9-5"/><path d="M12 12v10"/></svg>
         </span>
         <span class="brand-name">AgentMesh<span class="brand-rs">-RS</span></span>
       </a>
-      <span class="pill pill-live"><span class="live-dot" aria-hidden="true"></span><span data-i18n="pill_tag">Dành cho Shop &amp; Doanh nghiệp</span></span>
     </div>
     <div class="topbar-right">
-      <a href="#story-section" class="btn-subtle top-nav-link" data-i18n="nav_story">Ví dụ thực tế</a>
-      <a href="./docs" class="btn-subtle top-nav-link" data-i18n="nav_docs">Hướng dẫn</a>
-      <a href="./chat" class="btn-subtle top-nav-link" data-i18n="nav_chat">Khung Chat mẫu</a>
-      <a href="./app" class="btn-primary" data-i18n="nav_open_app">Dùng thử ngay →</a>
-      <button type="button" class="btn-subtle lang-pill" id="lang-toggle-btn" aria-label="Switch language">EN</button>
-      <button type="button" class="icon-btn" id="theme-toggle-btn" aria-label="Toggle color theme" title="Đổi giao diện Sáng / Tối">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+      <a href="./docs" class="top-nav-link" data-i18n="nav_docs">Hướng dẫn</a>
+      <a href="./dev" class="top-nav-link" data-i18n="nav_dev">MCP Gateway</a>
+      <button type="button" id="lang-toggle-btn" class="btn-subtle lang-pill">EN</button>
+      <button type="button" id="theme-toggle-btn" class="icon-btn" aria-label="Đổi giao diện sáng/tối">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
       </button>
     </div>
   </header>
 
-  <main class="landing-shell">
-    <!-- Asymmetric Open Hero + Flagship Video Showcase -->
+  <main class="landing-shell" style="padding-bottom:48px">
     <section class="landing-hero">
       <div class="hero-copy">
-        <div class="hero-badges">
-          <span class="badge-chip badge-green"><span class="live-dot" aria-hidden="true"></span><span data-i18n="badge_demo">Chạy ngay không cần cài · 3 Click có Bot</span></span>
-          <span class="badge-chip" data-i18n="badge_ram">Luôn có Quản lý duyệt · 0 lộ SĐT</span>
+        <h1 data-i18n="hero_title">Trợ lý bán hàng đa kênh và cổng MCP</h1>
+        <p class="hero-lead" data-i18n="hero_lead">Nhập danh mục để trợ lý trả lời khách về giá, tồn kho và đổi trả. Dùng cổng MCP để kết nối dữ liệu cửa hàng với Claude hoặc Cursor.</p>
+        <div class="action-row" style="margin-top:8px">
+          <a href="./app" class="btn-primary" style="display:inline-flex;align-items:center;text-decoration:none;padding:0 20px;min-height:44px" data-i18n="cta_shop">Quản lý cửa hàng</a>
+          <a href="./dev" class="btn-subtle" style="display:inline-flex;align-items:center;text-decoration:none;padding:0 18px;min-height:44px" data-i18n="cta_dev">Mở cổng MCP</a>
         </div>
-        <h1 data-i18n-html="hero_title">Đội ngũ Trợ lý AI hiểu rõ <span class="text-gradient">sản phẩm, đơn hàng &amp; quy định</span> của riêng bạn</h1>
-        <p class="hero-lead" data-i18n-html="hero_lead">Không cần website vẫn bán hàng và CSKH tự động trên <strong>Zalo, Facebook Messenger, Telegram</strong> — trả lời đúng bảng giá trong 3 giây, che SĐT khách và luôn chờ Quản lý bấm Duyệt trước khi giảm giá hay hoàn tiền.</p>
-        <div class="action-row">
-          <a href="./app?view=workspace" class="btn-primary" data-i18n="cta_ws">Tạo Trợ lý Shop 3 Click →</a>
-          <a href="./chat" class="btn-subtle" data-i18n="cta_chat">Thử Khung Chat Khách</a>
-          <a href="./app?view=mcp" class="btn-subtle" data-i18n="cta_mcp">REST-to-MCP (IT)</a>
-        </div>
-        <div class="channel-strip" aria-label="Supported Messaging & Web Channels">
-          <span class="channel-pill"><span class="channel-dot" style="background:#0068FF;"></span>Zalo OA &amp; QR</span>
-          <span class="channel-pill"><span class="channel-dot" style="background:#0084FF;"></span>Facebook Messenger</span>
-          <span class="channel-pill"><span class="channel-dot" style="background:#229ED9;"></span>Telegram Bot</span>
-          <span class="channel-pill"><span class="channel-dot" style="background:#21759B;"></span>WordPress (.zip)</span>
-          <span class="channel-pill"><span class="channel-dot" style="background:#6366F1;"></span>Claude / Cursor MCP</span>
+        <div style="margin-top:8px;font-size:13px;color:var(--muted)">
+          <a href="./chat" class="link-subtle" data-i18n="link_try_chat">Thử trò chuyện với cửa hàng</a>
+          &nbsp;·&nbsp;
+          <a href="./start#step-3" class="link-subtle" data-i18n="link_selfhost">Hướng dẫn cài đặt</a>
         </div>
       </div>
 
       <div class="video-showcase">
-        <div class="video-frame" id="video-section">
+        <div class="video-frame">
           <div class="video-window-bar">
-            <div class="win-dots" aria-hidden="true">
-              <i style="background:#fb7185;"></i><i style="background:#fbbf24;"></i><i style="background:#34d399;"></i>
-            </div>
-            <span class="mono" style="font-size:11px;">agentmesh.geometal.store · Live Walkthrough</span>
-            <span class="badge-chip badge-green" style="padding:2px 8px;font-size:10.5px;">HD 720p</span>
+            <span class="win-dots"><i style="background:#ef4444"></i><i style="background:#f59e0b"></i><i style="background:#22c55e"></i></span>
+            <span class="mono">agentmesh.geometal.store</span>
+            <span class="badge-chip badge-green">1:10</span>
           </div>
-          <video id="intro-video" class="video-player" controls playsinline preload="metadata" poster="./media/video-poster.png">
-            <source id="intro-video-src" src="./media/agentmesh-intro.mp4" type="video/mp4" />
-            <track kind="captions" src="./media/captions-vi.vtt" srclang="vi" label="Tiếng Việt" default />
+          <video id="intro-video" class="video-player" controls preload="none" poster="./media/video-poster.png">
+            <source src="./media/agentmesh-intro.mp4" type="video/mp4" />
+            <track kind="captions" src="./media/captions-vi.vtt" srclang="vi" label="Tiếng Việt" />
           </video>
           <div class="video-caption-bar">
-            <span data-i18n="vid_label">Thuyết minh &amp; Phụ đề Tiếng Việt · ~67 giây</span>
-            <a href="./media/agentmesh-intro.mp4" download class="link-btn" data-i18n="vid_dl">Tải video MP4 ↓</a>
+            <span data-i18n="vid_caption">Video giới thiệu · 1 phút 10 giây</span>
+            <a href="./media/agentmesh-intro.mp4" class="link-subtle" download>Tải MP4 ↓</a>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Business Impact Strip -->
     <section class="landing-section">
-      <div class="bench-grid">
-        <div class="panel">
-          <div class="kpi-icon cyan" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-          </div>
-          <strong class="metric-value accent-cyan tabular" data-i18n="bi1_v">&lt; 3 giây</strong>
-          <span class="row-meta" data-i18n="bi1_d">Tra đúng giá VNĐ, tồn kho &amp; soạn câu trả lời hoàn chỉnh cho khách</span>
-        </div>
-        <div class="panel">
-          <div class="kpi-icon green" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
-          </div>
-          <strong class="metric-value accent-green tabular" data-i18n="bi2_v">100% có duyệt</strong>
-          <span class="row-meta" data-i18n="bi2_d">Mọi yêu cầu giảm giá &gt;10%, hoàn tiền hay sửa CRM đều chờ Sếp duyệt</span>
-        </div>
-        <div class="panel">
-          <div class="kpi-icon green" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          </div>
-          <strong class="metric-value accent-green tabular" data-i18n="bi3_v">0 lộ SĐT</strong>
-          <span class="row-meta" data-i18n="bi3_d">Tự động che Email/SĐT khách trước khi gửi ra AI &amp; khóa log SHA-256</span>
-        </div>
-        <div class="panel">
-          <div class="kpi-icon amber" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          </div>
-          <strong class="metric-value accent-amber tabular" data-i18n="bi4_v">Tiết kiệm ~70%</strong>
-          <span class="row-meta" data-i18n="bi4_d">Thời gian nhân viên trực inbox Zalo, Fanpage, Telegram &amp; tìm dữ liệu</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- Relatable Human Story Section -->
-    <section class="story-card" id="story-section">
-      <div class="landing-sec-head">
-        <div>
-          <span class="badge-chip badge-green" data-i18n="story_tag">Một tình huống đời thường tại cửa hàng &amp; doanh nghiệp</span>
-          <h2 style="margin-top:8px;" data-i18n="story_title">Chuyện gì xảy ra khi khách nhắn Zalo / Messenger hỏi đơn giao chậm?</h2>
-        </div>
-        <a href="./app" class="btn-primary" data-i18n="story_btn">Tự bấm chạy thử tình huống này →</a>
-      </div>
-      <div class="story-split">
-        <div class="chat-stack">
-          <div class="chat-bubble chat-bubble-user" data-i18n="chat_user">
-            Chị Lan (Nova Retail): "Đơn hàng ORD-1001 của chị bị kẹt hơn 12 tiếng rồi, công ty kiểm tra và xử lý giúp chị gấp để kịp tiến độ nhé!"
-          </div>
-          <div class="chat-bubble chat-bubble-ai" data-i18n-html="chat_ai">
-            <strong>Trợ lý AI (tra Kho đơn hàng · Quy định CSKH · Hồ sơ VIP trong 2 giây):</strong><br />
-            "Em chào chị Lan, em xin lỗi vì đơn ORD-1001 ($12,500) đang vướng thông quan. Theo chính sách hỗ trợ trễ hạn &gt;12h, em đã tạo phiếu ưu tiên TCK-401 và trình Quản lý duyệt tặng chị chiết khấu SLA 10% ($1,250) ngay ạ."
-          </div>
-          <div class="approval-preview-bar">
-            <div>
-              <strong style="font-size:13.5px;" data-i18n="apv_title">Tự dừng lại chờ Quản lý xác nhận (Human-in-the-Loop)</strong>
-              <div class="row-meta" data-i18n="apv_sub">AI không tự ý trừ công nợ hay hoàn tiền — sếp chỉ cần bấm Đồng ý hoặc Từ chối.</div>
-            </div>
-            <a href="./app?view=workflows" class="btn-subtle" data-i18n="apv_link">Xem Duyệt lệnh →</a>
-          </div>
-        </div>
-        <div class="story-steps-col">
-          <div class="story-step-item">
-            <span class="step-badge">1</span>
-            <div>
-              <strong data-i18n="ss1_t">Đọc đúng dữ liệu thật của Shop / Công ty</strong>
-              <span data-i18n="ss1_d">Không trả lời chung chung — tra từng mã sản phẩm, giá VNĐ, tồn kho hoặc đơn ERP.</span>
-            </div>
-          </div>
-          <div class="story-step-item">
-            <span class="step-badge">2</span>
-            <div>
-              <strong data-i18n="ss2_t">Che thông tin nhạy cảm &amp; ghi nhận đơn ngay</strong>
-              <span data-i18n="ss2_d">Khách để lại SĐT đặt hàng sẽ tự chuyển vào mục Đơn khách đặt cho chủ shop gọi chốt.</span>
-            </div>
-          </div>
-          <div class="story-step-item">
-            <span class="step-badge">3</span>
-            <div>
-              <strong data-i18n="ss3_t">Phát hành đa kênh không cần biết code</strong>
-              <span data-i18n="ss3_d">Bật một chỗ là chạy song song trên Zalo, Messenger, Telegram, WordPress và Web.</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Honest Value Comparison Bento -->
-    <section class="landing-section">
-      <div class="landing-sec-head">
-        <div>
-          <h2 data-i18n="vs_title">Vì sao nên dùng thay vì tự code hoặc thuê SaaS đóng?</h2>
-          <p class="sub" data-i18n="vs_sub">Thiết kế thực dụng cho cả Chủ Shop không Website lẫn Đội Kỹ thuật &amp; CTO.</p>
-        </div>
-      </div>
       <div class="vs-grid">
-        <article class="panel" style="border-color: color-mix(in srgb, var(--green) 36%, var(--border));">
-          <span class="badge-chip badge-green" data-i18n="before_tag">Chủ Shop · Hộ kinh doanh · BU / BO</span>
-          <h3 data-i18n="before_title">Không cần biết code — Nạp CSV là bán qua Zalo, Messenger, Telegram ngay</h3>
-          <ul class="check-list">
-            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg><span data-i18n="b1">Chọn 1 trong 4 mẫu ngành hoặc upload CSV: AI báo giá chuẩn từng món (289.000đ) và tạo đơn ngay khi khách để SĐT.</span></li>
-            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg><span data-i18n="b2">Kết nối trực tiếp Facebook Messenger Fanpage, Telegram Bot (@BotFather), Zalo Cá nhân/OA &amp; QR tại quầy.</span></li>
-            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg><span data-i18n="b3">Có sẵn Plugin WordPress (.zip) cài 1-Click, mã nhúng Haravan/Sapo &amp; tự dừng chờ chủ duyệt khi khách xin giảm &gt;10%.</span></li>
+        <article class="panel" style="display:flex;flex-direction:column;gap:12px">
+          <span class="badge-chip badge-green" style="align-self:flex-start" data-i18n="card_shop_tag">Cho Chủ Shop &amp; CSKH</span>
+          <h2 style="font-size:20px" data-i18n="card_shop_title">Quản lý Shop &amp; Bot (/app)</h2>
+          <p style="font-size:13.5px;color:var(--muted);line-height:1.6" data-i18n="card_shop_desc">Quản lý từ lúc khách hỏi đến khi chốt đơn.</p>
+          <ul style="font-size:13.5px;line-height:1.8;padding-left:18px;color:var(--text)">
+            <li data-i18n="shop_li1"><strong>Sản phẩm &amp; Quy định:</strong> Bảng giá, tồn kho, upload ảnh &amp; bảng size, nhập CSV, sửa trực tiếp.</li>
+            <li data-i18n="shop_li2"><strong>Kênh bán hàng:</strong> Website Widget, WordPress (.zip), Zalo OA &amp; QR, Facebook Messenger, Telegram.</li>
+            <li data-i18n="shop_li3"><strong>Đơn hàng &amp; Tin nhắn:</strong> Xem đủ câu hỏi + câu Bot đáp, gọi/nhắn Zalo khách 1 click, xuất CSV.</li>
+            <li data-i18n="shop_li4"><strong>Chờ duyệt:</strong> Chặn tự giảm giá &gt;10% hoặc hoàn tiền — chờ bạn bấm Duyệt.</li>
+            <li data-i18n="shop_li5"><strong>Cài đặt:</strong> Tên shop, lời chào, AI key mã hóa AES-256 và khóa mật khẩu quản trị.</li>
           </ul>
-          <a href="./app?view=workspace" class="btn-primary" style="align-self:flex-start;" data-i18n="cta_ws">Tạo Trợ lý Shop 3 Click →</a>
+          <div style="margin-top:auto">
+            <a href="./app" class="btn-primary btn-sm" style="display:inline-flex;align-items:center;text-decoration:none" data-i18n="btn_go_shop">Vào /app ngay →</a>
+          </div>
         </article>
-        <article class="panel" style="border-color: color-mix(in srgb, var(--cyan) 36%, var(--border));">
-          <span class="badge-chip" data-i18n="after_tag">Dân Kỹ thuật · Developer · CTO</span>
-          <h3 data-i18n="after_title">Không tốn 2 tuần code lại SSRF Guard, RBAC, PII &amp; MCP Gateway</h3>
-          <ul class="check-list">
-            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg><span data-i18n="a1">Dán URL REST API có sẵn vào REST-to-MCP Studio → xuất ngay thành MCP Tool cho Claude, Cursor, Windsurf.</span></li>
-            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg><span data-i18n="a2">Tích hợp sẵn SSRF IP blocklist, 3 profile RBAC, PII Masking trước khi gọi OpenAI/Gemini/Ollama, HITL &amp; Audit SHA-256.</span></li>
-            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg><span data-i18n="a3">Đóng gói 1 binary Pure Rust (~9.5MB), chạy tốn ~2 MB RAM trên VPS 1GB &amp; lưu state xuống đĩa (--data-dir).</span></li>
+
+        <article class="panel" style="display:flex;flex-direction:column;gap:12px">
+          <span class="badge-chip" style="align-self:flex-start" data-i18n="card_dev_tag">Cho Kỹ sư &amp; Solution Architect</span>
+          <h2 style="font-size:20px" data-i18n="card_dev_title">MCP Security Gateway (/dev)</h2>
+          <p style="font-size:13.5px;color:var(--muted);line-height:1.6" data-i18n="card_dev_desc">Kết nối API, chạy thử và theo dõi từng lượt gọi.</p>
+          <ul style="font-size:13.5px;line-height:1.8;padding-left:18px;color:var(--text)">
+            <li data-i18n="dev_li1"><strong>REST-to-MCP Studio:</strong> Biến REST API công khai thành tool MCP (SSRF guard, scope RBAC, HITL) chạy cả HTTP, batch và <code>mcp-stdio</code>.</li>
+            <li data-i18n="dev_li2"><strong>Playground &amp; Client Config:</strong> Gọi thử tool thật (kể cả Catalog/Orders của shop) và copy JSON cho Claude Desktop / Cursor.</li>
+            <li data-i18n="dev_li3"><strong>Audit SHA-256, API Keys &amp; Rate Limit:</strong> Log băm chuỗi lưu bền trên WAL, khóa API băm SHA-256 và giới hạn token-bucket trực tiếp.</li>
           </ul>
-          <a href="./app?view=mcp" class="btn-subtle" style="align-self:flex-start;" data-i18n="cta_mcp">REST-to-MCP (IT)</a>
-        </article>
-      </div>
-    </section>
-
-    <!-- Who Is It For -->
-    <section class="landing-section">
-      <div class="landing-sec-head">
-        <h2 data-i18n="who_title">Ai trong công ty dùng được ngay?</h2>
-      </div>
-      <div class="role-grid">
-        <article class="panel">
-          <div class="kpi-icon amber" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <div style="margin-top:auto">
+            <a href="./dev" class="btn-subtle btn-sm" style="display:inline-flex;align-items:center;text-decoration:none" data-i18n="btn_go_dev">Vào /dev ngay →</a>
           </div>
-          <strong data-i18n="r1_t">Chủ Shop &amp; Ban Giám đốc (BO)</strong>
-          <p class="row-meta" data-i18n="r1_d">Nhận đơn đặt hàng từ khách 24/7 và bấm Đồng ý / Từ chối chỉ trong 1 cú click với mọi yêu cầu giảm giá hay hoàn tiền.</p>
         </article>
-        <article class="panel">
-          <div class="kpi-icon green" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-          </div>
-          <strong data-i18n="r2_t">Đội CSKH, Sales &amp; Vận hành (BU)</strong>
-          <p class="row-meta" data-i18n="r2_d">Trả lời inbox Zalo/Messenger/Telegram tức thì đúng quy định shop và xử lý các ca khó ngay trong một hộp thư tập trung.</p>
-        </article>
-        <article class="panel">
-          <div class="kpi-icon cyan" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-          </div>
-          <strong data-i18n="r3_t">Đội Kỹ thuật &amp; Solution Architect</strong>
-          <p class="row-meta" data-i18n="r3_d">Cài chạy local hoặc VPS trong 30 giây, nhúng qua Rust SDK / JSON-RPC / WebSocket và mở 26+ công cụ MCP có RBAC.</p>
-        </article>
-      </div>
-    </section>
-
-    <!-- Subtle Technical Corner + Footer -->
-    <section class="tech-footnote">
-      <div>
-        <strong style="font-size:14px;" data-i18n="tech_t">Nền tảng Pure Rust mã nguồn mở (MIT)</strong>
-        <div class="row-meta mono" style="margin-top:3px;" data-i18n="tech_d">~2 MB RAM trên VPS · 10,659 A2A ops/sec · 42,449 MCP ops/sec · 50 tính năng &amp; 26 MCP Tools</div>
-      </div>
-      <div class="action-row">
-        <a href="./docs#step-2" class="btn-subtle" data-i18n="tech_inst">Cài chạy trên máy (Win/Linux) →</a>
-        <a href="https://github.com/nhkhangit/agentmesh-rs" target="_blank" rel="noopener" class="btn-subtle">GitHub Source</a>
       </div>
     </section>
 
     <footer class="site-footer">
-      <span>AgentMesh-RS · Thuộc hệ sinh thái kỹ thuật <strong>Geometal</strong> (<code id="footer-host-pill">agentmesh.geometal.store</code>)</span>
+      <span>AgentMesh-RS · Open-source MIT (Pure Rust)</span>
       <div class="action-row">
-        <a href="./app" class="link-btn">Workspace</a>
-        <a href="./chat" class="link-btn">Customer Chat</a>
-        <a href="./docs" class="link-btn">Docs</a>
-        <a href="https://geometal.store" class="link-btn" target="_blank" rel="noopener">geometal.store</a>
+        <a href="./start" class="link-subtle" data-i18n="nav_start">Bắt đầu</a>
+        <a href="./docs" class="link-subtle">Docs</a>
+        <a href="./console" class="link-subtle">Control Plane</a>
+        <a href="./openapi.json" class="link-subtle">OpenAPI</a>
+        <a href="https://github.com/nhkhangit/agentmesh-rs" target="_blank" rel="noopener" class="link-subtle">GitHub ↗</a>
       </div>
     </footer>
   </main>
 
-  <div id="toast-region" class="toast-region" role="status" aria-live="polite"></div>
-
   <script>
-    (function () {
-      const BASE = window.location.pathname.startsWith('/agentmesh') ? '/agentmesh' : '';
-      const hostEl = document.getElementById('footer-host-pill');
-      if (hostEl) hostEl.textContent = `${window.location.host}${BASE}`;
-
-      const vSrc = document.getElementById('intro-video-src');
+    (() => {
       const vid = document.getElementById('intro-video');
-      const FALLBACK_POSTER =
-        "data:image/svg+xml;charset=utf-8," +
-        encodeURIComponent(
-          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">' +
-            '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' +
-            '<stop offset="0%" stop-color="#0f172a"/><stop offset="100%" stop-color="#1e1b4b"/>' +
-            '</linearGradient></defs>' +
-            '<rect width="1280" height="720" fill="url(#g)"/>' +
-            '<rect x="64" y="64" width="1152" height="592" rx="28" fill="#0b1224" stroke="#334155" stroke-width="2"/>' +
-            '<circle cx="640" cy="316" r="56" fill="#2563eb" fill-opacity="0.92"/>' +
-            '<polygon points="622,286 676,316 622,346" fill="#ffffff"/>' +
-            '<text x="640" y="424" text-anchor="middle" font-family="system-ui,sans-serif" font-size="34" font-weight="800" fill="#f8fafc">AgentMesh-RS · Live Walkthrough (67s)</text>' +
-            '<text x="640" y="468" text-anchor="middle" font-family="system-ui,sans-serif" font-size="21" fill="#94a3b8">Zalo · Facebook Messenger · Telegram · WordPress · REST-to-MCP</text>' +
-          '</svg>'
-        );
-      if (vid) {
-        const probe = new Image();
-        probe.onerror = function () {
-          vid.poster = FALLBACK_POSTER;
-        };
-        probe.src = vid.getAttribute('poster') || './media/video-poster.png';
-      }
-      if (vSrc && vid && !window.location.pathname.startsWith('/agentmesh')) {
-        vSrc.addEventListener('error', function () {
-          vSrc.src = 'https://geometal.store/agentmesh/media/agentmesh-intro.mp4';
-          vid.load();
-        });
-      }
+      const posterProbe = new Image();
+      posterProbe.onerror = () => {
+        const svg = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0f172a"/><stop offset="100%" stop-color="#1e293b"/></linearGradient></defs><rect width="1280" height="720" fill="url(#g)"/><circle cx="640" cy="310" r="56" fill="#2563eb"/><polygon points="626,282 626,338 674,310" fill="#ffffff"/><text x="640" y="420" text-anchor="middle" font-family="system-ui,sans-serif" font-size="38" font-weight="800" fill="#ffffff">AgentMesh-RS · Walkthrough (1:10)</text><text x="640" y="466" text-anchor="middle" font-family="system-ui,sans-serif" font-size="22" fill="#94a3b8">/app (Shop Assistant) · /dev (MCP Security Gateway) · /chat</text></svg>`);
+        vid.setAttribute('poster', `data:image/svg+xml,${svg}`);
+      };
+      posterProbe.src = './media/video-poster.png';
 
-      const qs = new URLSearchParams(window.location.search);
-      function applyTheme(t) {
-        const next = t === 'dark' ? 'dark' : 'light';
-        document.documentElement.dataset.theme = next;
-        try { localStorage.setItem('am_theme', next); } catch (_) {}
-      }
-      let savedTheme = 'light';
-      try { savedTheme = localStorage.getItem('am_theme') || 'light'; } catch (_) {}
-      const qTheme = qs.get('theme');
-      applyTheme(qTheme === 'dark' || qTheme === 'light' ? qTheme : savedTheme);
-
-      document.getElementById('theme-toggle-btn')?.addEventListener('click', () => {
-        applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
-      });
-
-      const DICT = {
-        vi: {
-          pill_tag: 'Dành cho Shop & Doanh nghiệp',
-          nav_story: 'Ví dụ thực tế',
-          nav_docs: 'Hướng dẫn',
-          nav_chat: 'Khung Chat mẫu',
-          nav_open_app: 'Dùng thử ngay →',
-          badge_demo: 'Chạy ngay không cần cài · 3 Click có Bot',
-          badge_ram: 'Luôn có Quản lý duyệt · 0 lộ SĐT',
-          hero_title: 'Đội ngũ Trợ lý AI hiểu rõ <span class="text-gradient">sản phẩm, đơn hàng &amp; quy định</span> của riêng bạn',
-          hero_lead: 'Không cần website vẫn bán hàng và CSKH tự động trên <strong>Zalo, Facebook Messenger, Telegram</strong> — trả lời đúng bảng giá trong 3 giây, che SĐT khách và luôn chờ Quản lý bấm Duyệt trước khi giảm giá hay hoàn tiền.',
-          cta_ws: 'Tạo Trợ lý Shop 3 Click →',
-          cta_chat: 'Thử Khung Chat Khách',
-          cta_mcp: 'REST-to-MCP (IT)',
-          cta_docs: 'Hướng dẫn',
-          vid_label: 'Thuyết minh & Phụ đề Tiếng Việt · ~67 giây',
-          vid_dl: 'Tải video MP4 ↓',
-          story_tag: 'Một tình huống đời thường tại cửa hàng & doanh nghiệp',
-          story_title: 'Chuyện gì xảy ra khi khách nhắn Zalo / Messenger hỏi đơn giao chậm?',
-          story_btn: 'Tự bấm chạy thử tình huống này →',
-          chat_user: 'Chị Lan (Nova Retail): "Đơn hàng ORD-1001 của chị bị kẹt hơn 12 tiếng rồi, công ty kiểm tra và xử lý giúp chị gấp để kịp tiến độ nhé!"',
-          chat_ai: '<strong>Trợ lý AI (tra Kho đơn hàng · Quy định CSKH · Hồ sơ VIP trong 2 giây):</strong><br />"Em chào chị Lan, em xin lỗi vì đơn ORD-1001 ($12,500) đang vướng thông quan. Theo chính sách hỗ trợ trễ hạn &gt;12h, em đã tạo phiếu ưu tiên TCK-401 và trình Quản lý duyệt tặng chị chiết khấu SLA 10% ($1,250) ngay ạ."',
-          ss1_t: 'Đọc đúng dữ liệu thật của Shop / Công ty',
-          ss1_d: 'Không trả lời chung chung — tra từng mã sản phẩm, giá VNĐ, tồn kho hoặc đơn ERP.',
-          ss2_t: 'Che thông tin nhạy cảm & ghi nhận đơn ngay',
-          ss2_d: 'Khách để lại SĐT đặt hàng sẽ tự chuyển vào mục Đơn khách đặt cho chủ shop gọi chốt.',
-          ss3_t: 'Phát hành đa kênh không cần biết code',
-          ss3_d: 'Bật một chỗ là chạy song song trên Zalo, Messenger, Telegram, WordPress và Web.',
-          apv_title: 'Tự dừng lại chờ Quản lý xác nhận (Human-in-the-Loop)',
-          apv_sub: 'AI không tự ý trừ công nợ hay hoàn tiền — sếp chỉ cần bấm Đồng ý hoặc Từ chối.',
-          apv_link: 'Xem Duyệt lệnh →',
-          bi1_v: '< 3 giây',
-          bi1_d: 'Tra đúng giá VNĐ, tồn kho & soạn câu trả lời hoàn chỉnh cho khách',
-          bi2_v: '100% có duyệt',
-          bi2_d: 'Mọi yêu cầu giảm giá >10%, hoàn tiền hay sửa CRM đều chờ Sếp duyệt',
-          bi3_v: '0 lộ SĐT',
-          bi3_d: 'Tự động che Email/SĐT khách trước khi gửi ra AI & khóa log SHA-256',
-          bi4_v: 'Tiết kiệm ~70%',
-          bi4_d: 'Thời gian nhân viên trực inbox Zalo, Fanpage, Telegram & tìm dữ liệu',
-          vs_title: 'Vì sao nên dùng thay vì tự code hoặc thuê SaaS đóng?',
-          vs_sub: 'Thiết kế thực dụng cho cả Chủ Shop không Website lẫn Đội Kỹ thuật & CTO.',
-          before_tag: 'Chủ Shop · Hộ kinh doanh · BU / BO',
-          before_title: 'Không cần biết code — Nạp CSV là bán qua Zalo, Messenger, Telegram ngay',
-          b1: 'Chọn 1 trong 4 mẫu ngành hoặc upload CSV: AI báo giá chuẩn từng món (289.000đ) và tạo đơn ngay khi khách để SĐT.',
-          b2: 'Kết nối trực tiếp Facebook Messenger Fanpage, Telegram Bot (@BotFather), Zalo Cá nhân/OA & QR tại quầy.',
-          b3: 'Có sẵn Plugin WordPress (.zip) cài 1-Click, mã nhúng Haravan/Sapo & tự dừng chờ chủ duyệt khi khách xin giảm >10%.',
-          after_tag: 'Dân Kỹ thuật · Developer · CTO',
-          after_title: 'Không tốn 2 tuần code lại SSRF Guard, RBAC, PII & MCP Gateway',
-          a1: 'Dán URL REST API có sẵn vào REST-to-MCP Studio → xuất ngay thành MCP Tool cho Claude, Cursor, Windsurf.',
-          a2: 'Tích hợp sẵn SSRF IP blocklist, 3 profile RBAC, PII Masking trước khi gọi OpenAI/Gemini/Ollama, HITL & Audit SHA-256.',
-          a3: 'Đóng gói 1 binary Pure Rust (~9.5MB), chạy tốn ~2 MB RAM trên VPS 1GB & lưu state xuống đĩa (--data-dir).',
-          who_title: 'Ai trong công ty dùng được ngay?',
-          r1_t: 'Chủ Shop & Ban Giám đốc (BO)',
-          r1_d: 'Nhận đơn đặt hàng từ khách 24/7 và bấm Đồng ý / Từ chối chỉ trong 1 cú click với mọi yêu cầu giảm giá hay hoàn tiền.',
-          r2_t: 'Đội CSKH, Sales & Vận hành (BU)',
-          r2_d: 'Trả lời inbox Zalo/Messenger/Telegram tức thì đúng quy định shop và xử lý các ca khó ngay trong một hộp thư tập trung.',
-          r3_t: 'Đội Kỹ thuật & Solution Architect',
-          r3_d: 'Cài chạy local hoặc VPS trong 30 giây, nhúng qua Rust SDK / JSON-RPC / WebSocket và mở 26+ công cụ MCP có RBAC.',
-          tech_t: 'Nền tảng Pure Rust mã nguồn mở (MIT)',
-          tech_d: '~2 MB RAM trên VPS · 10,659 A2A ops/sec · 42,449 MCP ops/sec · 50 tính năng & 26 MCP Tools',
-          tech_inst: 'Cài chạy trên máy (Win/Linux) →',
-        },
+      const dict = {
         en: {
-          pill_tag: 'Built for Shops & Enterprises',
-          nav_story: 'Real Story',
-          nav_docs: 'Guide',
-          nav_chat: 'Live Chat',
-          nav_open_app: 'Try Live Demo →',
-          badge_demo: 'Run instantly in browser · 3-Click Bot Setup',
-          badge_ram: 'Human Approval Built-in · Zero PII Leaks',
-          hero_title: 'AI Sales &amp; Support Agents that truly know your <span class="text-gradient">products, orders &amp; rules</span>',
-          hero_lead: 'Sell and support customers 24/7 on <strong>Zalo, Facebook Messenger, and Telegram</strong> without a website — quoting exact prices in under 3 seconds, masking phone numbers, and pausing for Manager Approval before any discount or refund.',
-          cta_ws: '3-Click Shop Bot Setup →',
-          cta_chat: 'Try Customer Chat',
-          cta_mcp: 'REST-to-MCP (IT)',
-          cta_docs: 'Guide',
-          vid_label: 'Vietnamese Voiceover & Captions · ~67 seconds',
-          vid_dl: 'Download MP4 ↓',
-          story_tag: 'A real everyday customer moment',
-          story_title: 'What happens when a VIP customer messages about a delayed order?',
-          story_btn: 'Try This Exact Scenario Live →',
-          chat_user: 'Lan (Nova Retail): "Our order ORD-1001 has been stuck for over 12 hours. Can your team check and resolve this urgently?"',
-          chat_ai: '<strong>AI Support Agent (checked ERP Order · SLA Policy · VIP CRM in 2 sec):</strong><br />"Hi Lan, I sincerely apologize that order ORD-1001 ($12,500) is delayed at customs. Per our &gt;12h SLA policy, I opened priority ticket TCK-401 and queued a 10% SLA credit ($1,250) for Manager sign-off."',
-          ss1_t: 'Grounded in Your Real Shop & Company Data',
-          ss1_d: 'Zero hallucination — looks up exact SKUs, pricing, stock, and live ERP order status.',
-          ss2_t: 'Auto-Masks PII & Captures Customer Orders',
-          ss2_d: 'Customer phone numbers are redacted before AI egress while orders go straight to your Inbox.',
-          ss3_t: 'Publish Across Every Channel With Zero Code',
-          ss3_d: 'Configure once and run simultaneously on Zalo, Messenger, Telegram, WordPress, and Web.',
-          apv_title: 'Automatically pauses for Manager Sign-Off (Human-in-the-Loop)',
-          apv_sub: 'AI never issues refunds or discounts silently — managers approve or reject in 1 click.',
-          apv_link: 'Open Approvals →',
-          bi1_v: '< 3 sec',
-          bi1_d: 'Looks up real SKUs, stock, and internal rules to draft complete customer replies',
-          bi2_v: '100% Approved',
-          bi2_d: 'Discounts >10%, SLA credits, and CRM edits pause for manager confirmation',
-          bi3_v: '0 PII Leaks',
-          bi3_d: 'Automatically masks phones/emails before LLM calls and seals SHA-256 logs',
-          bi4_v: '~70% Saved',
-          bi4_d: 'Less manual tab-switching across Zalo, Messenger, Telegram, and ERP records',
-          vs_title: 'Why choose this over coding from scratch or closed SaaS?',
-          vs_sub: 'Practical value for website-free shops AND engineering teams.',
-          before_tag: 'Shop Owners · Business Units · BO',
-          before_title: 'Zero coding — Upload CSV and sell on Zalo, Messenger & Telegram in 30s',
-          b1: 'Pick 1 of 4 templates or upload CSV: instant accurate VND pricing and one-tap order capture.',
-          b2: 'Native webhooks for Facebook Messenger, Telegram Bot (@BotFather), Zalo OA & counter QR codes.',
-          b3: 'Includes 1-Click WordPress .zip plugin, Haravan/Sapo snippet, and HITL approval gates.',
-          after_tag: 'Engineers · Developers · CTOs',
-          after_title: 'Skip 2 weeks of rebuilding SSRF, RBAC, PII, HITL & MCP plumbing',
-          a1: 'Paste any REST API URL in REST-to-MCP Studio to publish a scoped MCP tool in 30 seconds.',
-          a2: 'Built-in SSRF IP blocklist, 3 RBAC tiers, PII masking before LLM egress & SHA-256 audit ledger.',
-          a3: 'Single ~9.5MB Pure Rust binary using ~2 MB RAM on a 1GB VPS with --data-dir persistence.',
-          who_title: 'Who uses AgentMesh-RS right away?',
-          r1_t: 'Shop Owners & Executives (BO)',
-          r1_d: 'Capture customer leads 24/7 and approve or reject sensitive discounts with one click.',
-          r2_t: 'Support & Sales Teams (BU)',
-          r2_d: 'Reply accurately across Zalo, Messenger, Telegram, and Web chat from one workspace.',
-          r3_t: 'Engineers & Solution Architects',
-          r3_d: 'Self-host on VPS in 30s, embed via Rust SDK/JSON-RPC/WS, and expose 26+ RBAC MCP tools.',
-          tech_t: 'Open-Source Pure Rust Platform (MIT)',
-          tech_d: '~2 MB VPS RAM · 10,659 A2A ops/sec · 42,449 MCP ops/sec · 50 Features & 26 MCP Tools',
-          tech_inst: 'Install Locally (Win/Linux) →',
+          nav_start: 'Quick start', nav_docs: 'Docs', nav_dev: 'MCP Gateway',
+          hero_title: 'One sales assistant across your shop channels, with an MCP gateway',
+          hero_lead: 'Import your catalog to answer questions about prices, stock and returns. Use the MCP gateway to connect your shop data to Claude or Cursor.',
+          cta_shop: 'Manage your shop', cta_dev: 'Open MCP gateway',
+          link_try_chat: 'Try the customer chat', link_selfhost: 'Installation guide',
+          vid_caption: 'Product walkthrough · 1m 10s',
+          card_shop_tag: 'For Shop Owners & Support', card_shop_title: 'Shop App (/app)',
+          card_shop_desc: 'Handle questions, approvals and orders in one place.',
+          shop_li1: 'Products & Policies: prices, stock, photo & size-chart uploads, CSV import, inline edit.',
+          shop_li2: 'Sales Channels: Web Widget, WordPress (.zip), Zalo OA & QR, Messenger, Telegram.',
+          shop_li3: 'Orders & Messages: full Q&A history, 1-click Call/Zalo, CSV export.',
+          shop_li4: 'Approvals: stops >10% discounts or refunds until you approve.',
+          shop_li5: 'Settings: branding, greeting, AES-256 encrypted AI key, optional admin password.',
+          btn_go_shop: 'Go to /app →',
+          card_dev_tag: 'For Engineers & Architects', card_dev_title: 'MCP Security Gateway (/dev)',
+          card_dev_desc: 'Connect an API, test a tool and inspect its calls.',
+          dev_li1: 'REST-to-MCP Studio: SSRF-guarded custom REST tools across HTTP, batch, and mcp-stdio.',
+          dev_li2: 'Playground & Config: invoke real shop & custom tools; copy Claude/Cursor JSON.',
+          dev_li3: 'Audit SHA-256, API Keys & Limits: WAL-persisted hash chain, hashed keys, live rate limiter.',
+          btn_go_dev: 'Go to /dev →',
         },
       };
-
-      let lang = 'vi';
-      function setLang(next) {
-        lang = next === 'en' ? 'en' : 'vi';
-        document.documentElement.lang = lang;
-        const d = DICT[lang];
+      const orig = {};
+      document.querySelectorAll('[data-i18n]').forEach((el) => { orig[el.dataset.i18n] = el.innerHTML; });
+      function setLang(l) {
+        const isEn = l === 'en';
+        document.documentElement.lang = isEn ? 'en' : 'vi';
+        MeshUI.savePreference('am_lang', isEn ? 'en' : 'vi');
+        document.getElementById('lang-toggle-btn').textContent = isEn ? 'VI' : 'EN';
         document.querySelectorAll('[data-i18n]').forEach((el) => {
-          const k = el.getAttribute('data-i18n');
-          if (d[k]) el.textContent = d[k];
+          const k = el.dataset.i18n;
+          if (isEn && dict.en[k]) el.textContent = dict.en[k];
+          else if (!isEn && orig[k]) el.innerHTML = orig[k];
         });
-        document.querySelectorAll('[data-i18n-html]').forEach((el) => {
-          const k = el.getAttribute('data-i18n-html');
-          if (d[k]) el.innerHTML = d[k];
-        });
-        const wLbl = document.getElementById('agentmesh-widget-host')?.shadowRoot?.getElementById('am-launcher-label');
-        if (wLbl) wLbl.textContent = lang === 'en' ? 'Need help?' : 'Cần hướng dẫn?';
-        const btn = document.getElementById('lang-toggle-btn');
-        if (btn) btn.textContent = lang === 'vi' ? 'EN' : 'VI';
-        try { localStorage.setItem('am_lang', lang); } catch (_) {}
       }
-      document.getElementById('lang-toggle-btn')?.addEventListener('click', () => {
-        setLang(lang === 'vi' ? 'en' : 'vi');
-      });
-      const qLang = qs.get('lang');
-      let saved = 'vi';
-      try { saved = localStorage.getItem('am_lang') || 'vi'; } catch (_) {}
-      setLang(qLang === 'en' || qLang === 'vi' ? qLang : saved);
+      const savedTheme = MeshUI.readPreference('am_theme');
+      if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+      document.getElementById('theme-toggle-btn').onclick = () => {
+        const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
+        MeshUI.savePreference('am_theme', next);
+      };
+      document.getElementById('lang-toggle-btn').onclick = () => setLang(document.documentElement.lang === 'en' ? 'vi' : 'en');
+      const initLang = new URLSearchParams(location.search).get('lang') || MeshUI.readPreference('am_lang');
+      if (initLang === 'en') setLang('en');
     })();
   </script>
   <script src="./widget.js" data-mode="guide" defer></script>

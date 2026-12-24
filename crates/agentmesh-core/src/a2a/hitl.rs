@@ -1,6 +1,8 @@
 //! Feature #38: Linear-Style Human-in-the-Loop (HITL) Triage & Approval Queue.
 
 use std::collections::HashMap;
+use std::fs;
+use std::path::PathBuf;
 
 use chrono::Utc;
 use parking_lot::RwLock;
@@ -31,10 +33,17 @@ pub struct HitlTriageItem {
     pub diff_preview: Value,
     pub reviewer_note: Option<String>,
     pub updated_at: String,
+    #[serde(default)]
+    pub channel: String,
+    #[serde(default)]
+    pub recipient_id: String,
+    #[serde(default)]
+    pub action_result: Option<String>,
 }
 
 #[derive(Debug)]
 pub struct HitlQueue {
+    data_path: Option<PathBuf>,
     items: RwLock<HashMap<String, HitlTriageItem>>,
 }
 
@@ -45,7 +54,50 @@ impl Default for HitlQueue {
 }
 
 impl HitlQueue {
-    pub fn new_seeded() -> Self {
+    pub fn new_empty() -> Self {
+        Self {
+            data_path: None,
+            items: RwLock::new(HashMap::new()),
+        }
+    }
+
+    pub fn open(data_dir: Option<&str>, seeded: bool) -> Self {
+        let path = data_dir.map(|d| PathBuf::from(d).join("hitl.json"));
+        let mut map = HashMap::new();
+        let mut loaded_from_disk = false;
+        if let Some(ref p) = path {
+            if let Ok(raw) = fs::read_to_string(p) {
+                if let Ok(list) = serde_json::from_str::<Vec<HitlTriageItem>>(&raw) {
+                    loaded_from_disk = true;
+                    for item in list {
+                        map.insert(item.item_id.clone(), item);
+                    }
+                }
+            }
+        }
+        if !loaded_from_disk && seeded {
+            map = Self::seeded_map();
+        }
+        Self {
+            data_path: path,
+            items: RwLock::new(map),
+        }
+    }
+
+    fn persist(&self, map: &HashMap<String, HitlTriageItem>) -> std::io::Result<()> {
+        if let Some(ref p) = self.data_path {
+            if let Some(parent) = p.parent() {
+                fs::create_dir_all(parent)?;
+            }
+            let list: Vec<&HitlTriageItem> = map.values().collect();
+            let tmp = p.with_extension("json.tmp");
+            fs::write(&tmp, serde_json::to_vec_pretty(&list)?)?;
+            fs::rename(tmp, p)?;
+        }
+        Ok(())
+    }
+
+    fn seeded_map() -> HashMap<String, HitlTriageItem> {
         let mut map = HashMap::new();
         map.insert(
             "HITL-101".into(),
@@ -64,6 +116,9 @@ impl HitlQueue {
                 }),
                 reviewer_note: None,
                 updated_at: Utc::now().to_rfc3339(),
+                channel: "demo".into(),
+                recipient_id: String::new(),
+                action_result: None,
             },
         );
         map.insert(
@@ -83,10 +138,18 @@ impl HitlQueue {
                 }),
                 reviewer_note: None,
                 updated_at: Utc::now().to_rfc3339(),
+                channel: "demo".into(),
+                recipient_id: String::new(),
+                action_result: None,
             },
         );
+        map
+    }
+
+    pub fn new_seeded() -> Self {
         Self {
-            items: RwLock::new(map),
+            data_path: None,
+            items: RwLock::new(Self::seeded_map()),
         }
     }
 
@@ -98,6 +161,30 @@ impl HitlQueue {
         adapter: &str,
         priority: &str,
         diff_preview: Value,
+    ) -> HitlTriageItem {
+        self.submit_with_context(
+            tenant_id,
+            title,
+            agent,
+            adapter,
+            priority,
+            diff_preview,
+            "",
+            "",
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn submit_with_context(
+        &self,
+        tenant_id: &str,
+        title: &str,
+        agent: &str,
+        adapter: &str,
+        priority: &str,
+        diff_preview: Value,
+        channel: &str,
+        recipient_id: &str,
     ) -> HitlTriageItem {
         let id = new_id("HITL");
         let item = HitlTriageItem {
@@ -111,8 +198,15 @@ impl HitlQueue {
             diff_preview,
             reviewer_note: None,
             updated_at: Utc::now().to_rfc3339(),
+            channel: channel.into(),
+            recipient_id: recipient_id.into(),
+            action_result: None,
         };
-        self.items.write().insert(id, item.clone());
+        let mut guard = self.items.write();
+        guard.insert(id, item.clone());
+        if let Err(error) = self.persist(&guard) {
+            eprintln!("Failed to persist approval request: {error}");
+        }
         item
     }
 
@@ -122,19 +216,60 @@ impl HitlQueue {
         state: TriageState,
         note: Option<&str>,
     ) -> MeshResult<HitlTriageItem> {
+        // Claim the pending item before the HTTP layer runs any side effect.
+        self.update(item_id, |item| {
+            if item.state != TriageState::NeedsApproval || state == TriageState::NeedsApproval {
+                return Err(MeshError::Validation(
+                    "HITL item is no longer pending or decision is invalid".into(),
+                ));
+            }
+            item.state = state;
+            item.reviewer_note = note.map(str::to_owned);
+            Ok(())
+        })
+    }
+
+    pub fn record_action_result(
+        &self,
+        item_id: &str,
+        result: String,
+    ) -> MeshResult<HitlTriageItem> {
+        self.update(item_id, |item| {
+            if item.state != TriageState::Approved || item.action_result.is_some() {
+                return Err(MeshError::Validation(
+                    "HITL item cannot accept a result".into(),
+                ));
+            }
+            item.action_result = Some(result);
+            Ok(())
+        })
+    }
+
+    fn update(
+        &self,
+        item_id: &str,
+        apply: impl FnOnce(&mut HitlTriageItem) -> MeshResult<()>,
+    ) -> MeshResult<HitlTriageItem> {
         let mut guard = self.items.write();
         let item = guard
             .get_mut(item_id)
             .ok_or_else(|| MeshError::NotFound(format!("HITL item '{item_id}' not found")))?;
-        item.state = state;
-        item.reviewer_note = note.map(ToString::to_string);
+        let previous = item.clone();
+        apply(item)?;
         item.updated_at = Utc::now().to_rfc3339();
-        Ok(item.clone())
+        let cloned = item.clone();
+        if let Err(error) = self.persist(&guard) {
+            guard.insert(item_id.into(), previous);
+            return Err(MeshError::Internal(format!(
+                "Failed to record HITL update: {error}"
+            )));
+        }
+        Ok(cloned)
     }
 
     pub fn list(&self) -> Vec<HitlTriageItem> {
         let mut out: Vec<HitlTriageItem> = self.items.read().values().cloned().collect();
-        out.sort_by(|a, b| a.item_id.cmp(&b.item_id));
+        out.sort_by(|a, b| b.updated_at.cmp(&a.updated_at));
         out
     }
 }

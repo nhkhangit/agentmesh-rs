@@ -1,9 +1,11 @@
 //! Feature #12: Per-Tenant Adaptive Token-Bucket Rate Limiter.
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
 
 use parking_lot::Mutex;
+use serde_json::{json, Value};
 
 use crate::{MeshError, MeshResult};
 
@@ -18,6 +20,8 @@ pub struct RateLimiter {
     capacity: f64,
     refill_per_sec: f64,
     buckets: Mutex<HashMap<String, Bucket>>,
+    allowed: AtomicU64,
+    blocked: AtomicU64,
 }
 
 impl RateLimiter {
@@ -27,6 +31,8 @@ impl RateLimiter {
             capacity: cap,
             refill_per_sec: cap / 60.0,
             buckets: Mutex::new(HashMap::new()),
+            allowed: AtomicU64::new(0),
+            blocked: AtomicU64::new(0),
         }
     }
 
@@ -45,11 +51,23 @@ impl RateLimiter {
         let need = f64::from(cost);
         if entry.tokens >= need {
             entry.tokens -= need;
+            self.allowed.fetch_add(1, Ordering::Relaxed);
             Ok(entry.tokens.floor() as u32)
         } else {
+            self.blocked.fetch_add(1, Ordering::Relaxed);
             Err(MeshError::RateLimited(format!(
                 "rate limit exceeded for '{key}'"
             )))
         }
+    }
+
+    pub fn stats(&self) -> Value {
+        let guard = self.buckets.lock();
+        json!({
+            "rpm_limit": self.capacity.round() as u64,
+            "active_buckets": guard.len(),
+            "total_allowed": self.allowed.load(Ordering::Relaxed),
+            "total_blocked": self.blocked.load(Ordering::Relaxed),
+        })
     }
 }

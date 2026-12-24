@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="robots" content="noindex" />
+  <title>Quản lý Shop &amp; Trợ lý AI — AgentMesh-RS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./assets/styles.css" />
+  <script src="./assets/ui.js"></script>
+</head>
+<body class="app-body">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button type="button" id="mobile-menu-btn" class="icon-btn mobile-only" aria-label="Menu">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <a href="./app" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5Z"/><path d="M3 7l9 5 9-5"/><path d="M12 12v10"/></svg>
+        </span>
+        <span class="brand-name" id="top-shop-name">AgentMesh-RS</span>
+      </a>
+    </div>
+    <div class="topbar-right">
+      <a href="./chat" target="_blank" rel="noopener" class="btn-primary" id="top-chat-link" data-i18n="top_open_chat">Xem Khung Chat ↗</a>
+      <button type="button" id="lang-toggle-btn" class="btn-subtle lang-pill" title="Switch language">EN</button>
+      <button type="button" id="theme-toggle-btn" class="icon-btn" aria-label="Đổi giao diện sáng/tối">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <dialog id="mobile-drawer" class="mobile-drawer" closedby="any">
+    <div class="drawer-head">
+      <span id="drawer-shop-name">Quản lý Shop</span>
+      <button type="button" class="icon-btn" data-close-dialog="mobile-drawer" aria-label="Đóng">✕</button>
+    </div>
+    <nav class="nav-list" aria-label="Điều hướng di động">
+      <button type="button" class="nav-item is-active" data-view="catalog" data-i18n="nav_catalog">Sản phẩm &amp; Quy định</button>
+      <button type="button" class="nav-item" data-view="channels" data-i18n="nav_channels">Kênh bán hàng</button>
+      <button type="button" class="nav-item" data-view="orders" data-i18n="nav_orders">Đơn hàng &amp; Tin nhắn</button>
+      <button type="button" class="nav-item" data-view="approvals" data-i18n="nav_approvals">Chờ duyệt</button>
+      <button type="button" class="nav-item" data-view="settings" data-i18n="nav_settings">Cài đặt</button>
+    </nav>
+    <div class="rail-footer-link">
+        <button type="button" data-logout class="btn-subtle btn-sm" hidden data-i18n="btn_logout">Đăng xuất</button>
+        <a href="./console?view=workspace" class="link-subtle">Control Plane</a>
+      <a href="./dev" class="link-subtle" data-i18n="link_dev_portal">Cổng Kỹ thuật / MCP →</a>
+      <a href="./start" class="link-subtle" data-i18n="link_docs">Hướng dẫn</a>
+      <a href="./" class="link-subtle" data-i18n="link_home">Trang giới thiệu</a>
+    </div>
+  </dialog>
+
+  <div class="shell">
+    <aside class="rail app-rail-sticky">
+      <div class="rail-section" data-i18n="rail_heading">QUẢN LÝ CỬA HÀNG</div>
+      <nav class="nav-list" aria-label="Menu chính">
+        <button type="button" class="nav-item is-active" data-view="catalog">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+          </span>
+          <span data-i18n="nav_catalog">Sản phẩm &amp; Quy định</span>
+        </button>
+        <button type="button" class="nav-item" data-view="channels">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg>
+          </span>
+          <span data-i18n="nav_channels">Kênh bán hàng</span>
+        </button>
+        <button type="button" class="nav-item" data-view="orders">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+          </span>
+          <span data-i18n="nav_orders">Đơn hàng &amp; Tin nhắn</span>
+          <span class="nav-badge" id="badge-orders" hidden>0</span>
+        </button>
+        <button type="button" class="nav-item" data-view="approvals">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          </span>
+          <span data-i18n="nav_approvals">Chờ duyệt</span>
+          <span class="nav-badge" id="badge-approvals" hidden>0</span>
+        </button>
+        <button type="button" class="nav-item" data-view="settings">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+          </span>
+          <span data-i18n="nav_settings">Cài đặt</span>
+        </button>
+      </nav>
+
+      <div class="rail-footer-link">
+        <button type="button" data-logout class="btn-subtle btn-sm" hidden data-i18n="btn_logout">Đăng xuất</button>
+        <a href="./console?view=workspace" class="link-subtle">Control Plane</a>
+        <a href="./dev" class="link-subtle" data-i18n="link_dev_portal">Cổng Kỹ thuật / MCP →</a>
+        <a href="./start" class="link-subtle" data-i18n="link_docs">Hướng dẫn sử dụng</a>
+        <a href="./" class="link-subtle" data-i18n="link_home">Trang giới thiệu</a>
+
+      </div>
+    </aside>
+
+    <main class="clean-stage" aria-live="polite">
+      <!-- 1. SẢN PHẨM & QUY ĐỊNH -->
+      <section id="view-catalog" class="view-section">
+        <div class="page-head">
+          <div>
+            <h1 data-i18n="cat_title">Sản phẩm &amp; Quy định</h1>
+            <p data-i18n="cat_sub">Quản lý bảng giá, hình ảnh và chính sách mà Trợ lý AI dùng để tư vấn khách hàng.</p>
+          </div>
+          <div class="preset-bar">
+            <select id="preset-select" aria-label="Chọn mẫu ngành hàng">
+              <option value="fashion_shop" data-i18n="preset_fashion">Mẫu: Shop Thời Trang</option>
+              <option value="coffee_shop" data-i18n="preset_coffee">Mẫu: Quán Cà Phê / F&amp;B</option>
+              <option value="spa_clinic" data-i18n="preset_spa">Mẫu: Spa &amp; Thẩm mỹ</option>
+              <option value="b2b_enterprise" data-i18n="preset_b2b">Mẫu: Doanh nghiệp B2B</option>
+            </select>
+            <button type="button" id="preset-apply-btn" class="btn-subtle btn-sm" data-i18n="btn_switch_preset">Áp dụng mẫu</button>
+          </div>
+        </div>
+
+        <div class="action-row" style="justify-content:space-between; margin-top:16px">
+          <div class="seg-tabs" role="tablist" aria-label="Danh mục">
+            <button type="button" class="seg-tab is-active" id="tab-products" role="tab" data-cat-tab="products" aria-controls="panel-products" data-i18n="tab_products">Sản phẩm</button>
+            <button type="button" class="seg-tab" id="tab-policies" role="tab" data-cat-tab="policies" aria-controls="panel-policies" data-i18n="tab_policies">Quy định &amp; FAQ</button>
+          </div>
+          <div class="action-row" id="products-toolbar">
+            <button type="button" id="btn-open-add-prod" class="btn-primary btn-sm" data-i18n="btn_add_prod">+ Thêm sản phẩm</button>
+            <input type="file" id="csv-file-input" accept=".csv,text/csv" hidden />
+            <button type="button" id="btn-import-csv" class="btn-subtle btn-sm" data-i18n="btn_import_csv">Nhập CSV</button>
+            <a href="./api/v1/workspace/sample.csv" class="btn-subtle btn-sm" style="display:inline-flex;align-items:center;text-decoration:none" data-i18n="btn_sample_csv">Tải CSV mẫu</a>
+          </div>
+          <div class="action-row" id="policies-toolbar" hidden>
+            <button type="button" id="btn-open-add-policy" class="btn-primary btn-sm" data-i18n="btn_add_policy">+ Thêm quy định / FAQ</button>
+          </div>
+        </div>
+
+        <div id="panel-products" role="tabpanel" tabindex="0" class="panel" style="margin-top:14px">
+          <div class="table-wrapper" style="max-block-size:none">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="th_img">Ảnh</th>
+                  <th data-i18n="th_product">Sản phẩm</th>
+                  <th data-i18n="th_price">Giá bán</th>
+                  <th data-i18n="th_stock">Tồn kho</th>
+                  <th data-i18n="th_category">Danh mục</th>
+                  <th data-i18n="th_actions">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="catalog-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="panel-policies" role="tabpanel" tabindex="0" class="panel" style="margin-top:14px" hidden>
+          <div id="policies-list" class="stack-list"></div>
+        </div>
+      </section>
+
+      <!-- 2. KÊNH BÁN HÀNG -->
+      <section id="view-channels" class="view-section" hidden>
+        <div class="page-head">
+          <div>
+            <h1 data-i18n="ch_title">Kênh bán hàng</h1>
+            <p data-i18n="ch_sub">Kết nối Trợ lý AI với nơi khách hàng đang nhắn tin. Chạy thử ngay không ảnh hưởng token thật.</p>
+          </div>
+        </div>
+        <div class="channel-grid" id="channels-grid" style="margin-top:16px"></div>
+      </section>
+
+      <!-- 3. ĐƠN HÀNG & TIN NHẮN -->
+      <section id="view-orders" class="view-section" hidden>
+        <div class="page-head">
+          <div>
+            <h1 data-i18n="ord_title">Đơn hàng &amp; Tin nhắn</h1>
+            <p data-i18n="ord_sub">Theo dõi đơn khách đặt và toàn bộ hội thoại hỏi — đáp từ Web, Zalo, Messenger, Telegram.</p>
+          </div>
+          <a href="./api/v1/workspace/orders.csv" class="btn-subtle btn-sm" style="display:inline-flex;align-items:center;text-decoration:none" data-i18n="btn_export_csv">Xuất CSV</a>
+        </div>
+
+        <div class="stat-row" style="margin-top:16px">
+          <div class="stat-card"><small data-i18n="stat_total_orders">Tổng đơn</small><strong id="stat-orders-total">0</strong></div>
+          <div class="stat-card"><small data-i18n="stat_new_orders">Đơn mới chờ gọi</small><strong id="stat-orders-new">0</strong></div>
+          <div class="stat-card"><small data-i18n="stat_revenue">Tổng giá trị đơn</small><strong id="stat-orders-rev">0đ</strong></div>
+          <div class="stat-card"><small data-i18n="stat_chats">Lượt tư vấn</small><strong id="stat-chats-total">0</strong></div>
+        </div>
+
+        <div class="action-row" style="justify-content:space-between; margin-top:16px">
+          <div class="seg-tabs" role="tablist" aria-label="Bán hàng">
+            <button type="button" class="seg-tab is-active" role="tab" data-ord-tab="orders" aria-controls="panel-orders" data-i18n="tab_orders">Đơn đặt hàng</button>
+            <button type="button" class="seg-tab" role="tab" data-ord-tab="messages" aria-controls="panel-messages" data-i18n="tab_messages">Lịch sử hội thoại</button>
+          </div>
+          <select id="orders-status-filter" class="compact-input" aria-label="Lọc trạng thái đơn">
+            <option value="" data-i18n="filter_all">Tất cả trạng thái</option>
+            <option value="moi" data-i18n="st_moi">Đơn mới</option>
+            <option value="da_goi" data-i18n="st_da_goi">Đã gọi xác nhận</option>
+            <option value="hoan_tat" data-i18n="st_hoan_tat">Hoàn tất</option>
+            <option value="huy" data-i18n="st_huy">Đã hủy</option>
+          </select>
+        </div>
+
+        <div id="panel-orders" role="tabpanel" tabindex="0" class="panel" style="margin-top:14px">
+          <div class="table-wrapper" style="max-block-size:none">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="th_order_id">Mã đơn</th>
+                  <th data-i18n="th_customer">Khách hàng</th>
+                  <th data-i18n="th_item_qty">Sản phẩm &amp; SL</th>
+                  <th data-i18n="th_total">Tổng tiền</th>
+                  <th data-i18n="th_status">Trạng thái</th>
+                  <th data-i18n="th_actions">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="orders-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="panel-messages" role="tabpanel" tabindex="0" class="panel" style="margin-top:14px" hidden>
+          <div id="chat-logs-list" class="stack-list"></div>
+        </div>
+      </section>
+
+      <!-- 4. CHỜ DUYỆT -->
+      <section id="view-approvals" class="view-section" hidden>
+        <div class="page-head">
+          <div>
+            <h1 data-i18n="app_title">Chờ duyệt</h1>
+            <p data-i18n="app_sub">Các yêu cầu giảm giá &gt;10%, hoàn tiền hoặc bồi thường do AI tạm dừng chờ bạn quyết định.</p>
+          </div>
+        </div>
+        <div id="approvals-list" class="stack-list" style="margin-top:16px"></div>
+      </section>
+
+      <!-- 5. CÀI ĐẶT -->
+      <section id="view-settings" class="view-section" hidden>
+        <div class="page-head">
+          <div>
+            <h1 data-i18n="set_title">Cài đặt cửa hàng</h1>
+            <p data-i18n="set_sub">Chỉnh thông tin thương hiệu, kết nối AI riêng (mã hóa AES-256) và mật khẩu quản trị.</p>
+          </div>
+        </div>
+
+        <div class="stack-list" style="margin-top:16px">
+          <div class="panel">
+            <h2 style="font-size:15.5px;margin-bottom:12px" data-i18n="set_profile_head">Thông tin Shop &amp; Lời chào</h2>
+            <form id="profile-form" class="form-grid-2">
+              <div class="field">
+                <label for="prof-name" data-i18n="lbl_shop_name">Tên Shop</label>
+                <input type="text" id="prof-name" required />
+              </div>
+              <div class="field">
+                <label for="prof-hotline" data-i18n="lbl_hotline">Hotline / Zalo</label>
+                <input type="text" id="prof-hotline" />
+              </div>
+              <div class="field field-full">
+                <label for="prof-tagline" data-i18n="lbl_tagline">Mô tả ngắn</label>
+                <input type="text" id="prof-tagline" />
+              </div>
+              <div class="field field-full">
+                <label for="prof-greeting" data-i18n="lbl_greeting">Lời chào mở đầu trên Khung Chat</label>
+                <textarea id="prof-greeting" rows="3"></textarea>
+              </div>
+              <div class="field">
+                <label for="prof-color" data-i18n="lbl_color">Màu thương hiệu</label>
+                <input type="color" id="prof-color" value="#2563eb" style="height:40px;width:96px;padding:3px;border-radius:9px;border:1px solid var(--border);background:var(--surface2)" />
+              </div>
+              <div class="field field-full">
+                <div class="action-row">
+                  <button type="submit" class="btn-primary btn-sm" data-i18n="btn_save_profile">Lưu thông tin Shop</button>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel">
+            <div class="row-top" style="margin-bottom:10px">
+              <h2 style="font-size:15.5px" data-i18n="set_ai_head">AI Engine (Tùy chọn BYOK)</h2>
+              <span class="badge-chip badge-green" id="llm-status-badge">builtin-fast</span>
+            </div>
+            <form id="llm-form" class="form-grid-2">
+              <div class="field">
+                <label for="llm-provider" data-i18n="lbl_provider">Nhà cung cấp</label>
+                <select id="llm-provider">
+                  <option value="builtin-fast">Miễn phí tích hợp (builtin-fast)</option>
+                  <option value="gemini">Google Gemini</option>
+                  <option value="openai">OpenAI / Compatible</option>
+                  <option value="ollama">Ollama (Local)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="llm-model" data-i18n="lbl_model">Model</label>
+                <input type="text" id="llm-model" placeholder="gpt-4o-mini / gemini-2.5-flash" />
+              </div>
+              <div class="field">
+                <label for="llm-base" data-i18n="lbl_base_url">Base URL (tùy chọn)</label>
+                <input type="text" id="llm-base" placeholder="https://api.openai.com/v1" />
+              </div>
+              <div class="field">
+                <label for="llm-key" data-i18n="lbl_api_key">API Key (mã hóa AES-256 trên đĩa)</label>
+                <input type="password" id="llm-key" placeholder="Để trống nếu giữ nguyên key cũ" />
+              </div>
+              <div class="field field-full">
+                <div class="action-row">
+                  <button type="submit" class="btn-primary btn-sm" data-i18n="btn_save_ai">Lưu cấu hình AI</button>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel">
+            <div class="row-top" style="margin-bottom:10px">
+              <h2 style="font-size:15.5px" data-i18n="set_auth_head">Bảo mật quản trị (Mật khẩu Admin)</h2>
+              <span class="badge-chip" id="auth-status-badge">Chưa khóa</span>
+            </div>
+            <p class="row-meta" style="margin-bottom:12px" data-i18n="set_auth_desc">Khi đặt mật khẩu, mọi người lạ không thể xem SĐT đơn hàng, sửa bảng giá hay đổi token Zalo/Messenger/Telegram. Mặc định để trống khi dùng thử cục bộ.</p>
+            <form id="auth-pw-form" class="action-row">
+              <input type="password" id="admin-new-pw" placeholder="Nhập mật khẩu mới (≥ 6 ký tự)" style="max-width:280px" />
+              <button type="submit" class="btn-primary btn-sm" data-i18n="btn_set_pw">Đặt mật khẩu</button>
+              <button type="button" id="admin-clear-pw-btn" class="btn-danger btn-sm" hidden data-i18n="btn_clear_pw">Gỡ mật khẩu</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- DIALOGS -->
+  <dialog id="product-dialog" closedby="any">
+    <form class="dialog-box" id="product-form">
+      <div class="dialog-head">
+        <h1 id="product-dialog-title">Thêm sản phẩm</h1>
+        <button type="button" class="icon-btn" data-close-dialog="product-dialog" aria-label="Đóng">✕</button>
+      </div>
+      <div class="form-grid-2">
+        <div class="field">
+          <label for="prod-sku">Mã SKU (tự tạo nếu trống)</label>
+          <input type="text" id="prod-sku" placeholder="POLO-01" />
+        </div>
+        <div class="field">
+          <label for="prod-category">Danh mục</label>
+          <input type="text" id="prod-category" placeholder="Áo Nam" />
+        </div>
+        <div class="field field-full">
+          <label for="prod-name">Tên sản phẩm *</label>
+          <input type="text" id="prod-name" required placeholder="Áo Polo Cotton" />
+        </div>
+        <div class="field">
+          <label for="prod-price">Giá bán (VNĐ) *</label>
+          <input type="number" id="prod-price" min="0" required placeholder="289000" />
+        </div>
+        <div class="field">
+          <label for="prod-stock">Tồn kho</label>
+          <input type="number" id="prod-stock" min="0" value="20" />
+        </div>
+        <div class="field field-full">
+          <label for="prod-notes">Mô tả / Size / Màu</label>
+          <textarea id="prod-notes" rows="2" placeholder="Đủ size M-2XL, đổi trả 7 ngày"></textarea>
+        </div>
+        <div class="field field-full">
+          <label for="prod-image-url">Ảnh sản phẩm (URL hoặc tải ảnh)</label>
+          <div class="action-row">
+            <input type="text" id="prod-image-url" placeholder="https://... hoặc để trống tải file" style="flex:1" />
+            <input type="file" id="prod-image-file" accept="image/*" hidden />
+            <button type="button" id="prod-upload-btn" class="btn-subtle btn-sm">📷 Tải ảnh</button>
+          </div>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn-subtle btn-sm" data-close-dialog="product-dialog">Hủy</button>
+        <button type="submit" class="btn-primary btn-sm">Lưu sản phẩm</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="policy-dialog" closedby="any">
+    <form class="dialog-box" id="policy-form">
+      <div class="dialog-head">
+        <h1>Thêm quy định / FAQ</h1>
+        <button type="button" class="icon-btn" data-close-dialog="policy-dialog" aria-label="Đóng">✕</button>
+      </div>
+      <div class="field">
+        <label for="pol-title">Tiêu đề *</label>
+        <input type="text" id="pol-title" required placeholder="Chính sách Freeship / Bảng size" />
+      </div>
+      <div class="field">
+        <label for="pol-content">Nội dung hướng dẫn cho AI *</label>
+        <textarea id="pol-content" rows="4" required placeholder="Freeship toàn quốc cho đơn từ 499.000đ..."></textarea>
+      </div>
+      <div class="field">
+        <label for="pol-image-url">Ảnh minh họa / Bảng size (tùy chọn)</label>
+        <div class="action-row">
+          <input type="text" id="pol-image-url" placeholder="URL hoặc tải ảnh" style="flex:1" />
+          <input type="file" id="pol-image-file" accept="image/*" hidden />
+          <button type="button" id="pol-upload-btn" class="btn-subtle btn-sm">📷 Tải ảnh</button>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn-subtle btn-sm" data-close-dialog="policy-dialog">Hủy</button>
+        <button type="submit" class="btn-primary btn-sm">Lưu quy định</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="preset-confirm-dialog" closedby="any">
+    <div class="dialog-box">
+      <div class="dialog-head">
+        <h1>Xác nhận đổi bộ mẫu ngành</h1>
+        <button type="button" class="icon-btn" data-close-dialog="preset-confirm-dialog" aria-label="Đóng">✕</button>
+      </div>
+      <p style="font-size:13.5px;line-height:1.55;color:var(--muted)">Áp dụng mẫu mới sẽ <strong>thay thế toàn bộ bảng giá, quy định/FAQ và tên Shop</strong> hiện tại. Bạn có chắc muốn tiếp tục?</p>
+      <div class="dialog-actions">
+        <button type="button" class="btn-subtle btn-sm" data-close-dialog="preset-confirm-dialog">Hủy</button>
+        <button type="button" id="preset-confirm-ok-btn" class="btn-primary btn-sm">Đồng ý đổi mẫu</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="channel-dialog" closedby="any">
+    <div class="dialog-box" id="channel-dialog-body"></div>
+  </dialog>
+
+  <dialog id="sim-dialog" closedby="any">
+    <div class="dialog-box">
+      <div class="dialog-head">
+        <h1 id="sim-dialog-title">Chạy thử tin nhắn</h1>
+        <button type="button" class="icon-btn" data-close-dialog="sim-dialog" aria-label="Đóng">✕</button>
+      </div>
+      <form id="sim-form" class="action-row">
+        <input type="text" id="sim-input" value="Áo polo giá bao nhiêu?" style="flex:1" required />
+        <button type="submit" class="btn-primary btn-sm">Gửi thử</button>
+      </form>
+      <div id="sim-output" class="sim-preview" style="min-height:90px">Bấm "Gửi thử" để xem Bot trả lời và ảnh đính kèm mà không cần token thật.</div>
+      <div id="sim-media" class="sim-media-grid"></div>
+    </div>
+  </dialog>
+
+  <dialog id="ws-img-lightbox" closedby="any">
+    <div class="dialog-box" style="padding:14px">
+      <div class="dialog-head">
+        <h1 id="ws-lightbox-title">Xem ảnh</h1>
+        <button type="button" class="icon-btn" data-close-dialog="ws-img-lightbox" aria-label="Đóng">✕</button>
+      </div>
+      <img id="ws-lightbox-img" src="" alt="" style="max-width:100%;max-height:72vh;border-radius:10px;display:block;margin:0 auto" />
+    </div>
+  </dialog>
+
+  <!-- AUTH LOGIN GATE (only visible when admin password is enabled) -->
+  <div id="auth-overlay" class="auth-overlay" hidden>
+    <form class="auth-box" id="auth-login-form">
+      <h1 style="font-size:20px;font-weight:800">Đăng nhập Quản trị Shop</h1>
+      <p style="font-size:13px;color:var(--muted)">Nhập mật khẩu quản trị để xem đơn hàng và cấu hình bot.</p>
+      <input type="password" id="auth-login-pw" placeholder="Mật khẩu quản trị" required autocomplete="current-password" />
+      <div id="auth-login-err" style="font-size:12.5px;color:#dc2626" hidden></div>
+      <button type="submit" class="btn-primary">Đăng nhập</button>
+    </form>
+  </div>
+
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <script src="./assets/shop.js"></script>
+</body>
+</html>

@@ -106,7 +106,7 @@ docker compose up --build
 | **Governance & FinOps (#9–#19)** | RBAC+ABAC, Bidirectional PII/Luhn PAN Redactor, Prompt Firewall, Rate Limiter, 3-State Circuit Breaker, DLQ, FinOps Budget Guard, SHA-256 Audit Chain | [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) |
 | **Pluggable Adapters (#20–#32)** | CRM 360, ERP Orders/SLA, Hybrid RAG (`BM25 + Cosine RRF + ACL`), Markdown Chunker, SSRF OpenAPI, SQL Sandbox, Signed Notifier, Helpdesk, ROI, Cache, Diff | [`crates/agentmesh-core/src/adapters`](./crates/agentmesh-core/src/adapters) |
 | **A2A & Durable DAGs (#33–#45)** | A2A v1.0 (`AgentCard`, `SSE`), 5 Specialist Agents, Temporal-style Checkpoints, Linear-style HITL Queue, Live Operator Steering, Evals, Nested Trace Waterfall | [`crates/agentmesh-core/src/a2a`](./crates/agentmesh-core/src/a2a) |
-| **MCP & Voice AI (#46–#50)** | 26 MCP Tools (`12 Data + 14 Control`), 6 Resources, 6 Prompts, Stdio + HTTP, RBAC Chatbot Profiles, Full-Duplex Voice FSM (`RMS VAD + Barge-In`) | [`docs/MCP_CHATBOT_GUIDE.md`](./docs/MCP_CHATBOT_GUIDE.md) |
+| **MCP & Voice AI (#46–#50)** | 26 core MCP tools (`12 Data + 14 Control`) and 3 shop tools when a workspace is attached, 6 Resources, 6 Prompts, Stdio + HTTP, RBAC Chatbot Profiles, Full-Duplex Voice FSM (`RMS VAD + Barge-In`) | [`docs/MCP_CHATBOT_GUIDE.md`](./docs/MCP_CHATBOT_GUIDE.md) |
 
 ---
 

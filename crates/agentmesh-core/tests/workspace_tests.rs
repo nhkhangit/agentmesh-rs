@@ -18,6 +18,46 @@ fn temp_dir(name: &str) -> PathBuf {
 }
 
 #[test]
+fn order_ids_survive_deletion_retention_and_legacy_duplicates() {
+    let ws = WorkspaceStore::new(None);
+    let mut ids = std::collections::HashSet::new();
+    for i in 0..205 {
+        let order = ws.create_order("Hoa", "0900000000", "POLO-01", 1, "");
+        assert!(ids.insert(order.order_id.clone()));
+        if i == 5 {
+            assert!(ws.delete_order(&ws.list_orders()[2].order_id));
+        }
+    }
+    assert_eq!(ws.list_orders().len(), 200);
+
+    let dir = temp_dir("duplicate_orders");
+    let mut legacy = ws.list_orders();
+    legacy.truncate(3);
+    legacy[0].order_id = "DH-0301".into();
+    legacy[1].order_id = "DH-0301".into();
+    legacy[2].order_id = "DH-0301-2".into();
+    fs::write(
+        dir.join("orders.json"),
+        serde_json::to_vec(&legacy).unwrap(),
+    )
+    .unwrap();
+    let path = dir.to_str().unwrap();
+    let loaded = WorkspaceStore::new(Some(path));
+    let orders = loaded.list_orders();
+    assert_eq!(orders[0].order_id, "DH-0301");
+    assert_eq!(orders[1].order_id, "DH-0301-3");
+    assert_eq!(orders[2].order_id, "DH-0301-2");
+    loaded.update_order_status("DH-0301-3", "done").unwrap();
+    assert!(loaded.delete_order("DH-0301"));
+    let after = WorkspaceStore::new(Some(path)).list_orders();
+    assert_eq!(after.len(), 2);
+    assert_eq!(after[0].order_id, "DH-0301-3");
+    assert_eq!(after[0].status, "hoan_tat");
+    assert_eq!(after[1].status, "moi");
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn test_vietnamese_rag_csv_persistence_and_ssrf_guard() {
     assert_eq!(
         fold_vietnamese("Áo Polo Đổi Trả 7 Ngày"),
@@ -158,8 +198,11 @@ fn test_vietnamese_rag_csv_persistence_and_ssrf_guard() {
         pii_redacted: 1,
         hitl_created: None,
         latency_ms: 1,
+        channel: "workspace.chat".into(),
     });
-    assert_eq!(ws3.list_chat_logs(10).len(), 1);
+    let logs = ws3.list_chat_logs(10);
+    assert_eq!(logs.len(), 1);
+    assert_eq!(logs[0].channel, "workspace.chat");
 
     // Verify WordPress Plugin ZIP builder & Zalo OA config + webhook signature check
     let wp_zip = build_wordpress_plugin_zip("https://geometal.store/agentmesh", "Shop Nắng");
@@ -181,6 +224,14 @@ fn test_vietnamese_rag_csv_persistence_and_ssrf_guard() {
         auto_reply: true,
     });
     assert!(zpub.has_access_token);
+    assert_eq!(zpub.token_hint, "zalo...5678");
+    for token in ["12345678", "abcđêố123456789"] {
+        let preview = WorkspaceStore::new(None).set_zalo_config(ZaloConfig {
+            access_token: Some(token.into()),
+            ..ZaloConfig::default()
+        });
+        assert_eq!(preview.token_hint, "****");
+    }
     assert!(zpub.has_secret_key);
     assert!(!ws3.verify_zalo_signature("app1", "{}", "100", Some("mac=badhex")));
 
@@ -289,5 +340,42 @@ fn all_preset_visual_svgs_are_valid_xml() {
                 &tail[..tail.len().min(24)]
             );
         }
+    }
+}
+
+#[test]
+fn catalog_csv_handles_excel_and_commits_only_valid_batches() {
+    let ws = WorkspaceStore::new(None);
+    let source = concat!(
+        "\u{feff}sku,name,price_vnd,stock,category,notes,image_url\r\n",
+        "CF-01,\"Cà phê, sữa\",35.000đ,0,Đồ uống,\"Đá, sữa\n\"\"đặc\"\"\",/uploads/coffee.webp\r\n",
+        "CF-02,Trà,\"25,000\",10,Đồ uống,Ít đá,\r\n",
+    );
+    for _ in 0..2 {
+        assert_eq!(ws.import_csv(source).unwrap(), 2);
+    }
+    let before = ws.list_catalog();
+    assert!(before.iter().all(|item| !item.sku.contains("sku")));
+    assert_eq!(before.iter().filter(|item| item.sku == "CF-01").count(), 1);
+    let item = before.iter().find(|item| item.sku == "CF-01").unwrap();
+    assert_eq!(item.name, "Cà phê, sữa");
+    assert_eq!(item.stock, 0);
+    assert_eq!(item.price_vnd, 35000);
+    assert_eq!(item.notes, "Đá, sữa\n\"đặc\"");
+    assert_eq!(item.image_url, "/uploads/coffee.webp");
+    let tea = before.iter().find(|item| item.sku == "CF-02").unwrap();
+    assert_eq!(tea.price_vnd, 25000);
+    assert_eq!(tea.notes, "Ít đá");
+    for invalid in [
+        "A,Mẫu,-1",
+        "B,Test,nan",
+        "C,T,5,-1",
+        "D,T,3.5",
+        ",T,10",
+        "E,,5",
+    ] {
+        let input = format!("CF-01,Khác,1000\n{invalid}\n");
+        assert!(ws.import_csv(&input).is_err());
+        assert_eq!(json!(ws.list_catalog()), json!(before));
     }
 }

@@ -33,8 +33,14 @@ pub struct AuditLedger {
 
 impl AuditLedger {
     pub fn new(wal: Arc<WalStore>) -> Self {
+        let mut replayed = Vec::new();
+        for rec in wal.read_stream("audit") {
+            if let Ok(ev) = serde_json::from_value::<AuditEvent>(rec.payload) {
+                replayed.push(ev);
+            }
+        }
         Self {
-            events: Mutex::new(Vec::new()),
+            events: Mutex::new(replayed),
             wal,
         }
     }

@@ -173,7 +173,7 @@ impl SpecialistFleet {
             "a2a.skill",
             "crm+roi",
             "ok",
-            1,
+            0,
             latency_ms,
         );
         AgentOutput {

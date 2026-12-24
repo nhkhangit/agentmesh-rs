@@ -33,6 +33,7 @@ impl McpServer {
         let mut all = data_tool_definitions();
         all.extend(control_tool_definitions());
         if let Some(ref ws) = self.workspace {
+            all.extend(shop_tool_definitions());
             all.extend(ws.custom_mcp_definitions());
         }
         all
@@ -114,7 +115,59 @@ impl McpServer {
                 }
 
                 let exec = execute_data_tool(&self.data_ctx, tenant, name, &args)
-                    .or_else(|| execute_control_tool(&self.ctrl_ctx, tenant, name, &args));
+                    .or_else(|| execute_control_tool(&self.ctrl_ctx, tenant, name, &args))
+                    .or_else(|| {
+                        self.workspace.as_ref().and_then(|ws| {
+                            execute_shop_tool(ws, &self.data_ctx, tenant, name, &args)
+                        })
+                    })
+                    .or_else(|| {
+                        self.workspace.as_ref().and_then(|ws| {
+                            let tool = ws.get_custom_tool(name)?;
+                            if tool.requires_approval {
+                                let item = self.ctrl_ctx.hitl.submit(
+                                    &tenant.tenant_id,
+                                    &format!("Duyệt gọi Custom REST Tool `{}`", tool.name),
+                                    &format!("{profile:?}"),
+                                    &tool.name,
+                                    "P1",
+                                    json!({
+                                        "tool": tool.name,
+                                        "method": tool.method,
+                                        "url_template": tool.url_template,
+                                        "arguments": args
+                                    }),
+                                );
+                                return Some(Ok(json!({
+                                    "status": "pending_approval",
+                                    "hitl_id": item.item_id,
+                                    "message": format!("Tool '{}' paused in Approval Queue ({})", tool.name, item.item_id)
+                                })));
+                            }
+                            let exec_res = match tokio::runtime::Handle::try_current() {
+                                Ok(handle) => tokio::task::block_in_place(|| {
+                                    handle.block_on(ws.execute_custom_tool(&tool, &args))
+                                }),
+                                Err(_) => match tokio::runtime::Builder::new_current_thread()
+                                    .enable_all()
+                                    .build()
+                                {
+                                    Ok(rt) => rt.block_on(ws.execute_custom_tool(&tool, &args)),
+                                    Err(e) => {
+                                        Err(crate::MeshError::Internal(format!(
+                                            "tokio runtime error: {e}"
+                                        )))
+                                    }
+                                },
+                            };
+                            Some(exec_res.map(|val| {
+                                let raw = serde_json::to_string(&val).unwrap_or_default();
+                                let pii =
+                                    crate::governance::pii::redact_pii_and_secrets(&raw);
+                                serde_json::from_str::<Value>(&pii.sanitized).unwrap_or(val)
+                            }))
+                        })
+                    });
 
                 let dur = t0.elapsed().as_millis().max(1) as u64;
                 match exec {
@@ -220,5 +273,102 @@ impl McpServer {
             }
         }
         Ok(processed)
+    }
+}
+
+fn shop_tool_definitions() -> Vec<McpToolDef> {
+    vec![
+        McpToolDef {
+            name: "shop_list_catalog".into(),
+            description: "List or search live shop products, prices (VND), stock, and image URLs."
+                .into(),
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "query": { "type": "string", "description": "Optional search query" },
+                    "limit": { "type": "integer", "description": "Max items (default 20)" }
+                }
+            }),
+            required_scope: "read:*".into(),
+        },
+        McpToolDef {
+            name: "shop_search_kb".into(),
+            description: "Search live shop policies, FAQs, size charts, and delivery rules.".into(),
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "query": { "type": "string", "description": "Question or keyword" },
+                    "limit": { "type": "integer", "description": "Max hits (default 5)" }
+                },
+                "required": ["query"]
+            }),
+            required_scope: "read:*".into(),
+        },
+        McpToolDef {
+            name: "shop_list_orders".into(),
+            description: "List recent customer orders placed via the shop chat widget.".into(),
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "status": { "type": "string", "description": "Optional filter: moi, da_goi, hoan_tat, huy" }
+                }
+            }),
+            required_scope: "read:*".into(),
+        },
+    ]
+}
+
+fn execute_shop_tool(
+    ws: &WorkspaceStore,
+    data_ctx: &DataToolsContext,
+    tenant: &TenantContext,
+    name: &str,
+    args: &Value,
+) -> Option<crate::MeshResult<Value>> {
+    match name {
+        "shop_list_catalog" => {
+            let q = args
+                .get("query")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .trim();
+            let limit = args
+                .get("limit")
+                .and_then(|v| v.as_u64())
+                .unwrap_or(20)
+                .clamp(1, 100) as usize;
+            let items = if q.is_empty() {
+                ws.list_catalog().into_iter().take(limit).collect()
+            } else {
+                ws.search_catalog(q, limit)
+            };
+            Some(Ok(json!({ "count": items.len(), "items": items })))
+        }
+        "shop_search_kb" => {
+            let q = args.get("query").and_then(|v| v.as_str()).unwrap_or("");
+            let limit = args
+                .get("limit")
+                .and_then(|v| v.as_u64())
+                .unwrap_or(5)
+                .clamp(1, 20) as usize;
+            let hits = data_ctx
+                .rag
+                .query(&tenant.tenant_id, "research_analyst", q, limit);
+            Some(Ok(json!({ "count": hits.len(), "hits": hits })))
+        }
+        "shop_list_orders" => {
+            let filter = args
+                .get("status")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .trim();
+            let orders: Vec<_> = ws
+                .list_orders()
+                .into_iter()
+                .filter(|o| filter.is_empty() || o.status == filter)
+                .collect();
+            Some(Ok(json!({ "count": orders.len(), "orders": orders })))
+        }
+        _ => None,
     }
 }
