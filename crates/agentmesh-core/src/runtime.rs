@@ -115,12 +115,15 @@ impl AgentMeshRuntime {
         let dlq = Arc::new(DeadLetterQueue::new());
         let finops = Arc::new(FinOpsLedger::new());
         let audit = Arc::new(AuditLedger::new(wal.clone()));
-        let api_keys = Arc::new(ApiKeyManager::new());
+        let api_keys = Arc::new(ApiKeyManager::open(cfg.data_dir.as_deref()));
 
         let crm = Arc::new(CrmAdapter::new_seeded());
         let erp = Arc::new(ErpAdapter::new_seeded());
         let rag = Arc::new(HybridRagAdapter::new_seeded());
-        let workspace = Arc::new(WorkspaceStore::new(cfg.data_dir.as_deref()));
+        let workspace = Arc::new(WorkspaceStore::with_vault(
+            cfg.data_dir.as_deref(),
+            vault.clone(),
+        ));
         if let Some(persisted_docs) = workspace.load_persisted_kb_docs() {
             rag.replace_tenant_docs(&default_tenant.tenant_id, persisted_docs);
         } else {
@@ -176,7 +179,7 @@ impl AgentMeshRuntime {
             tracer: tracer.clone(),
         });
         let workflows = Arc::new(WorkflowEngine::new(wal.clone(), events.clone()));
-        let hitl = Arc::new(HitlQueue::new_seeded());
+        let hitl = Arc::new(HitlQueue::open(cfg.data_dir.as_deref(), cfg.demo_mode));
         let steering = Arc::new(SteeringController::new(workflows.clone(), hitl.clone()));
 
         let mcp = Arc::new(McpServer {

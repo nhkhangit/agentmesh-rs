@@ -95,4 +95,46 @@ impl SecretVault {
         names.sort();
         names
     }
+
+    /// Encrypt an arbitrary string inline for disk JSON persistence (`am-vault:v1:<nonce>:<ct>`).
+    pub fn seal_string(&self, plaintext: &str) -> String {
+        let trimmed = plaintext.trim();
+        if trimmed.is_empty() || trimmed.starts_with("am-vault:v1:") {
+            return trimmed.to_string();
+        }
+        let Ok(cipher) = Aes256Gcm::new_from_slice(&self.key) else {
+            return trimmed.to_string();
+        };
+        let mut nonce_bytes = [0_u8; 12];
+        rand::thread_rng().fill_bytes(&mut nonce_bytes);
+        let nonce = Nonce::from_slice(&nonce_bytes);
+        match cipher.encrypt(nonce, trimmed.as_bytes()) {
+            Ok(ct) => format!("am-vault:v1:{}:{}", B64.encode(nonce_bytes), B64.encode(ct)),
+            Err(_) => trimmed.to_string(),
+        }
+    }
+
+    /// Decrypt an inline vaulted string; returns legacy plaintext values untouched.
+    pub fn open_string(&self, stored: &str) -> String {
+        let Some(rest) = stored.strip_prefix("am-vault:v1:") else {
+            return stored.to_string();
+        };
+        let Some((nonce_b64, ct_b64)) = rest.split_once(':') else {
+            return String::new();
+        };
+        let (Ok(nonce_bytes), Ok(ct)) = (B64.decode(nonce_b64), B64.decode(ct_b64)) else {
+            return String::new();
+        };
+        if nonce_bytes.len() != 12 {
+            return String::new();
+        }
+        let Ok(cipher) = Aes256Gcm::new_from_slice(&self.key) else {
+            return String::new();
+        };
+        cipher
+            .decrypt(Nonce::from_slice(&nonce_bytes), ct.as_ref())
+            .ok()
+            .and_then(|bytes| String::from_utf8(bytes).ok())
+            .unwrap_or_default()
+    }
 }

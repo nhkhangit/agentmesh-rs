@@ -13,6 +13,7 @@ async fn test_embedded_control_plane_ui_and_accessibility() {
         ..MeshConfig::default()
     };
     let rt = Arc::new(AgentMeshRuntime::build(cfg).unwrap());
+    let initial_tools = rt.mcp.list_tools().len();
     let app = build_app_router(rt);
 
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -45,12 +46,105 @@ async fn test_embedded_control_plane_ui_and_accessibility() {
     assert!(docs_html.contains("step-6"));
     assert!(docs_html.contains("install.ps1"));
 
-    let html = reqwest::get(format!("{base}/app"))
+    let shop = reqwest::get(format!("{base}/app"))
         .await
         .unwrap()
         .text()
         .await
         .unwrap();
+    for id in [
+        "view-catalog",
+        "view-channels",
+        "view-orders",
+        "view-approvals",
+        "view-settings",
+        "product-dialog",
+        "policy-dialog",
+        "csv-file-input",
+        "toast-region",
+    ] {
+        assert!(
+            shop.contains(&format!(r#"id="{id}""#)),
+            "missing shop control {id}"
+        );
+    }
+    assert!(shop.contains(r#"src="./assets/shop.js""#));
+    assert!(shop.contains(r#"href="./dev""#));
+    assert!(shop.contains(r#"href="./start""#));
+    assert!(shop.contains(r#"aria-live="polite""#));
+
+    let developer = reqwest::get(format!("{base}/dev"))
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    for id in [
+        "dev-studio",
+        "dev-playground",
+        "dev-security",
+        "mcp-config-dialog",
+    ] {
+        assert!(
+            developer.contains(&format!(r#"id="{id}""#)),
+            "missing developer control {id}"
+        );
+    }
+    assert!(developer.contains(r#"src="./assets/dev.js""#));
+    for script in ["shop", "dev", "ui"] {
+        let asset = reqwest::get(format!("{base}/assets/{script}.js"))
+            .await
+            .unwrap();
+        assert_eq!(asset.status(), 200);
+        assert!(asset.headers()["Content-Type"]
+            .to_str()
+            .unwrap()
+            .starts_with("application/javascript"));
+        let content = asset.text().await.unwrap();
+        let marker = if script == "ui" {
+            "MeshUI"
+        } else {
+            "switchView"
+        };
+        assert!(content.contains(marker));
+    }
+
+    let html = reqwest::get(format!("{base}/console"))
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    for view in [
+        "workspace",
+        "inbox",
+        "workflows",
+        "overview",
+        "mcp",
+        "a2a",
+        "voice",
+        "adapters",
+        "traces",
+        "governance",
+        "orders",
+        "catalog",
+        "channels",
+        "approvals",
+        "settings",
+    ] {
+        let linked = reqwest::get(format!("{base}/app?lang=en&view={view}"))
+            .await
+            .unwrap()
+            .text()
+            .await
+            .unwrap();
+        let expected = if shop.contains(&format!(r#"id="view-{view}""#)) {
+            &shop
+        } else {
+            &html
+        };
+        assert!(linked == *expected, "wrong interface for {view}");
+    }
     assert!(html.contains(r#"<meta name="color-scheme" content="light dark""#));
     assert!(html.contains(r#"<dialog id="cmd-palette""#));
     assert!(html.contains(r#"<dialog id="install-local-dialog""#));
@@ -180,6 +274,43 @@ async fn test_embedded_control_plane_ui_and_accessibility() {
     assert!(chat_resp["pii_redacted"].as_u64().unwrap() >= 1);
     assert!(chat_resp["hitl_created"].is_string());
 
+    // Simulated channels stay local. Duplicate clicks must never run an action twice.
+    let simulated: serde_json::Value = client
+        .post(format!("{base}/api/v1/workspace/simulate/zalo"))
+        .json(&serde_json::json!({"message": "Giảm giá 15% được không?"}))
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let request_id = simulated["hitl_created"].as_str().unwrap();
+    let endpoint = format!("{base}/api/v1/hitl/{request_id}/decide");
+    for invalid in [
+        serde_json::json!({}),
+        serde_json::json!({"decision":"unknown"}),
+    ] {
+        let response = client.post(&endpoint).json(&invalid).send().await.unwrap();
+        assert_eq!(response.status(), 400);
+    }
+    let approve = || {
+        client
+            .post(&endpoint)
+            .json(&serde_json::json!({"decision":"approved"}))
+            .send()
+    };
+    let (a, b) = tokio::join!(approve(), approve());
+    let mut responses = [a.unwrap(), b.unwrap()];
+    responses.sort_by_key(|r| r.status().as_u16());
+    let [accepted, duplicate] = responses;
+    assert_eq!(duplicate.status(), 409);
+    assert_eq!(accepted.status(), 200);
+    let decision: serde_json::Value = accepted.json().await.unwrap();
+    assert_eq!(decision["state"], "approved");
+    assert_eq!(decision["action_result"], "Đã duyệt trong chế độ chạy thử");
+
     // Verify Custom REST-to-MCP SSRF rejection + dynamic registration in MCP tools/list
     let ssrf_status = client
         .post(format!("{base}/api/v1/custom-tools"))
@@ -213,7 +344,7 @@ async fn test_embedded_control_plane_ui_and_accessibility() {
         .json()
         .await
         .unwrap();
-    assert_eq!(reg_resp["total_mcp_tools"], 27);
+    assert_eq!(reg_resp["total_mcp_tools"], initial_tools + 1);
 
     let mcp_list: serde_json::Value = client
         .post(format!("{base}/mcp"))
@@ -224,6 +355,10 @@ async fn test_embedded_control_plane_ui_and_accessibility() {
         .json()
         .await
         .unwrap();
+    assert_eq!(
+        mcp_list["result"]["tools"].as_array().unwrap().len(),
+        initial_tools + 1
+    );
     assert!(mcp_list["result"]["tools"]
         .as_array()
         .unwrap()
@@ -267,6 +402,21 @@ async fn test_embedded_control_plane_ui_and_accessibility() {
         .await
         .unwrap();
     assert!(sample_csv.contains("AO-SO-MI"));
+    let imported: serde_json::Value = client
+        .post(format!("{base}/api/v1/workspace/catalog/import-csv"))
+        .json(&serde_json::json!({ "csv": sample_csv }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(imported["imported"], 3);
+    assert!(imported["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|item| item["name"] != "name"));
 
     let add_item_resp: serde_json::Value = client
         .post(format!("{base}/api/v1/workspace/catalog/item"))
@@ -649,9 +799,27 @@ async fn test_embedded_control_plane_ui_and_accessibility() {
         .text()
         .await
         .unwrap();
-    assert!(landing_html.contains("data-i18n-html=\"hero_title\""));
-    assert!(landing_html.contains("AI Sales &amp; Support Agents that truly know your"));
-    assert!(landing_html.contains("Lan (Nova Retail):"));
+    assert!(landing_html.contains(r#"<h1 data-i18n="hero_title">Trợ lý bán hàng"#));
+    assert!(landing_html.contains("One sales assistant across your shop channels"));
+    assert!(landing_html.contains(r#"name="description""#));
+    for link in ["./console", "./app", "./chat", "./dev", "./start#step-3"] {
+        assert!(landing_html.contains(&format!(r#"href="{link}""#)));
+    }
+    let quick_start = reqwest::get(format!("{base}/start"))
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    for id in [
+        "docs-tab-shop",
+        "docs-tab-dev",
+        "docs-pane-shop",
+        "docs-pane-dev",
+        "step-3",
+    ] {
+        assert!(quick_start.contains(&format!(r#"id="{id}""#)));
+    }
 
     let docs_html = reqwest::get(format!("{base}/docs"))
         .await

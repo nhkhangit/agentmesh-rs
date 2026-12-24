@@ -5,18 +5,21 @@ use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::net::IpAddr;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::Duration;
 
 use base64::Engine as _;
 use chrono::Utc;
 use hmac::{Hmac, Mac};
 use parking_lot::RwLock;
+use rand::RngCore;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use url::{form_urlencoded, Url};
 
 use crate::adapters::rag::{fold_vietnamese, KnowledgeDoc};
+use crate::kernel::vault::SecretVault;
 use crate::mcp::protocol::McpToolDef;
 use crate::{MeshError, MeshResult};
 
@@ -125,6 +128,18 @@ pub struct ChatLogEntry {
     pub pii_redacted: usize,
     pub hitl_created: Option<String>,
     pub latency_ms: u64,
+    #[serde(default)]
+    pub channel: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+struct AdminAuthConfig {
+    #[serde(default)]
+    password_salt_hex: String,
+    #[serde(default)]
+    password_hash_hex: String,
+    #[serde(default)]
+    session_secret_hex: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -262,6 +277,7 @@ pub struct ChatReply {
 #[derive(Debug)]
 pub struct WorkspaceStore {
     data_dir: Option<PathBuf>,
+    vault: Arc<SecretVault>,
     catalog: RwLock<Vec<CatalogItem>>,
     custom_tools: RwLock<Vec<CustomHttpTool>>,
     llm_config: RwLock<LlmConfig>,
@@ -271,12 +287,21 @@ pub struct WorkspaceStore {
     zalo_config: RwLock<ZaloConfig>,
     telegram_config: RwLock<TelegramConfig>,
     facebook_config: RwLock<FacebookConfig>,
+    auth_config: RwLock<AdminAuthConfig>,
+    env_admin_password: Option<String>,
     media_cache: RwLock<HashMap<String, (String, Vec<u8>)>>,
     http: reqwest::Client,
 }
 
 impl WorkspaceStore {
     pub fn new(data_dir: Option<&str>) -> Self {
+        Self::with_vault(
+            data_dir,
+            Arc::new(SecretVault::from_passphrase("agentmesh-workspace-default")),
+        )
+    }
+
+    pub fn with_vault(data_dir: Option<&str>, vault: Arc<SecretVault>) -> Self {
         let dir = data_dir.map(PathBuf::from);
         if let Some(ref d) = dir {
             let _ = fs::create_dir_all(d);
@@ -300,40 +325,104 @@ impl WorkspaceStore {
             .and_then(|d| load_json::<Vec<CustomHttpTool>>(&d.join("custom_tools.json")))
             .unwrap_or_default();
 
-        let llm_config = dir
+        let mut llm_config = dir
             .as_ref()
             .and_then(|d| load_json::<LlmConfig>(&d.join("llm_config.json")))
             .unwrap_or_default();
+        if let Some(k) = llm_config.api_key.take() {
+            let plain = vault.open_string(&k);
+            llm_config.api_key = (!plain.trim().is_empty()).then_some(plain);
+        }
 
         let profile = dir
             .as_ref()
             .and_then(|d| load_json::<ShopProfile>(&d.join("shop_profile.json")))
             .unwrap_or_default();
 
-        let orders = dir
+        let mut orders = dir
             .as_ref()
             .and_then(|d| load_json::<Vec<CustomerOrder>>(&d.join("orders.json")))
             .unwrap_or_default();
+        // Earlier versions reused the list length. Preserve the newest match for
+        // old links and give each older duplicate a stable, addressable suffix.
+        let mut reserved: HashSet<_> = orders.iter().map(|o| o.order_id.clone()).collect();
+        if reserved.len() < orders.len() {
+            let mut seen = HashSet::new();
+            for order in &mut orders {
+                if seen.insert(order.order_id.clone()) {
+                    continue;
+                }
+                let mut suffix = 2;
+                loop {
+                    let id = format!("{}-{suffix}", order.order_id);
+                    if reserved.insert(id.clone()) {
+                        order.order_id = id;
+                        break;
+                    }
+                    suffix += 1;
+                }
+            }
+        }
 
         let chat_logs = dir
             .as_ref()
             .and_then(|d| load_json::<Vec<ChatLogEntry>>(&d.join("chat_logs.json")))
             .unwrap_or_default();
 
-        let zalo_config = dir
+        let mut zalo_config = dir
             .as_ref()
             .and_then(|d| load_json::<ZaloConfig>(&d.join("zalo_config.json")))
             .unwrap_or_default();
+        if let Some(v) = zalo_config.access_token.take() {
+            let plain = vault.open_string(&v);
+            zalo_config.access_token = (!plain.trim().is_empty()).then_some(plain);
+        }
+        if let Some(v) = zalo_config.secret_key.take() {
+            let plain = vault.open_string(&v);
+            zalo_config.secret_key = (!plain.trim().is_empty()).then_some(plain);
+        }
 
-        let telegram_config = dir
+        let mut telegram_config = dir
             .as_ref()
             .and_then(|d| load_json::<TelegramConfig>(&d.join("telegram_config.json")))
             .unwrap_or_default();
+        if let Some(v) = telegram_config.bot_token.take() {
+            let plain = vault.open_string(&v);
+            telegram_config.bot_token = (!plain.trim().is_empty()).then_some(plain);
+        }
+        if !telegram_config.secret_token.trim().is_empty() {
+            let plain = vault.open_string(&telegram_config.secret_token);
+            if !plain.is_empty() {
+                telegram_config.secret_token = plain;
+            }
+        }
 
-        let facebook_config = dir
+        let mut facebook_config = dir
             .as_ref()
             .and_then(|d| load_json::<FacebookConfig>(&d.join("facebook_config.json")))
             .unwrap_or_default();
+        if let Some(v) = facebook_config.page_access_token.take() {
+            let plain = vault.open_string(&v);
+            facebook_config.page_access_token = (!plain.trim().is_empty()).then_some(plain);
+        }
+        if let Some(v) = facebook_config.app_secret.take() {
+            let plain = vault.open_string(&v);
+            facebook_config.app_secret = (!plain.trim().is_empty()).then_some(plain);
+        }
+
+        let mut auth_config = dir
+            .as_ref()
+            .and_then(|d| load_json::<AdminAuthConfig>(&d.join("auth_config.json")))
+            .unwrap_or_default();
+        if auth_config.session_secret_hex.is_empty() {
+            let mut raw = [0_u8; 32];
+            rand::thread_rng().fill_bytes(&mut raw);
+            auth_config.session_secret_hex = hex::encode(raw);
+        }
+        let env_admin_password = std::env::var("AGENTMESH_ADMIN_PASSWORD")
+            .ok()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty());
 
         let http = reqwest::Client::builder()
             .timeout(Duration::from_secs(10))
@@ -342,6 +431,7 @@ impl WorkspaceStore {
 
         Self {
             data_dir: dir,
+            vault,
             catalog: RwLock::new(catalog),
             custom_tools: RwLock::new(custom_tools),
             llm_config: RwLock::new(llm_config),
@@ -351,6 +441,8 @@ impl WorkspaceStore {
             zalo_config: RwLock::new(zalo_config),
             telegram_config: RwLock::new(telegram_config),
             facebook_config: RwLock::new(facebook_config),
+            auth_config: RwLock::new(auth_config),
+            env_admin_password,
             media_cache: RwLock::new(HashMap::new()),
             http,
         }
@@ -365,81 +457,41 @@ impl WorkspaceStore {
     }
 
     pub fn import_csv(&self, csv: &str) -> MeshResult<usize> {
-        let mut parsed = Vec::new();
-        for (idx, raw_line) in csv.lines().enumerate() {
-            let line = raw_line.trim();
-            if line.is_empty() {
-                continue;
-            }
-            let cols: Vec<&str> = line.split(',').map(str::trim).collect();
-            if idx == 0 && cols.first().map(|c| fold_vietnamese(c)) == Some("sku".into()) {
-                continue;
-            }
-            if cols.len() < 3 {
-                return Err(MeshError::Validation(format!(
-                    "CSV row {} requires at least 3 columns: sku,name,price_vnd[,stock,category,notes]",
-                    idx + 1
-                )));
-            }
-            let price_str: String = cols[2].chars().filter(|c| c.is_ascii_digit()).collect();
-            let price_vnd = price_str.parse::<u64>().unwrap_or(0);
-            let stock = cols
-                .get(3)
-                .and_then(|s| s.parse::<u32>().ok())
-                .unwrap_or(10);
-            let category = cols
-                .get(4)
-                .filter(|s| !s.is_empty())
-                .copied()
-                .unwrap_or("Chung")
-                .to_string();
-            let rest_cols = cols.get(5..).unwrap_or(&[]);
-            let (notes, image_url) = if let Some(last) = rest_cols.last() {
-                let t = last.trim();
-                if t.starts_with("http://") || t.starts_with("https://") || t.starts_with('/') {
-                    let note_slice = &rest_cols[..rest_cols.len().saturating_sub(1)];
-                    (note_slice.join(", "), t.to_string())
-                } else {
-                    (rest_cols.join(", "), String::new())
-                }
+        let parsed = parse_catalog_csv(csv)?;
+        let count = parsed.len();
+        let mut catalog = self.catalog.write();
+        let mut indexes: HashMap<_, _> = catalog
+            .iter()
+            .enumerate()
+            .map(|(i, item)| (item.sku.to_ascii_lowercase(), i))
+            .collect();
+        for item in parsed {
+            let key = item.sku.to_ascii_lowercase();
+            if let Some(&i) = indexes.get(&key) {
+                catalog[i] = item;
             } else {
-                (String::new(), String::new())
-            };
-            parsed.push(CatalogItem {
-                sku: cols[0].to_string(),
-                name: cols[1].to_string(),
-                price_vnd,
-                stock,
-                category,
-                notes,
-                image_url,
-            });
-        }
-        if parsed.is_empty() {
-            return Err(MeshError::Validation(
-                "No valid CSV product rows found".into(),
-            ));
-        }
-
-        let mut guard = self.catalog.write();
-        for item in &parsed {
-            if let Some(existing) = guard
-                .iter_mut()
-                .find(|c| c.sku.eq_ignore_ascii_case(&item.sku))
-            {
-                *existing = item.clone();
-            } else {
-                guard.push(item.clone());
+                indexes.insert(key, catalog.len());
+                catalog.push(item);
             }
         }
-        self.persist_json("catalog.json", &*guard);
-        Ok(parsed.len())
+        self.persist_json("catalog.json", &*catalog);
+        Ok(count)
     }
 
     pub fn add_single_item(&self, mut item: CatalogItem) -> CatalogItem {
         let mut guard = self.catalog.write();
         if item.sku.trim().is_empty() {
-            item.sku = format!("SP-{:02}", guard.len() + 1);
+            let mut number = guard.len() + 1;
+            loop {
+                item.sku = format!("SP-{number:02}");
+                if !guard
+                    .iter()
+                    .any(|existing| existing.sku.eq_ignore_ascii_case(&item.sku))
+                {
+                    break;
+                }
+                number += 1;
+            }
         } else {
             item.sku = item.sku.trim().to_string();
         }
@@ -610,6 +662,160 @@ impl WorkspaceStore {
         Some(cloned)
     }
 
+    pub fn update_catalog_item(&self, sku: &str, patch: &Value) -> Option<CatalogItem> {
+        let mut guard = self.catalog.write();
+        let found = guard.iter_mut().find(|c| c.sku.eq_ignore_ascii_case(sku))?;
+        if let Some(name) = patch.get("name").and_then(|v| v.as_str()) {
+            if !name.trim().is_empty() {
+                found.name = name.trim().to_string();
+            }
+        }
+        if let Some(price) = patch.get("price_vnd").and_then(|v| v.as_u64()) {
+            found.price_vnd = price;
+        }
+        if let Some(stock) = patch.get("stock").and_then(|v| v.as_u64()) {
+            found.stock = stock.min(u32::MAX as u64) as u32;
+        }
+        if let Some(cat) = patch.get("category").and_then(|v| v.as_str()) {
+            if !cat.trim().is_empty() {
+                found.category = cat.trim().to_string();
+            }
+        }
+        if let Some(notes) = patch.get("notes").and_then(|v| v.as_str()) {
+            found.notes = notes.trim().to_string();
+        }
+        if let Some(img) = patch.get("image_url").and_then(|v| v.as_str()) {
+            found.image_url = img.trim().to_string();
+        }
+        let cloned = found.clone();
+        self.persist_json("catalog.json", &*guard);
+        Some(cloned)
+    }
+
+    pub fn delete_order(&self, order_id: &str) -> bool {
+        let mut orders = self.orders.write();
+        let before = orders.len();
+        orders.retain(|o| o.order_id != order_id);
+        if orders.len() < before {
+            self.persist_json("orders.json", &*orders);
+            true
+        } else {
+            false
+        }
+    }
+
+    pub fn orders_csv(&self) -> String {
+        let orders = self.orders.read();
+        let mut out = String::from(
+            "\u{FEFF}order_id,created_at,customer_name,phone,sku,product_name,quantity,price_vnd,status,note\n",
+        );
+        for o in orders.iter() {
+            let esc_csv = |s: &str| format!("\"{}\"", s.replace('"', "\"\""));
+            out.push_str(&format!(
+                "{},{},{},{},{},{},{},{},{},{}\n",
+                esc_csv(&o.order_id),
+                esc_csv(&o.created_at),
+                esc_csv(&o.customer_name),
+                esc_csv(&o.phone),
+                esc_csv(&o.sku),
+                esc_csv(&o.product_name),
+                o.quantity,
+                o.price_vnd,
+                esc_csv(&o.status),
+                esc_csv(&o.note)
+            ));
+        }
+        out
+    }
+
+    pub fn auth_status(&self) -> Value {
+        let cfg = self.auth_config.read();
+        let source = if self.env_admin_password.is_some() {
+            "env"
+        } else if !cfg.password_hash_hex.is_empty() {
+            "config"
+        } else {
+            "disabled"
+        };
+        json!({
+            "enabled": source != "disabled",
+            "source": source,
+            "session_ttl_hours": 12
+        })
+    }
+
+    pub fn auth_required(&self) -> bool {
+        self.env_admin_password.is_some() || !self.auth_config.read().password_hash_hex.is_empty()
+    }
+
+    pub fn set_admin_password(&self, new_password: &str) -> MeshResult<()> {
+        let trimmed = new_password.trim();
+        if trimmed.len() < 6 {
+            return Err(MeshError::Validation(
+                "Mật khẩu quản trị phải dài tối thiểu 6 ký tự".into(),
+            ));
+        }
+        let mut salt = [0_u8; 16];
+        rand::thread_rng().fill_bytes(&mut salt);
+        let salt_hex = hex::encode(salt);
+        let hash_hex = hash_password_salted(&salt_hex, trimmed);
+        let mut cfg = self.auth_config.write();
+        cfg.password_salt_hex = salt_hex;
+        cfg.password_hash_hex = hash_hex;
+        self.persist_json("auth_config.json", &*cfg);
+        Ok(())
+    }
+
+    pub fn clear_admin_password(&self) -> MeshResult<()> {
+        if self.env_admin_password.is_some() {
+            return Err(MeshError::Validation(
+                "Đang đặt AGENTMESH_ADMIN_PASSWORD qua biến môi trường, không thể xóa từ giao diện"
+                    .into(),
+            ));
+        }
+        let mut cfg = self.auth_config.write();
+        cfg.password_salt_hex.clear();
+        cfg.password_hash_hex.clear();
+        self.persist_json("auth_config.json", &*cfg);
+        Ok(())
+    }
+
+    pub fn verify_admin_password(&self, candidate: &str) -> bool {
+        if let Some(ref env_pw) = self.env_admin_password {
+            return constant_time_eq(candidate.trim(), env_pw.trim());
+        }
+        let cfg = self.auth_config.read();
+        if cfg.password_hash_hex.is_empty() || cfg.password_salt_hex.is_empty() {
+            return true;
+        }
+        let computed = hash_password_salted(&cfg.password_salt_hex, candidate.trim());
+        constant_time_eq(&computed, &cfg.password_hash_hex)
+    }
+
+    pub fn issue_session_token(&self) -> String {
+        let cfg = self.auth_config.read();
+        let exp = Utc::now().timestamp() + 12 * 3600;
+        let payload = format!("admin:{exp}");
+        let sig = sign_hmac_hex(&cfg.session_secret_hex, &payload);
+        format!("{exp}.{sig}")
+    }
+
+    pub fn verify_session_token(&self, token: &str) -> bool {
+        let Some((exp_str, sig)) = token.trim().split_once('.') else {
+            return false;
+        };
+        let Ok(exp) = exp_str.parse::<i64>() else {
+            return false;
+        };
+        if Utc::now().timestamp() > exp {
+            return false;
+        }
+        let cfg = self.auth_config.read();
+        let payload = format!("admin:{exp}");
+        let expected = sign_hmac_hex(&cfg.session_secret_hex, &payload);
+        constant_time_eq(sig, &expected)
+    }
+
     pub fn save_uploaded_media(
         &self,
         filename: &str,
@@ -706,8 +912,14 @@ impl WorkspaceStore {
             .cloned();
         let mut orders = self.orders.write();
         let clamped_qty = quantity.clamp(1, 999);
+        let order_id = loop {
+            let id = format!("DH-{:016X}", rand::thread_rng().next_u64());
+            if !orders.iter().any(|order| order.order_id == id) {
+                break id;
+            }
+        };
         let order = CustomerOrder {
-            order_id: format!("DH-{:04}", orders.len() + 101),
+            order_id,
             created_at: Utc::now().to_rfc3339(),
             customer_name: customer_name.trim().to_string(),
             phone: phone.trim().to_string(),
@@ -1071,19 +1283,12 @@ impl WorkspaceStore {
     pub fn get_llm_public(&self) -> LlmConfigPublic {
         let cfg = self.llm_config.read();
         let key = cfg.api_key.as_deref().unwrap_or("");
-        let hint = if key.len() > 8 {
-            format!("{}...{}", &key[..4], &key[key.len() - 4..])
-        } else if key.is_empty() {
-            "".into()
-        } else {
-            "****".into()
-        };
         LlmConfigPublic {
             provider: cfg.provider.clone(),
             base_url: cfg.base_url.clone(),
             model: cfg.model.clone(),
             has_api_key: !key.is_empty(),
-            api_key_hint: hint,
+            api_key_hint: mask_secret_hint(key),
         }
     }
 
@@ -1098,7 +1303,13 @@ impl WorkspaceStore {
                 guard.api_key = Some(trimmed);
             }
         }
-        self.persist_json("llm_config.json", &*guard);
+        let sealed = LlmConfig {
+            provider: guard.provider.clone(),
+            base_url: guard.base_url.clone(),
+            model: guard.model.clone(),
+            api_key: guard.api_key.as_deref().map(|s| self.vault.seal_string(s)),
+        };
+        self.persist_json("llm_config.json", &sealed);
         drop(guard);
         self.get_llm_public()
     }
@@ -1106,17 +1317,10 @@ impl WorkspaceStore {
     pub fn get_zalo_public(&self) -> ZaloConfigPublic {
         let cfg = self.zalo_config.read();
         let tok = cfg.access_token.as_deref().unwrap_or("");
-        let hint = if tok.len() >= 8 {
-            format!("{}...{}", &tok[..4], &tok[tok.len() - 4..])
-        } else if tok.is_empty() {
-            "".into()
-        } else {
-            "****".into()
-        };
         ZaloConfigPublic {
             oa_id: cfg.oa_id.clone(),
             has_access_token: !tok.is_empty(),
-            token_hint: hint,
+            token_hint: mask_secret_hint(tok),
             has_secret_key: cfg
                 .secret_key
                 .as_deref()
@@ -1142,7 +1346,19 @@ impl WorkspaceStore {
                 guard.secret_key = Some(trimmed);
             }
         }
-        self.persist_json("zalo_config.json", &*guard);
+        let sealed = ZaloConfig {
+            oa_id: guard.oa_id.clone(),
+            access_token: guard
+                .access_token
+                .as_deref()
+                .map(|s| self.vault.seal_string(s)),
+            secret_key: guard
+                .secret_key
+                .as_deref()
+                .map(|s| self.vault.seal_string(s)),
+            auto_reply: guard.auto_reply,
+        };
+        self.persist_json("zalo_config.json", &sealed);
         drop(guard);
         self.get_zalo_public()
     }
@@ -1268,7 +1484,16 @@ impl WorkspaceStore {
                 guard.bot_token = Some(trimmed);
             }
         }
-        self.persist_json("telegram_config.json", &*guard);
+        let sealed = TelegramConfig {
+            bot_token: guard
+                .bot_token
+                .as_deref()
+                .map(|s| self.vault.seal_string(s)),
+            bot_username: guard.bot_username.clone(),
+            secret_token: self.vault.seal_string(&guard.secret_token),
+            auto_reply: guard.auto_reply,
+        };
+        self.persist_json("telegram_config.json", &sealed);
         drop(guard);
         self.get_telegram_public()
     }
@@ -1422,7 +1647,20 @@ impl WorkspaceStore {
                 guard.app_secret = Some(trimmed);
             }
         }
-        self.persist_json("facebook_config.json", &*guard);
+        let sealed = FacebookConfig {
+            page_id: guard.page_id.clone(),
+            page_access_token: guard
+                .page_access_token
+                .as_deref()
+                .map(|s| self.vault.seal_string(s)),
+            app_secret: guard
+                .app_secret
+                .as_deref()
+                .map(|s| self.vault.seal_string(s)),
+            verify_token: guard.verify_token.clone(),
+            auto_reply: guard.auto_reply,
+        };
+        self.persist_json("facebook_config.json", &sealed);
         drop(guard);
         self.get_facebook_public()
     }
@@ -1726,6 +1964,97 @@ fn extract_template_vars(template: &str) -> Vec<String> {
 fn load_json<T: for<'de> Deserialize<'de>>(path: &Path) -> Option<T> {
     let raw = fs::read_to_string(path).ok()?;
     serde_json::from_str(&raw).ok()
+}
+
+fn parse_catalog_csv(input: &str) -> MeshResult<Vec<CatalogItem>> {
+    let mut reader = csv::ReaderBuilder::new()
+        .has_headers(false)
+        .flexible(true)
+        .trim(csv::Trim::All)
+        .from_reader(input.trim_start_matches('\u{feff}').as_bytes());
+    let mut products = Vec::new();
+    let mut first = true;
+    for record in reader.records() {
+        let record = record.map_err(|e| MeshError::Validation(format!("CSV: {e}")))?;
+        if record.len() == 1 && record[0].is_empty() {
+            continue;
+        }
+        let sku = record.get(0).unwrap_or_default();
+        if first && sku.eq_ignore_ascii_case("sku") {
+            first = false;
+            continue;
+        }
+        first = false;
+        let row = record.position().map_or(1, |pos| pos.line());
+        let invalid = |detail: &str| MeshError::Validation(format!("CSV dòng {row}: {detail}"));
+        let name = record.get(1).unwrap_or_default();
+        if sku.is_empty() || name.is_empty() {
+            return Err(invalid("cần có SKU và tên sản phẩm"));
+        }
+        let price = record.get(2).unwrap_or_default();
+        let price_vnd =
+            parse_catalog_price(price).ok_or_else(|| invalid("giá VND không hợp lệ"))?;
+        let stock = match record.get(3) {
+            None | Some("") => 10,
+            Some(value) => value
+                .parse::<u32>()
+                .map_err(|_| invalid("số lượng tồn kho không hợp lệ"))?,
+        };
+        let category = record.get(4).filter(|v| !v.is_empty()).unwrap_or("Chung");
+        // Older exports may omit the image column or contain unquoted commas in the note.
+        let mut note_fields: Vec<_> = record.iter().skip(5).collect();
+        let image_url = match note_fields.last() {
+            Some(url)
+                if url.starts_with("https://")
+                    || url.starts_with("http://")
+                    || url.starts_with('/')
+                    || (url.is_empty() && note_fields.len() > 1) =>
+            {
+                note_fields.pop().unwrap_or_default()
+            }
+            _ => "",
+        };
+        products.push(CatalogItem {
+            sku: sku.to_string(),
+            name: name.to_string(),
+            price_vnd,
+            stock,
+            category: category.to_string(),
+            notes: note_fields.join(", "),
+            image_url: image_url.to_string(),
+        });
+    }
+    if products.is_empty() {
+        return Err(MeshError::Validation("CSV chưa có sản phẩm".into()));
+    }
+    Ok(products)
+}
+
+fn parse_catalog_price(input: &str) -> Option<u64> {
+    let amount = input.trim_end_matches(['đ', '₫']).trim_end();
+    let amount = amount.strip_suffix("VND").unwrap_or(amount).trim_end();
+    if amount.bytes().all(|c| c.is_ascii_digit()) {
+        return amount.parse().ok();
+    }
+    let separator = amount.chars().find(|c| !c.is_ascii_digit())?;
+    if !matches!(separator, '.' | ',' | ' ') {
+        return None;
+    }
+    let mut groups = amount.split(separator);
+    let whole = groups.next()?;
+    if !(1..=3).contains(&whole.len()) || !whole.bytes().all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    let mut price = whole.parse::<u64>().ok()?;
+    for group in groups {
+        if group.len() != 3 || !group.bytes().all(|c| c.is_ascii_digit()) {
+            return None;
+        }
+        price = price
+            .checked_mul(1000)?
+            .checked_add(group.parse::<u64>().ok()?)?;
+    }
+    Some(price)
 }
 
 pub fn default_fashion_catalog() -> Vec<CatalogItem> {
@@ -2264,7 +2593,7 @@ function agentmesh_chat_settings_page() {{
 }
 
 fn mask_secret_hint(tok: &str) -> String {
-    if tok.len() >= 8 {
+    if tok.len() > 8 && tok.is_ascii() {
         format!("{}...{}", &tok[..4], &tok[tok.len() - 4..])
     } else if tok.is_empty() {
         String::new()
@@ -2620,7 +2949,7 @@ fn svg_card(
   <text x="276" y="126" font-family="system-ui,sans-serif" font-size="13.5" fill="#475569">{subtitle}</text>
   <line x1="276" y1="150" x2="608" y2="150" stroke="#e2e8f0"/>
   {row_svg}
-  <text x="276" y="318" font-family="system-ui,sans-serif" font-size="11.5" font-weight="600" fill="{accent}">AgentMesh-RS · Tư vấn hình ảnh trực tiếp</text>
+  <text x="276" y="318" font-family="system-ui,sans-serif" font-size="11.5" font-weight="600" fill="{accent}">Hình ảnh tư vấn chính thức</text>
 </svg>"##
     )
 }
@@ -2768,4 +3097,41 @@ pub fn render_preset_visual_svg(slug: &str) -> Option<String> {
         )),
         _ => None,
     }
+}
+
+fn hash_password_salted(salt_hex: &str, password: &str) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(b"agentmesh-admin-pw-v1:");
+    hasher.update(salt_hex.as_bytes());
+    hasher.update(b":");
+    hasher.update(password.as_bytes());
+    let mut digest = hasher.finalize();
+    for _ in 0..4096 {
+        let mut h = Sha256::new();
+        h.update(digest);
+        h.update(salt_hex.as_bytes());
+        digest = h.finalize();
+    }
+    hex::encode(digest)
+}
+
+fn sign_hmac_hex(secret_hex: &str, payload: &str) -> String {
+    let Ok(mut mac) = Hmac::<Sha256>::new_from_slice(secret_hex.as_bytes()) else {
+        return String::new();
+    };
+    mac.update(payload.as_bytes());
+    hex::encode(mac.finalize().into_bytes())
+}
+
+fn constant_time_eq(a: &str, b: &str) -> bool {
+    let ab = a.as_bytes();
+    let bb = b.as_bytes();
+    if ab.len() != bb.len() {
+        return false;
+    }
+    let mut diff = 0_u8;
+    for (x, y) in ab.iter().zip(bb.iter()) {
+        diff |= x ^ y;
+    }
+    diff == 0
 }

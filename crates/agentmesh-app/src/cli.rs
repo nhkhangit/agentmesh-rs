@@ -33,7 +33,7 @@ pub async fn run_cli_from_args(args: &[String]) -> Result<(), String> {
     let mut cfg = MeshConfig::load_layered(None).map_err(|e| e.to_string())?;
     cfg.bind_host = host.clone();
     cfg.port = port;
-    cfg.demo_mode = demo || cmd == "serve";
+    cfg.demo_mode = demo;
     if let Some(d) = data_dir {
         cfg.data_dir = Some(d);
     }
@@ -48,8 +48,9 @@ pub async fn run_cli_from_args(args: &[String]) -> Result<(), String> {
                 .await
                 .map_err(|e| format!("failed to bind {addr}: {e}"))?;
             println!(
-                "AgentMesh-RS v{} listening on http://{addr} (50 features · 26 MCP tools · demo={})",
+                "AgentMesh-RS v{} listening on http://{addr} (50 features · {} MCP tools · demo={})",
                 agentmesh_core::VERSION,
+                rt.mcp.list_tools().len(),
                 rt.config.get().demo_mode
             );
             if open_browser {
